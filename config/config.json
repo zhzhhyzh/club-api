@@ -1,0 +1,23 @@
+{
+  "development": {
+    "username": "goclubdev",
+    "password": "#33Digitec",
+    "database": "goclubdev",
+    "host": "localhost",
+    "dialect": "mysql"
+  },
+  "local": {
+    "username": "root",
+    "password": null,
+    "database": "goclubdev",
+    "host": "127.0.0.1",
+    "dialect": "mysql"
+  },
+  "production": {
+    "username": "goclubuser",
+    "password": "G0Club#Us3r",
+    "database": "goclublive",
+    "host": "127.0.0.1",
+    "dialect": "mysql"
+  }
+}
