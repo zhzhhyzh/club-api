@@ -62,6 +62,7 @@ const version = require('./routes/version');
 const test = require('./routes/test');
 const otp = require('./routes/otp');
 const pos = require("./routes/pos");
+const syspar = require("./routes/syspar");
 
 const app = express();
 app.use(cors({
@@ -136,7 +137,7 @@ app.use('/api/version', version);
 app.use('/api/test', test);
 app.use('/api/otp', otp);
 app.use('/api/pos', pos);
-
+app.use('/api/pssyspar', syspar);
 app.use(async function (req, res, next) {
     res.status(404).send("APINOTFOUND");
 })
