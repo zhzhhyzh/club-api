@@ -176,6 +176,8 @@ exports.action = async (req, res) => {
 
             let compare = await common.compareObject(tempObj, funacs);
             let options = {};
+
+            console.log("funacs >>>>> ", funacs);
             tempObj.pracsa01 = tempObj.prfunact.pracsa01 == null ? funacs.pracsa01 : tempObj.prfunact.pracsa01 ? 1 : 0;
             tempObj.pracsa02 = tempObj.prfunact.pracsa02 == null ? funacs.pracsa02 : tempObj.prfunact.pracsa02 ? 1 : 0;
             tempObj.pracsa03 = tempObj.prfunact.pracsa03 == null ? funacs.pracsa03 : tempObj.prfunact.pracsa03 ? 1 : 0;
@@ -213,7 +215,11 @@ exports.action = async (req, res) => {
                         id: funacs.id
                     }
                 }).then(async () => {
-                    common.writeMntLog('prfunacs', funacs, await prfunacs.findByPk(funacs.id, { raw: true }), funacs.pracsfun + '-' + funacs.pracsrol, 'C', req.user.psusrunm,"Access",funacs.pracsfun + '-' + funacs.pracsrol);
+                    console.log("funacs.id >>>> ", funacs.id)
+                    const updatedFunacs = await prfunacs.findByPk(funacs.id, { raw: true });
+                    console.log("updatedFunacs>>>> ", updatedFunacs)
+
+                    common.writeMntLog('prfunacs', funacs, updatedFunacs, funacs.pracsfun + '-' + funacs.pracsrol, 'C', req.user.psusrunm, "Access", funacs.pracsfun + '-' + funacs.pracsrol);
                 }).catch(async err => {
                     console.log(err);
                     await t.rollback();
