@@ -213,7 +213,7 @@ exports.action = async (req, res) => {
                         id: funacs.id
                     }
                 }).then(async () => {
-                    common.writeMntLog('prfunacs', funacs, await prfunacs.findByPk(funacs.id, { raw: true }), funacs.pracsfun + '-' + funacs.pracsrol, 'C', req.user.psusrunm);
+                    common.writeMntLog('prfunacs', funacs, await prfunacs.findByPk(funacs.id, { raw: true }), funacs.pracsfun + '-' + funacs.pracsrol, 'C', req.user.psusrunm,"Access",funacs.pracsfun + '-' + funacs.pracsrol);
                 }).catch(async err => {
                     console.log(err);
                     await t.rollback();
@@ -243,7 +243,7 @@ exports.action = async (req, res) => {
                 transaction: t
             }).then(data => {
                 let created = data.get({ plain: true });
-                common.writeMntLog('prfunacs', null, null, created.pracsfun + '-' + created.pracsrol, 'A', req.user.psusrunm);
+                common.writeMntLog('prfunacs', null, null, created.pracsfun + '-' + created.pracsrol, 'A', req.user.psusrunm, "", created.pracsfun + '-' + created.pracsrol);
             }).catch(err => {
                 console.log(err);
                 t.rollback();
