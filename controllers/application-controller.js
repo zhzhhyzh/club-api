@@ -1,0 +1,1300 @@
+// Import
+const db = require("../models");
+const _ = require("lodash");
+
+// Table File
+const psmbrapl = db.psmbrapl;
+const psmbrspo = db.psmbrspo;
+const psmbradr = db.psmbradr;
+const psmbrcom = db.psmbrcom;
+const psmbrfap = db.psmbrfap;
+const psapldoc = db.psapldoc;
+const prgencde = db.prgencde;
+const psaplckl = db.psaplckl;
+
+// Common Function
+const Op = db.Sequelize.Op;
+const returnError = require("../common/error");
+const returnSuccess = require("../common/success");
+const returnSuccessMessage = require("../common/successMessage");
+const common = require("../common/common");
+const connection = require("../common/db");
+const applicationCommon = require("../common/application_common");
+const generalConfig = require("../constant/generalConfig");
+
+// // Input Validation
+// const validateFuncdeInput = require("../validation/funcde-validation");
+
+exports.list = async (req, res) => {
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let option = {};
+  if (req.query.search) {
+    option = {
+        [Op.or]: [
+            { psaplref: { [Op.like]: '%' + req.query.search + '%' } },
+            { psaplref: req.query.search },
+          
+        ]
+    }
+} 
+
+if(req.query.psaplsts) option.psaplsts = req.query.psaplsts
+
+  const { count, rows } = await psmbrfap.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    where: option,
+    raw: true,
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+
+ 
+    newRows.push(obj);
+  }
+
+  // let add = await common.checkAction(req.user, 'prfuncde', 'add');
+  // let edit = await common.checkAction(req.user, 'prfuncde', 'edit');
+  // let del = await common.checkAction(req.user, 'prfuncde', 'delete');
+
+  if (count > 0)
+    return returnSuccess(
+      200,
+      {
+        total: count,
+        data: newRows,
+        extra: { file: "psmbrapl", key: ["psaplref"] },
+      },
+      res
+    );
+  else
+    return returnSuccess(
+      200,
+      { total: 0, data: [], extra: { file: "psmbrapl", key: ["psaplref"] } },
+      res
+    );
+};
+
+exports.findOne = async (req, res) => {
+  let id = req.query.id;
+  let tab = req.query.tab;
+  if (!id || !tab) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  else {
+    if (tab === "0") {
+      await psmbrapl
+        .findOne({
+          where: {
+            psaplref: id,
+          },
+          raw: true,
+        })
+        .then(async (obj) => {
+          if (obj) {
+            if (!_.isEmpty(obj.psaplidt)) {
+              let gencode = await common.retrieveSpecificGenCodes(
+                req,
+                "IDTYPE",
+                obj.psaplidt
+              );
+              obj.psaplidtdsc = gencode.prgedesc ? gencode.prgedesc : "";
+            }
+            if (!_.isEmpty(obj.psaplsts)) {
+              let gencode = await common.retrieveSpecificGenCodes(
+                req,
+                "APRV",
+                obj.psaplsts
+              );
+              obj.psaplstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+            }
+            if (!_.isEmpty(obj.psaplsps)) {
+              let gencode = await common.retrieveSpecificGenCodes(
+                req,
+                "YESORNO",
+                obj.psaplsps
+              );
+              obj.psaplspsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+            }
+            if (!_.isEmpty(obj.psaplcom)) {
+              let gencode = await common.retrieveSpecificGenCodes(
+                req,
+                "YESORNO",
+                obj.psaplcom
+              );
+              obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
+            }
+
+            let psmbrspo = await applicationCommon.retrieveMemberAddress(
+              obj.psmbruid
+            );
+            let psmbradr = await applicationCommon.retrieveMemberAddress(
+              obj.psmbruid
+            );
+            let psmbrcom = await applicationCommon.retrieveMemberAddress(
+              obj.psmbruid
+            );
+
+            obj.psmbrspo = psmbrspo;
+            obj.psmbradr = psmbradr;
+            obj.psmbrcom = psmbrcom;
+
+            return returnSuccess(200, obj, res);
+          } else return returnError(req, 500, "NORECORDFOUND", res);
+        })
+        .catch((err) => {
+          console.log(err);
+          return returnError(req, 500, "UNEXPECTEDERROR", res);
+        });
+    } else if (tab === "3") {
+      await psmbrapl
+        .findOne({
+          where: {
+            psaplref: id,
+          },
+          raw: true,
+        })
+        .then(async (obj) => {
+          if (obj) {
+            let checklist = await psaplckl.findAll({
+              where: { psaplref: id },
+              raw: true,
+            });
+            obj.checklist = checklist;
+            return returnSuccess(200, obj, res);
+          } else return returnError(req, 500, "NORECORDFOUND", res);
+        })
+        .catch((err) => {
+          console.log(err);
+          return returnError(req, 500, "UNEXPECTEDERROR", res);
+        });
+    }
+  }
+};
+
+exports.create = async (req, res) => {
+  if (!req.body.tab) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let tab = req.body.tab;
+  if (tab === "0") {
+    //Validation
+    //   const { errors, isValid } = validatePslonapl(req.body, "A");
+    //   if (!isValid) return returnError(req, 400, errors, res);
+
+    const t = await connection.sequelize.transaction();
+    // Retrieve Application Prefix
+    let prefix = await common.retrieveSpecificGenCodes(req, "APLREF", "PREFIX");
+    if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
+    else prefix = prefix.prgedesc;
+
+    let date = await common.formatDate(new Date(), "");
+
+    // Retrieve Application Start Sequence
+    let sqn = await common.retrieveSpecificGenCodes(req, "APLREF", "SEQN");
+    if (!sqn || _.isEmpty(sqn.prgedesc)) sqn = "0";
+    else sqn = sqn.prgedesc;
+
+    // Generate Application ID
+    let next_sqn = await common.getNextRunning("APL");
+    if (!next_sqn || _.isEmpty("" + next_sqn)) next_sqn = sqn;
+    else next_sqn = prefix + "-" + date + "-" + next_sqn;
+    const psaplref = next_sqn;
+
+    await psmbrapl
+      .create(
+        {
+          psaplref,
+          psaplnme: req.body.psaplnme,
+          psaplidn: req.body.psaplidn,
+          psaplidt: req.body.psaplidt,
+          psapldat: new Date(),
+          psapltyp: req.body.psapltyp,
+          psaplsts: "PEN",
+          psaplstd: new Date(),
+          psmbruid: req.body.psmbruid,
+          psaplsps: req.body.psaplsps,
+          psaplcom: req.body.psaplcom,
+          crtuser: req.user.psusrunm,
+          mntuser: req.user.psusrunm,
+        },
+        { transaction: t }
+      )
+      .then(async (data) => {
+        await psmbrspo
+          .create(
+            {
+              psaplref,
+              psmbruid: req.body.psmbruid,
+              pssposal: req.body.pssposal,
+              pssponme: req.body.pssponme,
+              psspoidt: req.body.psspoidt,
+              psspoidn: req.body.psspoidn,
+              psapldob: req.body.psapldob,
+              pssponat: req.body.pssponat,
+              psspoeml: req.body.psspoeml,
+              psspophn: req.body.psspophn,
+              crtuser: req.user.psusrunm,
+              mntuser: req.user.psusrunm,
+            },
+            { transaction: t }
+          )
+
+          .then(async (data2) => {
+            await psmbradr
+              .create(
+                {
+                  psaplref,
+                  psmbruid: req.body.psmbruid,
+                  psadrtyp: req.body.psadrtyp,
+                  psadrad1: req.body.psadrad1,
+                  psadrad2: req.body.psadrad2,
+                  psadrad3: req.body.psadrad3,
+                  psadrad4: req.body.psadrad4,
+                  psadradp: req.body.psadradp,
+                  psadradc: req.body.psadradc,
+                  psadrads: req.body.psadrads,
+                  crtuser: req.user.psusrunm,
+                  mntuser: req.user.psusrunm,
+                },
+                { transaction: t }
+              )
+
+              .then(async (data3) => {
+                await psmbrcom
+                  .create(
+                    {
+                      psaplref,
+                      psmbruid: req.body.psmbruid,
+                      pscomnme: req.body.pscomnme,
+                      pscomad1: req.body.pscomad1,
+                      pscomad2: req.body.pscomad2,
+                      pscomad3: req.body.pscomad3,
+                      pscomad4: req.body.pscomad4,
+                      pscomadp: req.body.pscomadp,
+                      pscomadc: req.body.pscomadc,
+                      pscomads: req.body.pscomads,
+                      pscompos: req.body.pscompos,
+                      crtuser: req.user.psusrunm,
+                      mntuser: req.user.psusrunm,
+                    },
+                    { transaction: t }
+                  )
+
+                  .then(async (data4) => {
+                    let gencodes = await prgencde.findAll({
+                      where: { prgtycde: "CHKCDE" },
+                      raw: true,
+                    });
+                    let mntlogs = [];
+                    for (var i = 0; i < gencodes.length; i++) {
+                      await psaplckl
+                        .create(
+                          {
+                            psaplref,
+                            pschkcde: gencodes[i].prgecode,
+                            pschksts: "N",
+                          },
+                          { transaction: t }
+                        )
+                        .catch(async (err) => {
+                          console.log(err);
+                          await t.rollback();
+                          return returnError(req, 500, "UNEXPECTEDERROR", res);
+                        });
+                      mntlogs.push(psaplref + "-" + gencodes[i].prgecode);
+                    }
+                    await t.commit();
+
+                    let created = data.get({ plain: true });
+                    let created2 = data2.get({ plain: true });
+                    let created3 = data3.get({ plain: true });
+                    let created4 = data4.get({ plain: true });
+
+                    common.writeMntLog(
+                      "psmbrapl",
+                      null,
+                      null,
+                      created.psaplref,
+                      "A",
+                      req.user.psusrunm,
+                      "Membership Application",
+                      created.psaplref
+                    );
+                    common.writeMntLog(
+                      "psmbradr",
+                      null,
+                      null,
+                      created2.psaplref,
+                      "A",
+                      req.user.psusrunm,
+                      "Member Address Information",
+                      created.psaplref
+                    );
+
+                    common.writeMntLog(
+                      "psmbrspo",
+                      null,
+                      null,
+                      created3.psaplref,
+                      "A",
+                      req.user.psusrunm,
+                      "Member Spouse Information",
+                      created.psaplref
+                    );
+
+                    common.writeMntLog(
+                      "psmbrcom",
+                      null,
+                      null,
+                      created4.psaplref,
+                      "A",
+                      req.user.psusrunm,
+                      "Member Company Information",
+                      created.psaplref
+                    );
+
+                    for (var k = 0; k < mntlogs.length; k++) {
+                      common.writeMntLog(
+                        "psaplckl",
+                        null,
+                        null,
+                        mntlogs[k],
+                        "A",
+                        req.user.psusrunm,
+                        "Application Checklist",
+                        mntlogs[k]
+                      );
+                    }
+                    return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+                  })
+                  .catch(async (err) => {
+                    await t.rollback();
+                    console.log(err);
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                  });
+              })
+              .catch(async (err) => {
+                await t.rollback();
+                console.log(err);
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+              });
+          })
+          .catch(async (err) => {
+            await t.rollback();
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+      })
+      .catch(async (err) => {
+        await t.rollback();
+        console.log(err);
+        return returnError(req, 500, "UNEXPECTEDERROR", res);
+      });
+  } else if (tab === "1") {
+    const t = await connection.sequelize.transaction();
+    //Validation
+    // const { errors, isValid } = validatePsaplemp(req.body, "A");
+    // if (!isValid) return returnError(req, 400, errors, res);
+    let mntlogs = [];
+    for (var i = 0; i < req.body.psmbrfap.length; i++) {
+      await psmbrfap
+        .create(
+          {
+            psaplref: req.body.psaplref,
+            psmbruid: req.body.psmbruid,
+            psfapcal: req.body.psfapcal,
+            psfaptyp: req.body.psfaptyp,
+            psfapmke: req.body.psfapmke,
+            psfapsnm: req.body.psfapsnm,
+            psdocfnm: req.body.psdocfnm,
+            crtuser: req.user.psusrunm,
+            mntuser: req.user.psusrunm,
+          },
+          { transaction: t }
+        )
+        .then(async (data) => {
+          let created = data.get({ plain: true });
+          mntlogs.push(created.psfapsnm);
+        })
+        .catch(async (err) => {
+          await t.rollback();
+          console.log(err);
+          return returnError(req, 500, "UNEXPECTEDERROR", res);
+        });
+    }
+
+    await t.commit();
+    for (var k = 0; k < mntlogs.length; k++) {
+      common.writeMntLog(
+        "psmbrfap",
+        null,
+        null,
+        mntlogs[k],
+        "A",
+        req.user.psusrunm,
+        "Firearm Possession Information",
+        mntlogs[k]
+      );
+    }
+    return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+  } else if (tab === "2") {
+    const t = await connection.sequelize.transaction();
+    //Validation
+    // const { errors, isValid } = validatePsaplemp(req.body, "A");
+    // if (!isValid) return returnError(req, 400, errors, res);
+    let mntlogs = [];
+    for (var i = 0; i < req.body.psmbrfap.length; i++) {
+      let item = req.body.psmbrfap[i];
+      await psmbrfap
+        .create(
+          {
+            psaplref: item.psaplref,
+            psmbruid: item.psmbruid,
+            psfapcal: item.psfapcal,
+            psfaptyp: item.psfaptyp,
+            psfapmke: item.psfapmke,
+            psfapsnm: item.psfapsnm,
+            psdocfnm: item.psdocfnm,
+            crtuser: req.user.psusrunm,
+            mntuser: req.user.psusrunm,
+          },
+          { transaction: t }
+        )
+        .then(async (data) => {
+          await common.writeImage(
+            generalConfig.documentTempPath,
+            generalConfig.firearmImagePath,
+            item.psdocfnm,
+            req.user.psusurnm,
+            8
+          );
+          let created = data.get({ plain: true });
+          mntlogs.push(created.psfapsnm);
+        })
+        .catch(async (err) => {
+          await t.rollback();
+          console.log(err);
+          return returnError(req, 500, "UNEXPECTEDERROR", res);
+        });
+    }
+
+    await t.commit();
+    for (var k = 0; k < mntlogs.length; k++) {
+      common.writeMntLog(
+        "psmbrfap",
+        null,
+        null,
+        mntlogs[k],
+        "A",
+        req.user.psusrunm,
+        "Firearm Possession Information",
+        mntlogs[k]
+      );
+    }
+    return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+  }
+};
+
+exports.update = async (req, res) => {
+  if (!req.body.tab) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let tab = req.body.tab;
+
+  if (tab === "0") {
+    //Validation
+    //   const { errors, isValid } = validatePslonapl(req.body, "C");
+    //   if (!isValid) return returnError(req, 400, errors, res);
+
+    await psmbrapl
+      .findOne({
+        where: {
+          psaplref: req.body.id,
+        },
+        raw: true,
+        attributes: { exclude: ["mntuser" /*, 'updatedAt'*/, "createdAt"] },
+      })
+      .then(async (apl) => {
+        if (apl) {
+          const t = await connection.sequelize.transaction();
+
+          // if (
+          //   isNaN(new Date(req.body.updatedAt)) ||
+          //   new Date(lonapl.updatedAt).getTime() !==
+          //     new Date(req.body.updatedAt).getTime()
+          // )
+          //   return returnError(req, 500, "RECORDOUTOFSYNC", res);
+
+          const new_apl = {
+            // psaplref,
+            psaplnme: req.body.psaplnme,
+            psaplidn: req.body.psaplidn,
+            psaplidt: req.body.psaplidt,
+            // psapldat: new Date(),
+            psapltyp: req.body.psapltyp,
+            // psaplsts: req.body.psaplsts,
+            // psaplstd: new Date(),
+            psmbruid: req.body.psmbruid,
+            psaplsps: req.body.psaplsps,
+            psaplcom: req.body.psaplcom,
+            // crtuser: req.user.psusrunm,
+            mntuser: req.user.psusrunm,
+          };
+
+          await psmbrapl
+            .update(new_apl, {
+              where: {
+                id: lonapl.id,
+              },
+              transaction: t,
+            })
+            .then(async () => {
+              await psmbrspo
+                .findOne({
+                  where: {
+                    psaplref: req.body.id,
+                  },
+                  raw: true,
+                  attributes: {
+                    exclude: ["mntuser" /*, 'updatedAt'*/, "createdAt"],
+                  },
+                })
+                .then(async (spo) => {
+                  //   if (apl) {
+                  // const t = await connection.sequelize.transaction();
+
+                  // if (
+                  //   isNaN(new Date(req.body.updatedAt)) ||
+                  //   new Date(lonapl.updatedAt).getTime() !==
+                  //     new Date(req.body.updatedAt).getTime()
+                  // )
+                  //   return returnError(req, 500, "RECORDOUTOFSYNC", res);
+
+                  const new_spo = {
+                    psmbruid: req.body.psmbruid,
+                    pssposal: req.body.pssposal,
+                    pssponme: req.body.pssponme,
+                    psspoidt: req.body.psspoidt,
+                    psspoidn: req.body.psspoidn,
+                    psapldob: req.body.psapldob,
+                    pssponat: req.body.pssponat,
+                    psspoeml: req.body.psspoeml,
+                    psspophn: req.body.psspophn,
+                    mntuser: req.user.psusrunm,
+                  };
+
+                  await psmbrspo
+                    .update(new_spo, {
+                      where: {
+                        id: spo.id,
+                      },
+                      transaction: t,
+                    })
+                    .then(async () => {
+                      await psmbradr
+                        .findOne({
+                          where: {
+                            psaplref: req.body.id,
+                          },
+                          raw: true,
+                          attributes: {
+                            exclude: ["mntuser" /*, 'updatedAt'*/, "createdAt"],
+                          },
+                        })
+                        .then(async (adr) => {
+                          //   if (apl) {
+                          // const t = await connection.sequelize.transaction();
+
+                          // if (
+                          //   isNaN(new Date(req.body.updatedAt)) ||
+                          //   new Date(lonapl.updatedAt).getTime() !==
+                          //     new Date(req.body.updatedAt).getTime()
+                          // )
+                          //   return returnError(req, 500, "RECORDOUTOFSYNC", res);
+
+                          const new_adr = {
+                            psaplref,
+                            psmbruid: req.body.psmbruid,
+                            psadrtyp: req.body.psadrtyp,
+                            psadrad1: req.body.psadrad1,
+                            psadrad2: req.body.psadrad2,
+                            psadrad3: req.body.psadrad3,
+                            psadrad4: req.body.psadrad4,
+                            psadradp: req.body.psadradp,
+                            psadradc: req.body.psadradc,
+                            psadrads: req.body.psadrads,
+
+                            mntuser: req.user.psusrunm,
+                          };
+
+                          await psmbradr
+                            .update(new_adr, {
+                              where: {
+                                id: adr.id,
+                              },
+                              transaction: t,
+                            })
+                            .then(async () => {
+                              await psmbrcom
+                                .findOne({
+                                  where: {
+                                    psaplref: req.body.id,
+                                  },
+                                  raw: true,
+                                  attributes: {
+                                    exclude: [
+                                      "mntuser" /*, 'updatedAt'*/,
+                                      "createdAt",
+                                    ],
+                                  },
+                                })
+                                .then(async (com) => {
+                                  //   if (apl) {
+                                  // const t = await connection.sequelize.transaction();
+
+                                  // if (
+                                  //   isNaN(new Date(req.body.updatedAt)) ||
+                                  //   new Date(lonapl.updatedAt).getTime() !==
+                                  //     new Date(req.body.updatedAt).getTime()
+                                  // )
+                                  //   return returnError(req, 500, "RECORDOUTOFSYNC", res);
+
+                                  const new_com = {
+                                    psmbruid: req.body.psmbruid,
+                                    pscomnme: req.body.pscomnme,
+                                    pscomad1: req.body.pscomad1,
+                                    pscomad2: req.body.pscomad2,
+                                    pscomad3: req.body.pscomad3,
+                                    pscomad4: req.body.pscomad4,
+                                    pscomadp: req.body.pscomadp,
+                                    pscomadc: req.body.pscomadc,
+                                    pscomads: req.body.pscomads,
+                                    pscompos: req.body.pscompos,
+                                    mntuser: req.user.psusrunm,
+                                  };
+
+                                  await psmbrcom
+                                    .update(new_com, {
+                                      where: {
+                                        id: com.id,
+                                      },
+                                      transaction: t,
+                                    })
+                                    .then(async () => {
+                                      await t.commit();
+                                      common.writeMntLog(
+                                        "psmbrapl",
+                                        apl,
+                                        await psmbrapl.findByPk(apl.id, {
+                                          raw: true,
+                                        }),
+                                        apl.psaplref,
+                                        "C",
+                                        req.user.psusrunm,
+                                        "Membership Application",
+                                        apl.psaplref
+                                      );
+                                      common.writeMntLog(
+                                        "psmbrspo",
+                                        spo,
+                                        await psmbrspo.findByPk(spo.id, {
+                                          raw: true,
+                                        }),
+                                        spo.psaplref,
+                                        "C",
+                                        req.user.psusrunm,
+                                        "Member Spouse",
+                                        spo.psaplref
+                                      );
+                                      common.writeMntLog(
+                                        "psmbradr",
+                                        adr,
+                                        await psmbradr.findByPk(adr.id, {
+                                          raw: true,
+                                        }),
+                                        adr.psaplref,
+                                        "C",
+                                        req.user.psusrunm,
+                                        "Member Address",
+                                        adr.psaplref
+                                      );
+                                      common.writeMntLog(
+                                        "psmbrcom",
+                                        com,
+                                        await psmbrcom.findByPk(com.id, {
+                                          raw: true,
+                                        }),
+                                        com.psaplref,
+                                        "C",
+                                        req.user.psusrunm,
+                                        "Member Company",
+                                        com.psaplref
+                                      );
+                                      return returnSuccessMessage(
+                                        req,
+                                        200,
+                                        "RECORDUPDATED",
+                                        res
+                                      );
+                                    })
+                                    .catch((err) => {
+                                      console.log(err);
+                                      return returnError(
+                                        req,
+                                        500,
+                                        "UNEXPECTEDERROR",
+                                        res
+                                      );
+                                    });
+                                  //   } else {
+                                  //     // return returnError(req, 500, "NORECORDFOUND", res);
+                                  //   }
+                                });
+                            })
+                            .catch((err) => {
+                              console.log(err);
+                              return returnError(
+                                req,
+                                500,
+                                "UNEXPECTEDERROR",
+                                res
+                              );
+                            });
+                          //   } else {
+                          //     // return returnError(req, 500, "NORECORDFOUND", res);
+                          //   }
+                        });
+                    })
+                    .catch((err) => {
+                      console.log(err);
+                      return returnError(req, 500, "UNEXPECTEDERROR", res);
+                    });
+                  //   } else {
+                  //     // return returnError(req, 500, "NORECORDFOUND", res);
+                  //   }
+                });
+            })
+            .catch((err) => {
+              console.log(err);
+              return returnError(req, 500, "UNEXPECTEDERROR", res);
+            });
+        } else {
+          return returnError(req, 500, "NORECORDFOUND", res);
+        }
+      });
+  } else if (tab === "1") {
+    let firearms = await psmbrfap.findAll({
+      where: { psaplref: item[0].psdocfnm },
+    });
+    const t = await connection.sequelize.transaction();
+    let updateMntlog = [];
+    let addMntlog = [];
+    let delMntlog = [];
+    for (var i = 0; i < req.body.psmbrfap.length; i++) {
+      let item = req.body.psmbrfap[i];
+      let old = firearms.find((firearm) => firearm.psfapsnm === item.psfapsnm);
+      if (old) {
+        await psmbrfap.update(
+          {
+            ...item,
+            mntuser: req.user.psusrunm,
+          },
+          { where: { psfapsnm: item.psfapsnm }, transaction: t }
+        );
+
+        if (item.psdocfnm !== old.psdocfnm) {
+          fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
+        }
+
+        common
+          .writeImage(
+            generalConfig.documentTempPath,
+            generalConfig.firearmImagePath,
+            item.psdocfnm,
+            req.user.psusrunm,
+            8
+          )
+
+          .catch(async (err) => {
+            await t.rollback();
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+
+        updateMntlog.push({
+          oldData: old,
+          id: old.id,
+          key: old.psfapsnm,
+        });
+      } else {
+        await psmbrfap
+          .create(
+            {
+              ...item,
+              crtuser: req.user.psusrunm,
+              mntuser: req.user.psusrunm,
+            },
+            { transaction: t }
+          )
+          .then(async (data) => {
+            let created = data.get({ plain: true });
+            addMntlog.push(created.psfapsnm);
+          })
+          .catch(async (err) => {
+            await t.rollback();
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+      }
+    }
+
+    for (var i = 0; i < firearms.length; i++) {
+      let item = firearms[i];
+      let found = req.body.psmbrfap.find(
+        (firearm) => firearm.psfapsnm === item.psfapsnm
+      );
+      if (!found) {
+        psmbrfap
+          .destroy({
+            where: { id: item.id },
+          })
+          .then(() => {
+            fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
+
+            delMntlog.push(item.psmbrfap);
+          })
+          .catch(async (err) => {
+            await t.rollback();
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+      }
+    }
+
+    await t.commit();
+    for (var k = 0; k < updateMntlog.length; k++) {
+      common.writeMntLog(
+        "psmbrfap",
+        updateMntlog[k],
+        await psaplckl.findByPk(updateMntlog[k].id, { raw: true }),
+        updateMntlog[k].key,
+        "C",
+        req.user.psusrunm,
+        "Membre Firearm",
+        updateMntlog[k].key
+      );
+    }
+    for (var k = 0; k < addMntlog.length; k++) {
+      common.writeMntLog(
+        "psmbrfap",
+        null,
+        null,
+        addMntlog[k],
+        "A",
+        req.user.psusrunm,
+        "Member Firearm",
+        addMntlog[k]
+      );
+    }
+    for (var k = 0; k < delMntlog.length; k++) {
+      common.writeMntLog(
+        "psmbrfap",
+        null,
+        null,
+        delMntlog[k],
+        "D",
+        req.user.psusrunm,
+        "Member Firearm",
+        delMntlog[k]
+      );
+    }
+  } else if (tab === "3") {
+    let checklist = req.body.checklist;
+    let updateMntlog = [];
+    let addMntlog = [];
+    const t = await connection.sequelize.transaction();
+    for (var i = 0; i < checklist.length; i++) {
+      let item = checklist[i];
+      let ckl = await psaplckl.findOne({
+        where: { pschkcde: item.pschkcde },
+        raw: true,
+      });
+      if (ckl) {
+        await psaplckl
+          .update(
+            { pschksts: item.pschksts },
+            { where: { id: ckl.id }, transaction: t }
+          )
+          .catch(async (err) => {
+            console.log(err);
+            await t.rollback();
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+        updateMntlog.push({
+          oldData: ckl,
+          id: ckl.id,
+          key: ckl.psaplref + "-" + ckl.pschkcde,
+        });
+      } else {
+        await psaplckl
+          .create(
+            { pschksts: item.pschksts },
+            { where: { id: ckl.id }, transaction: t }
+          )
+          .catch(async (err) => {
+            console.log(err);
+            await t.rollback();
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+        addMntlog.push(ckl.psaplref + "-" + ckl.pschkcde);
+      }
+    }
+
+    for (var k = 0; k < updateMntlog.length; k++) {
+      common.writeMntLog(
+        "psaplckl",
+        updateMntlog[k],
+        await psaplckl.findByPk(updateMntlog[k].id, { raw: true }),
+        updateMntlog[k].key,
+        "C",
+        req.user.psusrunm,
+        "Application Checklist",
+        updateMntlog[k].key
+      );
+    }
+    for (var k = 0; k < addMntlog.length; k++) {
+      common.writeMntLog(
+        "psaplckl",
+        null,
+        null,
+        addMntlog[k],
+        "A",
+        req.user.psusrunm,
+        "Application Checklist",
+        addMntlog[k]
+      );
+    }
+  }
+};
+
+// exports.delete = (req, res) => {
+//   const id = req.body.id;
+//   if (!id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+//   prfuncde
+//     .findOne({
+//       where: {
+//         prfuncde: id,
+//       },
+//       raw: true,
+//     })
+//     .then((funcde) => {
+//       if (funcde) {
+//         prfuncde
+//           .destroy({
+//             where: { id: funcde.id },
+//           })
+//           .then(() => {
+//             common.writeMntLog(
+//               "prfuncde",
+//               null,
+//               null,
+//               funcde.prfuncde,
+//               "D",
+//               req.user.psusrunm
+//             );
+//             return returnSuccessMessage(req, 200, "RECORDDELETED", res);
+//           })
+//           .catch((err) => {
+//             console.log(err);
+//             return returnError(req, 500, "UNEXPECTEDERROR", res);
+//           });
+//       } else return returnError(req, 500, "NORECORDFOUND", res);
+//     })
+//     .catch((err) => {
+//       console.log(err);
+//       return returnError(req, 500, "UNEXPECTEDERROR", res);
+//     });
+// };
+
+exports.upload_document = async (req, res) => {
+  if (!req.body.psdocfnm)
+    return returnError(req, 400, { psdocfnm: "FIELDISREQUIRED" }, res);
+  // if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  const t = await connection.sequelize.transaction();
+
+  await psapldoc
+    .create(
+      {
+        psaplcrf: req.body.psaplcrf,
+        psdocfnm: req.body.psdocfnm,
+        psdocdsc: req.body.psdocdsc,
+        crtuser: req.user.psusrunm,
+        mntuser: req.user.psusrunm,
+      },
+      { transaction: t }
+    )
+    .then(async (createdDoc) => {
+      let created = createdDoc.get({ plain: true });
+
+      try {
+        await common.writeImage(
+          generalConfig.documentTempPath,
+          generalConfig.applicationDocumentPath,
+          req.body.psdocfnm,
+          req.body.psdocfnm,
+          req.user.psusrunm,
+          "10"
+        );
+      } catch (err) {
+        await t.rollback();
+        console.log(err);
+        return returnError(req, 500, "UNEXPECTEDERROR", res);
+      }
+
+      await t.commit();
+
+      // let created = data.get({ plain: true });
+
+      common.writeMntLog(
+        "psapldoc",
+        null,
+        null,
+        created.psaplcrf + "-" + created.psdocfnm,
+        "A",
+        req.user.psusrunm,
+        "Application Document",
+        created.psaplcrf + "-" + created.psdocfnm
+      );
+
+      return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+    })
+    .catch(async (err) => {
+      await t.rollback();
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+};
+
+exports.document_detail = async (req, res) => {
+  const id = req.query.id;
+  if (!id) return returnError(req, 400, { id: "RECORDIDISREQUIRED" }, res);
+  psapldoc
+    .findOne({
+      where: {
+        psdocfnm: id,
+      },
+      raw: true,
+    })
+    .then(async (data) => {
+      if (data) {
+        return returnSuccess(200, data, res);
+      } else return returnError(req, 400, "NORECORDFOUND", res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+};
+exports.list_documents = async (req, res) => {
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  if (!_.isEmpty(req.query.search)) {
+    option = {
+      [Op.or]: [
+        { psaplref: { [Op.like]: "%" + req.query.search + "%" } },
+        { psaplref: req.query.search },
+      ],
+    };
+  }
+
+  const { count, rows } = await psapldoc.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    // where: option,
+    order: [["id", "ASC"]],
+    raw: true,
+    attributes: [
+      "psaplref",
+      "psdocnme",
+      "psdocdsc",
+      "psdoctyp",
+      "psdocsqn",
+      "createdAt",
+    ],
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+    obj.createdAt = await common.formatDate(createdAt);
+    newRows.push(obj);
+  }
+
+  if (count > 0)
+    return returnSuccess(
+      200,
+      {
+        total: count,
+        data: newRows,
+        extra: { file: "psapldoc", key: ["psaplref"] },
+      },
+      res
+    );
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+};
+
+exports.update_document = async (req, res) => {
+  // //Validation
+  // const { errors, isValid } = validatePslondocInput(req.body, "C");
+  // if (!isValid) return returnError(req, 400, errors, res);
+
+  await psapldoc
+    .findOne({
+      where: {
+        psdocfnm: req.body.id,
+      },
+      raw: true,
+      attributes: { exclude: ["mntuser", "createdAt"] },
+    })
+    .then(async (doc) => {
+      if (doc) {
+        // if (
+        //   isNaN(new Date(req.body.updatedAt)) ||
+        //   new Date(doc.updatedAt).getTime() !==
+        //     new Date(req.body.updatedAt).getTime()
+        // )
+        //   return returnError(req, 500, "RECORDOUTOFSYNC", res);
+        const t = await connection.sequelize.transaction();
+
+        req.body.mntuser = req.user.psusrunm;
+
+        const new_doc = {
+          psdocdsc: req.body.psdocdsc,
+          psdocfnm: req.body.psdocfnm,
+          mntuser: req.user.psusrunm,
+        };
+
+        await psapldoc
+          .update(new_doc, {
+            where: {
+              id: doc.id,
+            },
+            transaction: t,
+            returning: true,
+            plain: true,
+          })
+          .then(async () => {
+            if (doc.psdocfnm !== req.body.psdocfnm) {
+              if (
+                fs.existsSync(
+                  generalConfig.applicationDocumentPath + doc.psdocfnm
+                )
+              ) {
+                fs.unlink(
+                  generalConfig.applicationDocumentPath + doc.psdocfnm,
+                  (err) => {
+                    if (err) {
+                      console.log(err);
+                      return returnError(req, 500, "UNEXPECTEDERROR", res);
+                    }
+                  }
+                );
+              }
+
+              try {
+                await common.writeImage(
+                  generalConfig.documentTempPath,
+                  generalConfig.applicationDocumentPath,
+                  req.body.psdocfnm,
+                  req.body.psdocfnm,
+                  req.user.psusurnm,
+                  "10"
+                );
+              } catch (err) {
+                await t.rollback();
+                console.log(err);
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+              }
+            }
+            await t.commit();
+            common.writeMntLog(
+              "psapldoc",
+              doc,
+              await psapldoc.findByPk(doc.id, { raw: true }),
+              doc.psdocfnm,
+              "C",
+              req.user.psusrunm,
+              "Loan Application Document",
+              doc.psdocfnm
+            );
+            return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+          })
+          .catch(async (err) => {
+            await t.rollback();
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+      } else return returnError(req, 500, "NORECORDFOUND", res);
+    });
+};
+exports.delete_document = (req, res) => {
+  const id = req.body.id;
+  if (!id) return returnError(req, 400, { id: "RECORDIDISREQUIRED" }, res);
+
+  psapldoc
+    .findOne({
+      where: {
+        psdocfnm: id,
+      },
+      raw: true,
+    })
+    .then((obj) => {
+      if (obj) {
+        psapldoc
+          .destroy({
+            where: { id: obj.id },
+          })
+          .then(() => {
+            if (
+              fs.existsSync(
+                generalConfig.applicationDocumentPath + obj.psdocfnm
+              )
+            ) {
+              fs.unlinkSync(
+                generalConfig.applicationDocumentPath + obj.psdocfnm,
+                (err) => {
+                  if (err) {
+                    console.log(err);
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                  }
+                }
+              );
+            }
+            common.writeMntLog(
+              "psapldoc",
+              null,
+              null,
+              obj.psdocfnm,
+              "D",
+              req.user.psusrunm,
+              "Queue Code",
+              queue.prquecod
+            );
+            return returnSuccessMessage(req, 200, "RECORDDELETED", res);
+          })
+          .catch((err) => {
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+      } else return returnError(req, 400, { id: "NORECORDFOUND" }, res);
+    });
+};
