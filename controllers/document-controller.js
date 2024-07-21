@@ -32,6 +32,7 @@ exports.detail = async (req, res) => {
     else if (type == 5) DIR = constant.bannerImagePath;
     else if (type == 6) DIR = constant.privilegeImagePath;
     else if (type == 7) DIR = constant.RoomImagePath;
+    else if (type == 8) DIR = constant.firearmImagePath;
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist

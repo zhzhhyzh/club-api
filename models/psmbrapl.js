@@ -1,0 +1,92 @@
+// Member Application
+
+module.exports = (sequelize, Sequelize) => {
+  const psmbrapl = sequelize.define(
+    "psmbrapl",
+    {
+      psaplref: {
+        type: Sequelize.STRING(255),
+        allowNull: false,
+        // Application Reference
+      },
+      psaplnme: {
+        type: Sequelize.STRING(255),
+        allowNull: false,
+        // Applicant Name
+      },
+      psaplidn: {
+        type: Sequelize.STRING(50),
+        allowNull: false,
+        // Applicant ID Number
+      },
+      psaplidt: {
+        type: Sequelize.STRING(10),
+        allowNull: false,
+        // Applicant ID Type (Gencode - IDTYPE)
+      },
+      psapldat: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        // Application Date
+      },
+      psapltyp: {
+        type: Sequelize.STRING(10),
+        allowNull: false,
+        // Application Type
+      },
+      psaplsts: {
+        type: Sequelize.STRING(10),
+        // Application Status (Gencode - APRV)
+      },
+      psaplstd: {
+        type: Sequelize.DATE,
+        defaultValue: "",
+        // Application Status Date
+      },
+      psaplapv: {
+        type: Sequelize.STRING(255),
+        defaultValue: "",
+        // Application Approver
+      },
+      psaplrmk: {
+        type: Sequelize.TEXT,
+        defaultValue: "",
+        // Application Approver Remarks
+      },
+      psmbruid: {
+        type: Sequelize.STRING(255),
+        defaultValue: "",
+        // Applicant Member ID
+      },
+      psaplsps: {
+        type: Sequelize.STRING(1),
+        defaultValue: "",
+        // Spouse Information (Gencode - YESORNO)
+      },
+      psaplcom: {
+        type: Sequelize.STRING(1),
+        defaultValue: "",
+        // Company Information (Gencode - YESORNO)
+      },
+      crtuser: {
+        type: Sequelize.STRING(255)
+        // Creation User
+    },
+    mntuser: {
+        type: Sequelize.STRING(255)
+        // Maintenance User
+    }
+    },
+    { freezeTableName: true },
+    {
+      indexes: [
+        {
+          unique: true,
+          fields: ["psaplref"],
+        },
+      ],
+    }
+  );
+
+  return psmbrapl;
+};

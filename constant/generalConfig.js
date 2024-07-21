@@ -2,6 +2,7 @@ const documentTempPath = "./documents/document_temp/";
 const voucherImagePath = "./documents/voucher_image/";
 const cardLayoutPath = "./documents/card_layout/";
 const catalogueItemPath = "./documents/catalogue_item/";
+const firearmImagePath = "./documents/firearm_image/";
 // const tierPrivilegeIconPath = "./documents/tier_privilege_icon/";
 const reportPath = "./documents/reports/";
 const backupPath = "./backups/";
@@ -19,5 +20,6 @@ module.exports = {
     bannerImagePath: bannerImagePath,
     privilegeImagePath: privilegeImagePath,
     RoomImagePath: RoomImagePath,
+    firearmImagePath: firearmImagePath,
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }
