@@ -1,7 +1,7 @@
 // Import
 const db = require("../models");
 const _ = require("lodash");
-
+const fs = require("fs");
 // Table File
 const psmbrapl = db.psmbrapl;
 const psmbrspo = db.psmbrspo;
@@ -45,7 +45,7 @@ exports.list = async (req, res) => {
 
   if (req.query.psaplsts) option.psaplsts = req.query.psaplsts;
 
-  const { count, rows } = await psmbrfap.findAndCountAll({
+  const { count, rows } = await psmbrapl.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
     where: option,
@@ -150,6 +150,12 @@ exports.findOne = async (req, res) => {
           console.log(err);
           return returnError(req, 500, "UNEXPECTEDERROR", res);
         });
+    } else if (tab === "2") {
+      let firearms = await psmbrfap.findAll({
+        where: { psaplref: id },
+        raw: true,
+      });
+      return returnSuccess(200, firearms, res);
     } else if (tab === "3") {
       await psmbrapl
         .findOne({
@@ -181,8 +187,8 @@ exports.create = async (req, res) => {
   let tab = req.body.tab;
   if (tab === "0") {
     //Validation
-      const { errors, isValid } = validateApplicationInput(req.body, "A");
-      if (!isValid) return returnError(req, 400, errors, res);
+    const { errors, isValid } = validateApplicationInput(req.body, "A");
+    if (!isValid) return returnError(req, 400, errors, res);
 
     const t = await connection.sequelize.transaction();
     // Retrieve Application Prefix
@@ -207,6 +213,10 @@ exports.create = async (req, res) => {
       .create(
         {
           psaplref,
+          psapldob: req.body.psapldob,
+          psaplnat: req.body.psaplnat,
+          psaplpic: req.body.psaplpic,
+          psaplgen: req.body.psaplgen,
           psaplnme: req.body.psaplnme,
           psaplidn: req.body.psaplidn,
           psaplidt: req.body.psaplidt,
@@ -232,7 +242,7 @@ exports.create = async (req, res) => {
               pssponme: req.body.pssponme,
               psspoidt: req.body.psspoidt,
               psspoidn: req.body.psspoidn,
-              psapldob: req.body.psapldob,
+              psspodob: req.body.psspodob,
               pssponat: req.body.pssponat,
               psspoeml: req.body.psspoeml,
               psspophn: req.body.psspophn,
@@ -303,7 +313,13 @@ exports.create = async (req, res) => {
                         { transaction: t }
                       )
                       .then(async (data5) => {
-                        await common.writeImage(generalConfig.documentTempPath,generalConfig.applicantImage,req.body.psaplpic,req.user.psusrunm,9)
+                        await common.writeImage(
+                          generalConfig.documentTempPath,
+                          generalConfig.applicantImage,
+                          req.body.psaplpic,
+                          req.user.psusrunm,
+                          9
+                        );
                         let gencodes = await prgencde.findAll({
                           where: { prgtycde: "CHKCDE" },
                           raw: true,
@@ -441,54 +457,16 @@ exports.create = async (req, res) => {
         return returnError(req, 500, "UNEXPECTEDERROR", res);
       });
   } else if (tab === "1") {
-    const t = await connection.sequelize.transaction();
-    //Validation
-    // const { errors, isValid } = validatePsaplemp(req.body, "A");
-    // if (!isValid) return returnError(req, 400, errors, res);
-    let mntlogs = [];
-    for (var i = 0; i < req.body.psmbrfap.length; i++) {
-      await psmbrfap
-        .create(
-          {
-            psaplref: req.body.psaplref,
-            psmbruid: req.body.psmbruid,
-            psfapcal: req.body.psfapcal,
-            psfaptyp: req.body.psfaptyp,
-            psfapmke: req.body.psfapmke,
-            psfapsnm: req.body.psfapsnm,
-            psdocfnm: req.body.psdocfnm,
-            crtuser: req.user.psusrunm,
-            mntuser: req.user.psusrunm,
-          },
-          { transaction: t }
-        )
-        .then(async (data) => {
-          let created = data.get({ plain: true });
-          mntlogs.push(created.psfapsnm);
-        })
-        .catch(async (err) => {
-          await t.rollback();
-          console.log(err);
-          return returnError(req, 500, "UNEXPECTEDERROR", res);
-        });
-    }
+    if (req.body.psmbrfap.length === 0)
+      return returnSuccessMessage(req, 200, "RECORDCREATED", res);
 
-    await t.commit();
-    for (var k = 0; k < mntlogs.length; k++) {
-      common.writeMntLog(
-        "psmbrfap",
-        null,
-        null,
-        mntlogs[k],
-        "A",
-        req.user.psusrunm,
-        "Firearm Possession Information",
-        mntlogs[k]
-      );
-    }
-    return returnSuccessMessage(req, 200, "RECORDCREATED", res);
-  } else if (tab === "2") {
     const t = await connection.sequelize.transaction();
+    let apl = await psmbrapl.findOne({
+      where: { psaplref: req.body.psmbrfap[i].psaplref },
+    });
+    let psmbruid = "";
+    if (apl) psmbruid = apl.psmbruid;
+
     //Validation
     // const { errors, isValid } = validatePsaplemp(req.body, "A");
     // if (!isValid) return returnError(req, 400, errors, res);
@@ -499,7 +477,7 @@ exports.create = async (req, res) => {
         .create(
           {
             psaplref: item.psaplref,
-            psmbruid: item.psmbruid,
+            psmbruid: psmbruid,
             psfapcal: item.psfapcal,
             psfaptyp: item.psfaptyp,
             psfapmke: item.psfapmke,
@@ -513,9 +491,9 @@ exports.create = async (req, res) => {
         .then(async (data) => {
           await common.writeImage(
             generalConfig.documentTempPath,
-            generalConfig.firearmImagePath,
+            generalConfig.applicantImage,
             item.psdocfnm,
-            req.user.psusurnm,
+            req.user.psusrunm,
             8
           );
           let created = data.get({ plain: true });
@@ -552,8 +530,8 @@ exports.update = async (req, res) => {
 
   if (tab === "0") {
     //Validation
-    //   const { errors, isValid } = validatePslonapl(req.body, "C");
-    //   if (!isValid) return returnError(req, 400, errors, res);
+    const { errors, isValid } = validateApplicationInput(req.body, "C");
+    if (!isValid) return returnError(req, 400, errors, res);
 
     await psmbrapl
       .findOne({
@@ -586,6 +564,10 @@ exports.update = async (req, res) => {
             psmbruid: req.body.psmbruid,
             psaplsps: req.body.psaplsps,
             psaplcom: req.body.psaplcom,
+            psapldob: req.body.psapldob,
+            psaplgen: req.body.psaplgen,
+            psaplpic: req.body.psaplpic,
+            psaplnat: req.body.psaplnat,
             // crtuser: req.user.psusrunm,
             mntuser: req.user.psusrunm,
           };
@@ -593,7 +575,7 @@ exports.update = async (req, res) => {
           await psmbrapl
             .update(new_apl, {
               where: {
-                id: lonapl.id,
+                id: apl.id,
               },
               transaction: t,
             })
@@ -662,7 +644,7 @@ exports.update = async (req, res) => {
                           //   return returnError(req, 500, "RECORDOUTOFSYNC", res);
 
                           const new_adr = {
-                            psaplref,
+                            // psaplref,
                             psmbruid: req.body.psmbruid,
                             psadrtyp: req.body.psadrtyp,
                             psadrad1: req.body.psadrad1,
@@ -730,6 +712,49 @@ exports.update = async (req, res) => {
                                       transaction: t,
                                     })
                                     .then(async () => {
+                                      if (apl.psaplpic !== req.body.psaplpic) {
+                                        if (
+                                          fs.existsSync(
+                                            generalConfig.applicantImage +
+                                              apl.psaplpic
+                                          )
+                                        ) {
+                                          fs.unlink(
+                                            generalConfig.applicantImage +
+                                              apl.psaplpic,
+                                            (err) => {
+                                              if (err) {
+                                                console.log(err);
+                                                return returnError(
+                                                  req,
+                                                  500,
+                                                  "UNEXPECTEDERROR",
+                                                  res
+                                                );
+                                              }
+                                            }
+                                          );
+                                        }
+
+                                        try {
+                                          await common.writeImage(
+                                            generalConfig.documentTempPath,
+                                            generalConfig.applicantImage,
+                                            req.body.psaplpic,
+                                            req.user.psusurnm,
+                                            9
+                                          );
+                                        } catch (err) {
+                                          await t.rollback();
+                                          console.log(err);
+                                          return returnError(
+                                            req,
+                                            500,
+                                            "UNEXPECTEDERROR",
+                                            res
+                                          );
+                                        }
+                                      }
                                       await t.commit();
                                       common.writeMntLog(
                                         "psmbrapl",
@@ -835,11 +860,19 @@ exports.update = async (req, res) => {
     let firearms = await psmbrfap.findAll({
       where: { psaplref: item[0].psdocfnm },
     });
+    let psmbruid = "";
+    if (req.body.psmbrfap.length > 0) {
+      let apl = await psmbrapl.findOne({
+        where: { psaplref: req.body.psmbrfap[i].psaplref },
+      });
+      if (apl) psmbruid = apl.psmbruid;
+    }
     const t = await connection.sequelize.transaction();
     let updateMntlog = [];
     let addMntlog = [];
     let delMntlog = [];
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
+   
       let item = req.body.psmbrfap[i];
       let old = firearms.find((firearm) => firearm.psfapsnm === item.psfapsnm);
       if (old) {
@@ -880,6 +913,7 @@ exports.update = async (req, res) => {
           .create(
             {
               ...item,
+              psmbruid,
               crtuser: req.user.psusrunm,
               mntuser: req.user.psusrunm,
             },
@@ -957,6 +991,8 @@ exports.update = async (req, res) => {
         delMntlog[k]
       );
     }
+
+    return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
   } else if (tab === "3") {
     let checklist = req.body.checklist;
     let updateMntlog = [];
@@ -965,7 +1001,7 @@ exports.update = async (req, res) => {
     for (var i = 0; i < checklist.length; i++) {
       let item = checklist[i];
       let ckl = await psaplckl.findOne({
-        where: { pschkcde: item.pschkcde },
+        where: { psaplref: req.body.id, pschkcde: item.pschkcde },
         raw: true,
       });
       if (ckl) {
@@ -987,7 +1023,11 @@ exports.update = async (req, res) => {
       } else {
         await psaplckl
           .create(
-            { pschksts: item.pschksts },
+            {
+              psaplref: req.body.id,
+              pschkcde: item.pschkcde,
+              pschksts: item.pschksts,
+            },
             { where: { id: ckl.id }, transaction: t }
           )
           .catch(async (err) => {
@@ -999,6 +1039,31 @@ exports.update = async (req, res) => {
       }
     }
 
+    let application = await psmbrapl.findOne({
+      where: { psaplref: req.body.id },
+      raw: true,
+    });
+    if (req.body.psaplsts !== application.psaplsts) {
+      await psmbrapl
+        .update({ where: { psaplsts: req.body.psaplsts } })
+        .catch(async (err) => {
+          console.log(err);
+          await t.rollback();
+          return returnError(req, 500, "UNEXPECTEDERROR");
+        });
+    }
+    await t.commit();
+
+    common.writeMntLog(
+      "psmbrapl",
+      application,
+      await psmbrapl.findByPk(application.id, { raw: true }),
+      application.psaplref,
+      "C",
+      req.user.psusrunm,
+      "Application Checklist",
+      application.psaplref
+    );
     for (var k = 0; k < updateMntlog.length; k++) {
       common.writeMntLog(
         "psaplckl",
@@ -1023,6 +1088,7 @@ exports.update = async (req, res) => {
         addMntlog[k]
       );
     }
+    return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
   }
 };
 
