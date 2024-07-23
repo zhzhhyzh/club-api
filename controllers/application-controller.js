@@ -22,8 +22,8 @@ const connection = require("../common/db");
 const applicationCommon = require("../common/application_common");
 const generalConfig = require("../constant/generalConfig");
 
-// // Input Validation
-// const validateFuncdeInput = require("../validation/funcde-validation");
+// Input Validation
+const validateApplicationInput = require("../validation/application-validation");
 
 exports.list = async (req, res) => {
   let limit = 10;
@@ -36,15 +36,14 @@ exports.list = async (req, res) => {
   let option = {};
   if (req.query.search) {
     option = {
-        [Op.or]: [
-            { psaplref: { [Op.like]: '%' + req.query.search + '%' } },
-            { psaplref: req.query.search },
-          
-        ]
-    }
-} 
+      [Op.or]: [
+        { psaplref: { [Op.like]: "%" + req.query.search + "%" } },
+        { psaplref: req.query.search },
+      ],
+    };
+  }
 
-if(req.query.psaplsts) option.psaplsts = req.query.psaplsts
+  if (req.query.psaplsts) option.psaplsts = req.query.psaplsts;
 
   const { count, rows } = await psmbrfap.findAndCountAll({
     limit: parseInt(limit),
@@ -57,7 +56,6 @@ if(req.query.psaplsts) option.psaplsts = req.query.psaplsts
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
 
- 
     newRows.push(obj);
   }
 
@@ -183,8 +181,8 @@ exports.create = async (req, res) => {
   let tab = req.body.tab;
   if (tab === "0") {
     //Validation
-    //   const { errors, isValid } = validatePslonapl(req.body, "A");
-    //   if (!isValid) return returnError(req, 400, errors, res);
+      const { errors, isValid } = validateApplicationInput(req.body, "A");
+      if (!isValid) return returnError(req, 400, errors, res);
 
     const t = await connection.sequelize.transaction();
     // Retrieve Application Prefix
@@ -250,7 +248,7 @@ exports.create = async (req, res) => {
                 {
                   psaplref,
                   psmbruid: req.body.psmbruid,
-                  psadrtyp: req.body.psadrtyp,
+                  psadrtyp: "REG",
                   psadrad1: req.body.psadrad1,
                   psadrad2: req.body.psadrad2,
                   psadrad3: req.body.psadrad3,
@@ -286,91 +284,138 @@ exports.create = async (req, res) => {
                   )
 
                   .then(async (data4) => {
-                    let gencodes = await prgencde.findAll({
-                      where: { prgtycde: "CHKCDE" },
-                      raw: true,
-                    });
-                    let mntlogs = [];
-                    for (var i = 0; i < gencodes.length; i++) {
-                      await psaplckl
-                        .create(
-                          {
-                            psaplref,
-                            pschkcde: gencodes[i].prgecode,
-                            pschksts: "N",
-                          },
-                          { transaction: t }
-                        )
-                        .catch(async (err) => {
-                          console.log(err);
-                          await t.rollback();
-                          return returnError(req, 500, "UNEXPECTEDERROR", res);
+                    await psmbradr
+                      .create(
+                        {
+                          psaplref,
+                          psmbruid: req.body.psmbruid,
+                          psadrtyp: "HOME",
+                          psadrad1: req.body.psadrad1h,
+                          psadrad2: req.body.psadrad2h,
+                          psadrad3: req.body.psadrad3h,
+                          psadrad4: req.body.psadrad4h,
+                          psadradp: req.body.psadradph,
+                          psadradc: req.body.psadradch,
+                          psadrads: req.body.psadradsh,
+                          crtuser: req.user.psusrunm,
+                          mntuser: req.user.psusrunm,
+                        },
+                        { transaction: t }
+                      )
+                      .then(async (data5) => {
+                        await common.writeImage(generalConfig.documentTempPath,generalConfig.applicantImage,req.body.psaplpic,req.user.psusrunm,9)
+                        let gencodes = await prgencde.findAll({
+                          where: { prgtycde: "CHKCDE" },
+                          raw: true,
                         });
-                      mntlogs.push(psaplref + "-" + gencodes[i].prgecode);
-                    }
-                    await t.commit();
+                        let mntlogs = [];
+                        for (var i = 0; i < gencodes.length; i++) {
+                          await psaplckl
+                            .create(
+                              {
+                                psaplref,
+                                pschkcde: gencodes[i].prgecode,
+                                pschksts: "N",
+                              },
+                              { transaction: t }
+                            )
+                            .catch(async (err) => {
+                              console.log(err);
+                              await t.rollback();
+                              return returnError(
+                                req,
+                                500,
+                                "UNEXPECTEDERROR",
+                                res
+                              );
+                            });
+                          mntlogs.push(psaplref + "-" + gencodes[i].prgecode);
+                        }
+                        await t.commit();
 
-                    let created = data.get({ plain: true });
-                    let created2 = data2.get({ plain: true });
-                    let created3 = data3.get({ plain: true });
-                    let created4 = data4.get({ plain: true });
+                        let created = data.get({ plain: true });
+                        let created2 = data2.get({ plain: true });
+                        let created3 = data3.get({ plain: true });
+                        let created4 = data4.get({ plain: true });
+                        let created5 = data5.get({ plain: true });
 
-                    common.writeMntLog(
-                      "psmbrapl",
-                      null,
-                      null,
-                      created.psaplref,
-                      "A",
-                      req.user.psusrunm,
-                      "Membership Application",
-                      created.psaplref
-                    );
-                    common.writeMntLog(
-                      "psmbradr",
-                      null,
-                      null,
-                      created2.psaplref,
-                      "A",
-                      req.user.psusrunm,
-                      "Member Address Information",
-                      created.psaplref
-                    );
+                        common.writeMntLog(
+                          "psmbrapl",
+                          null,
+                          null,
+                          created.psaplref,
+                          "A",
+                          req.user.psusrunm,
+                          "Membership Application",
+                          created.psaplref
+                        );
+                        common.writeMntLog(
+                          "psmbradr",
+                          null,
+                          null,
+                          created2.psaplref + created2.psadrtyp,
+                          "A",
+                          req.user.psusrunm,
+                          "Member Address Information",
+                          created.psaplref + created2.psadrtyp
+                        );
 
-                    common.writeMntLog(
-                      "psmbrspo",
-                      null,
-                      null,
-                      created3.psaplref,
-                      "A",
-                      req.user.psusrunm,
-                      "Member Spouse Information",
-                      created.psaplref
-                    );
+                        common.writeMntLog(
+                          "psmbrspo",
+                          null,
+                          null,
+                          created3.psaplref,
+                          "A",
+                          req.user.psusrunm,
+                          "Member Spouse Information",
+                          created.psaplref
+                        );
 
-                    common.writeMntLog(
-                      "psmbrcom",
-                      null,
-                      null,
-                      created4.psaplref,
-                      "A",
-                      req.user.psusrunm,
-                      "Member Company Information",
-                      created.psaplref
-                    );
+                        common.writeMntLog(
+                          "psmbrcom",
+                          null,
+                          null,
+                          created4.psaplref,
+                          "A",
+                          req.user.psusrunm,
+                          "Member Company Information",
+                          created.psaplref
+                        );
 
-                    for (var k = 0; k < mntlogs.length; k++) {
-                      common.writeMntLog(
-                        "psaplckl",
-                        null,
-                        null,
-                        mntlogs[k],
-                        "A",
-                        req.user.psusrunm,
-                        "Application Checklist",
-                        mntlogs[k]
-                      );
-                    }
-                    return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+                        for (var k = 0; k < mntlogs.length; k++) {
+                          common.writeMntLog(
+                            "psaplckl",
+                            null,
+                            null,
+                            mntlogs[k],
+                            "A",
+                            req.user.psusrunm,
+                            "Application Checklist",
+                            mntlogs[k]
+                          );
+                        }
+                        common.writeMntLog(
+                          "psmbradr",
+                          null,
+                          null,
+                          created5.psaplref + created5.psadrtyp,
+                          "A",
+                          req.user.psusrunm,
+                          "Member Address Information",
+                          created.psaplref + created5.psadrtyp
+                        );
+                        return returnSuccessMessage(
+                          req,
+                          200,
+                          "RECORDCREATED",
+                          res
+                        );
+                      })
+                      .catch(async (err) => {
+                        await t.rollback();
+                        console.log(err);
+                        return returnError(req, 500, "UNEXPECTEDERROR", res);
+                      });
                   })
                   .catch(async (err) => {
                     await t.rollback();
