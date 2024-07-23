@@ -6,7 +6,7 @@ const fs = require("fs");
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 // Table File
-
+const psdocmas = db.psdocmas
 // Common Function
 const Op = db.Sequelize.Op;
 const returnError = require('../common/error');
@@ -286,6 +286,7 @@ exports.upload = async (req, res) => {
                     }
                     let sysfnm = prdmainfilename;
                     newRows = { sysfnm: sysfnm, orgfnm: orgfnm, ext: ext.toString().toLowerCase() }
+                    await psdocmas.create({ psdocfnm: sysfnm, psdoconm:orgfnm,psdocudt: new Date(), psdocext:ext.toString().toLowerCase()})
                     console.log("Image is successfully uploaded")
                     return returnSuccess(200, { document: newRows }, res);
                 } else return returnError(req, 500, "UNEXPECTEDERROR", res);

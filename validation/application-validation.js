@@ -52,7 +52,7 @@ module.exports = function validateApplicationInput(data, type) {
   data.psadrad4h = !isEmpty(data.psadrad4h) ? data.psadrad4h : '';
   data.psadradph = !isEmpty(data.psadradph) ? data.psadradph : '';
   data.psadradch = !isEmpty(data.psadradch) ? data.psadradch : '';
-  data.psadradch = !isEmpty(data.psadradch) ? data.psadradch : '';
+  data.psadradsh = !isEmpty(data.psadradsh) ? data.psadradsh : '';
 
   // spouse
   data.pssposal = !isEmpty(data.pssposal) ? data.pssposal : '';
@@ -67,10 +67,10 @@ module.exports = function validateApplicationInput(data, type) {
   if (data.id == 0 && (type == 'C' || type == 'D')) {
     errors.id = "FIELDISREQUIRED";
   }
-  if (type == 'A' && Validator.isEmpty(data.psaplref)) {
-    errors.psaplref = "FIELDISREQUIRED";
-  } else if (type == 'A' && !Validator.isEmpty(data.psaplref) && data.psaplref.length > 255)
-    errors.psaplref = "INVALIDVALUELENGTH&10";
+  // if (type == 'A' && Validator.isEmpty(data.psaplref)) {
+  //   errors.psaplref = "FIELDISREQUIRED";
+  // } else if (type == 'A' && !Validator.isEmpty(data.psaplref) && data.psaplref.length > 255)
+  //   errors.psaplref = "INVALIDVALUELENGTH&10";
 
   if (Validator.isEmpty(data.psaplnme)) {
     errors.psaplnme = "FIELDISREQUIRED";
@@ -166,7 +166,7 @@ module.exports = function validateApplicationInput(data, type) {
   }
  
   if (Validator.isEmpty(data.pscomadc)) {
-    errors.pscomad2 = "FIELDISREQUIRED";
+    errors.pscomadc = "FIELDISREQUIRED";
   } else {
     if (data.pscomadc.length >255) errors.pscomadc = 'INVALIDVALUELENGTH&255';
   }
@@ -222,11 +222,7 @@ module.exports = function validateApplicationInput(data, type) {
   } else {
     if (data.psadradc.length >255) errors.psadradc = 'INVALIDVALUELENGTH&255';
   }
-  if (Validator.isEmpty(data.pscomads)) {
-    errors.pscomads = "FIELDISREQUIRED";
-  } else {
-    if (data.pscomads.length >255) errors.pscomads = 'INVALIDVALUELENGTH&255';
-  }
+
  
   if (Validator.isEmpty(data.psadrads)) {
     errors.psadrads = "FIELDISREQUIRED";
@@ -272,11 +268,7 @@ module.exports = function validateApplicationInput(data, type) {
   } else {
     if (data.psadradch.length >255) errors.psadradch = 'INVALIDVALUELENGTH&255';
   }
-  if (Validator.isEmpty(data.pscomadsh)) {
-    errors.pscomadsh = "FIELDISREQUIRED";
-  } else {
-    if (data.pscomadsh.length >255) errors.pscomadsh = 'INVALIDVALUELENGTH&255';
-  }
+  
  
   if (Validator.isEmpty(data.psadradsh)) {
     errors.psadradsh = "FIELDISREQUIRED";
