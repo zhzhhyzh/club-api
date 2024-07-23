@@ -24,6 +24,7 @@ const generalConfig = require("../constant/generalConfig");
 
 // Input Validation
 const validateApplicationInput = require("../validation/application-validation");
+const validatePsmbrfapInput = require("../validation/psmbrfap-validation");
 
 exports.list = async (req, res) => {
   let limit = 10;
@@ -460,6 +461,19 @@ exports.create = async (req, res) => {
     if (req.body.psmbrfap.length === 0)
       return returnSuccessMessage(req, 200, "RECORDCREATED", res);
 
+    let duplicated = hasDuplicatedFirearms(req.body.psmbrfap);
+    if (duplicated)
+      return returnError(req, 400, { psfapsnm: "RECORDEXISTS" }, res);
+
+    for (var i = 0; i < req.body.psmbrfap.length; i++) {
+      //Validation
+      const { errors, isValid } = validatePsmbrfapInput(req.body, "A");
+      if (!isValid) {
+        return returnError(req, 400, errors, res);
+        break;
+      }
+    }
+
     const t = await connection.sequelize.transaction();
     let apl = await psmbrapl.findOne({
       where: { psaplref: req.body.psmbrfap[i].psaplref },
@@ -857,6 +871,18 @@ exports.update = async (req, res) => {
         }
       });
   } else if (tab === "1") {
+    let duplicated = hasDuplicatedFirearms(req.body.psmbrfap);
+    if (duplicated)
+      return returnError(req, 400, { psfapsnm: "RECORDEXISTS" }, res);
+
+    for (var i = 0; i < req.body.psmbrfap.length; i++) {
+      //Validation
+      const { errors, isValid } = validatePsmbrfapInput(req.body, "A");
+      if (!isValid) {
+        return returnError(req, 400, errors, res);
+        break;
+      }
+    }
     let firearms = await psmbrfap.findAll({
       where: { psaplref: item[0].psdocfnm },
     });
@@ -872,7 +898,6 @@ exports.update = async (req, res) => {
     let addMntlog = [];
     let delMntlog = [];
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
-   
       let item = req.body.psmbrfap[i];
       let old = firearms.find((firearm) => firearm.psfapsnm === item.psfapsnm);
       if (old) {
@@ -1409,3 +1434,14 @@ exports.delete_document = (req, res) => {
       } else return returnError(req, 400, { id: "NORECORDFOUND" }, res);
     });
 };
+
+function hasDuplicatedFirearms(values) {
+  var valueArr = values.map(function (item) {
+    return item.psfapsnm;
+  });
+  var isDuplicate = valueArr.some(function (item, idx) {
+    return valueArr.indexOf(item) != idx;
+  });
+
+  return isDuplicate;
+}
