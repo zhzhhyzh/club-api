@@ -24,18 +24,18 @@ module.exports = (sequelize, Sequelize) => {
           // Company Address Line 1
         },
         pscomad2: {
-          type: Sequelize.STRING(10),
-          allowNull: false,
+          type: Sequelize.STRING(255),
+          // allowNull: false,
           // Company Address Line 2
         },
         pscomad3: {
           type: Sequelize.STRING(255),
-          allowNull: false,
+          // allowNull: false,
           // Company Address Line 3
         },
         pscomad4: {
-          type: Sequelize.STRING(10),
-          allowNull: false,
+          type: Sequelize.STRING(255),
+          // allowNull: false,
           // Company Address Line 4
         },
         pscomadp: {
@@ -54,7 +54,7 @@ module.exports = (sequelize, Sequelize) => {
           // Company Address State
         },
         pscompos: {
-          type: Sequelize.STRING(255),
+          type: Sequelize.STRING(10),
           allowNull: false,
           // Company Position
         },

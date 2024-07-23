@@ -40,7 +40,7 @@ module.exports = (sequelize, Sequelize) => {
       },
       psaplstd: {
         type: Sequelize.DATE,
-        defaultValue: "",
+        // defaultValue: "",
         // Application Status Date
       },
       psaplapv: {
@@ -67,6 +67,30 @@ module.exports = (sequelize, Sequelize) => {
         type: Sequelize.STRING(1),
         defaultValue: "",
         // Company Information (Gencode - YESORNO)
+      },
+      psaplsal: {
+        type: Sequelize.STRING(255),
+        // Applicaant Salutation (Gencode - SALTN)
+      },
+      psaplpic: {
+        type: Sequelize.STRING(255),
+        allowNull:false,
+        // Applicant Picture
+      },
+      psaplgen: {
+        type: Sequelize.STRING(10),
+        allowNull:false,
+        // Applicant Gender 
+      },
+      psapldob: {
+        type: Sequelize.STRING(10),
+        allowNull:false,
+        // Applicant DOB 
+      },
+      psaplnat: {
+        type: Sequelize.STRING(10),
+        allowNull:false,
+        // Applicant Nationality (Gencode - CNTRY) 
       },
       crtuser: {
         type: Sequelize.STRING(255)
