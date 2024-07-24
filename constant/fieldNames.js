@@ -132,6 +132,20 @@ const pslgnsts = "Login Status";
 const pslgidat = "Login Time";
 const pslgodat = "Logout Time";
 const pslgntkn = "Login Token";
+//pscarmke
+const pscarmke = "Car Make"
+const psmkecde = "Car Make Code";
+const psmkedsc = "Car Make Description";
+const psmkelds = "Car Make Local Description";
+const psmkests = "Car Make Status";
+const psmkestd = "Car Make Status Date";
+//pscarmdl
+const pscarmdl = "Car Model"
+const psmdlcde = "Car Model Code";
+const psmdldsc = "Car Model Description";
+const psmdllds = "Car Model Local Description";
+const psmdlsts = "Car Model Status";
+const psmdlstd = "Car Model Status Date";
 // pscampgn
 const pscamcde = 'Campaign Code';
 const pscamtyp = "Campaign Type";
@@ -730,13 +744,13 @@ module.exports = {
     psbnrrdr: psbnrrdr,
     psbnrsts: psbnrsts,
     //psmbrprg
-    psprgref:psprgref,
-    psprgrsn:psprgrsn,
-    psprgrmk:psprgrmk,
-    psprgsts:psprgsts,
-    psprgstd:psprgstd,
-    psprgpic:psprgpic,
-    psprgprm:psprgprm,
+    psprgref: psprgref,
+    psprgrsn: psprgrsn,
+    psprgrmk: psprgrmk,
+    psprgsts: psprgsts,
+    psprgstd: psprgstd,
+    psprgpic: psprgpic,
+    psprgprm: psprgprm,
     // psresvpf
     // psmbruid,
     psrsvcde,
@@ -754,4 +768,18 @@ module.exports = {
     psrsvpic,
     psrsvjrm,
     psrsvprf,
+    //pscarmke
+    pscarmke: pscarmke,
+    psmkecde: psmkecde,
+    psmkedsc: psmkedsc,
+    psmkelds: psmkelds,
+    psmkests: psmkests,
+    psmkestd: psmkestd,
+    //pscarmdl
+    pscarmdl: pscarmdl,
+    psmdlcde: psmdlcde,
+    psmdldsc: psmdldsc,
+    psmdllds: psmdllds,
+    psmdlsts: psmdlsts,
+    psmdlstd: psmdlstd,
 }
