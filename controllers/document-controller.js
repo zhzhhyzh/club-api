@@ -312,3 +312,226 @@ exports.remove = async (req, res) => {
     } else return returnError(req, 500, "DOCUMENTNOTFOUND", res);
 }
 
+exports.bulk_upload = async (req, res) => {
+    try {
+        // Declaration
+        const documentTempPath = constant.documentTempPath;
+
+        const storage_temp = multer.diskStorage({
+            destination: (req, file, cb) => {
+                cb(null, documentTempPath);
+            },
+            filename: (req, file, cb) => {
+                let ext = "";//path.extname(file.originalname);
+                let filetype = file.mimetype;
+                switch (filetype) {
+                    case "image/jpg":
+                    case "image/jpeg":
+                        ext = ".jpg"
+                        break;
+                    case "image/png":
+                        ext = ".png"
+                        break;
+                    case "video/mp4":
+                    case "video/quicktime":
+                        ext = ".mp4";
+                        break;
+                    case "text/csv":
+                    case "text/comma-separated-values":
+                        ext = ".csv";
+                        break;
+                    case "application/vnd.ms-excel":
+                        ext = ".xls";
+                        break;
+                    case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+                        ext = ".xlsx";
+                        break;
+                    case "application/pdf":
+                        ext = ".pdf";
+                        break
+                    case "application/vnd.ms-powerpoint":
+                        ext = ".ppt";
+                        break;
+                    case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+                        ext = ".pptx";
+                        break;
+                    case "text/plain":
+                        ext = ".txt";
+                        break;
+                    case "audio/wav":
+                        ext = ".wav";
+                        break;
+                    case "application/msword":
+                        ext = ".doc";
+                        break;
+                    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+                        ext = ".docx";
+                        break;
+                    default:
+                        ext = "";
+                        break;
+                }
+                cb(null, uuidv4() + ext.toString().toLowerCase())
+            },
+            onError: function (err, next) {
+                next(err);
+            }
+        });
+
+        const upload_temp = multer({
+            storage: storage_temp,
+            // limits: {
+            //     fileSize: 50000000
+            // },
+            fileFilter: (req, file, cb) => {
+                let fileType = file.mimetype;
+                let isJpeg = fileType == "image/jpg"
+                    || fileType == "image/jpeg" || fileType == "image/png"
+                    || fileType == "video/mp4" || fileType == "video/quicktime"
+                    || fileType == "application/vnd.ms-excel" || fileType == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    || fileType == "text/csv" || fileType == "text/comma-separated-values" || fileType == "application/pdf" || fileType == "application/vnd.ms-powerpoint"
+                    || fileType == "application/vnd.ms-powerpoint" || fileType == "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    || fileType == "text/plain" || fileType == "audio/wav" || fileType == "application/msword" || fileType == "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+                if (!isJpeg) {
+                    cb(null, false);
+                    console.log('Only .png, .jpg .jpeg .pdf .csv .xls .xlsx and .mp4 format allowed!');
+                    return returnError(req, 500, "INVALIDFILETYPE", res);
+                } else cb(null, true);
+            }
+        }).array('document');
+
+        upload_temp(req, res, async (err) => {
+            if (err) {
+                console.log(err)
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+            }
+            
+            console.log("Req.Files", req.files);
+            if (req.files.length < 1) return returnError(req, 500, "DOCUMENTISREQUIRED", res);
+
+            let documents = req.files;
+            let inputpath = "";
+            let errors = {};
+            let errIdx = 0;
+            let successUploaded = [];
+            for (var i = 0; i < documents.length; i++) {
+                let doc = documents[i];
+
+                let filename = doc.filename;
+                let orgfnm = doc.originalname
+                let filetype = doc.mimetype;
+                let ext = "";
+                let path = "";
+                let rawtype = "";
+                switch (filetype) {
+                    case "image/jpg":
+                    case "image/jpeg":
+                        ext = ".jpg";
+                        rawtype = "image";
+                        break;
+                    case "image/png":
+                        ext = ".png";
+                        rawtype = "image";
+                        break;
+                    case "video/mp4":
+                    case "video/quicktime":
+                        ext = ".mp4";
+                        rawtype = "video";
+                        break;
+                    case "text/csv":
+                    case "text/comma-separated-values":
+                        ext = ".csv";
+                        break;
+                    case "application/vnd.ms-excel":
+                        ext = ".xls";
+                        break;
+                    case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+                        ext = ".xlsx";
+                        break;
+                    case "application/pdf":
+                        ext = ".pdf";
+                        break;
+                    case "application/vnd.ms-powerpoint":
+                        ext = ".ppt";
+                        break;
+                    case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+                        ext = ".pptx";
+                        break;
+                    case "text/plain":
+                        ext = ".txt";
+                        break;
+                    case "audio/wav":
+                        ext = ".wav";
+                        break;
+                    case "application/msword":
+                        ext = ".doc";
+                        break;
+                    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+                        ext = ".docx";
+                        break;
+                    default:
+                        ext = "";
+                        rawtype = "image";
+                        break;
+                }
+
+                // let newRows = {};
+                inputpath = documentTempPath + filename;
+                let file_exist = fs.existsSync(inputpath);
+                if (file_exist) {
+                    let stat = fs.statSync(inputpath);
+                    let file_size = stat.size;
+
+                    let isValidFormat = filetype == "image/jpg"
+                        || filetype == "image/jpeg" || filetype == "image/png"
+                        || filetype == "video/mp4" || filetype == "video/quicktime"
+                        || filetype == "application/vnd.ms-excel" || filetype == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        || filetype == "text/csv" || filetype == "text/comma-separated-values" || filetype == "application/pdf" || filetype == "application/vnd.ms-powerpoint"
+                        || filetype == "application/vnd.ms-powerpoint" || filetype == "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                        || filetype == "text/plain" || filetype == "audio/wav" || filetype == "application/msword" || filetype == "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+                    if (rawtype == "image" && file_size > 5000000) {
+                        let errmsg = "";
+                        if (req.headers['locale'] && req.headers['locale'].toLowerCase() == 'zh') errmsg = errorMsgCN['INVALIDFILELENGTH'];
+                        else errmsg = errorMsg['INVALIDFILELENGTH'];
+                        errmsg = errmsg.split("&length");
+
+                        errIdx = (0 + i);
+                        errors.code = "INVALIDFILELENGTH";
+                        errors.msg = errmsg[0] + "5" + errmsg[1];
+                        break;
+                    } else if (!isValidFormat) {
+                        console.log('Only .png, .jpg .jpeg .pdf .csv .xls .xlsx and .mp4 format allowed!');
+                        errIdx = (0 + i);
+                        errors.code = "INVALIDFILETYPE";
+                        errors.msg = "NM";
+                        break;
+                    }
+                    if (errIdx > 0) break;
+
+                    let sysfnm = filename;
+                    newRows = { sysfnm: sysfnm, orgfnm: orgfnm, ext: ext.toString().toLowerCase() }
+                    console.log("File Uploaded -- <" + (i + 1) + ">", newRows);
+                    successUploaded.push(newRows);
+                    // return returnSuccess(200, { document: newRows }, res);
+                } else {
+                    errIdx = (0 + i);
+                    errors.code = "UNEXPECTEDERROR";
+                    errors.msg = "NM";
+                    break;
+                }
+                if (errIdx > 0) break;
+            }
+            if (errIdx > 0) {
+                if (errors.msg == "NM") return returnError(req, 500, errors.code, res);
+                else return returnError(req, 500, "", res, errors.code, errors.msg);
+            } else {
+                return returnSuccess(200, { document: successUploaded }, res);
+            }
+        });
+    } catch (err) {
+        console.log("Upload Image Error", err);
+        return returnError(req, 500, "UNEXPECTEDERROR", res);
+    }
+}
