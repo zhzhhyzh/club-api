@@ -17,12 +17,7 @@ module.exports = function validatePsmbrfapInput(data, action) {
 
   if (Validator.isEmpty(data.psaplref)) {
     errors.psaplref = "FIELDISREQUIRED";
-  } else if (data.pscamdsc.length > 255) errors.psaplref = "INVALIDVALUELENGTH&255";
-
-  if (!Validator.isEmpty(data.psmbruid)) {
-    if (data.psmbruid.length > 255) errors.psmbruid = 'INVALIDVALUELENGTH&255';
-  }
-
+  } else if (data.psaplref.length > 255) errors.psaplref = "INVALIDVALUELENGTH&255";
   if (Validator.isEmpty(data.psfapcal)) {
     errors.psfapcal = "FIELDISREQUIRED";
   }else if (data.psfapcal.length > 10) errors.psfapcal = "INVALIDVALUELENGTH&10";
