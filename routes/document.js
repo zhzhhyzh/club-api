@@ -23,5 +23,9 @@ router.post("/upload", document.upload);
 // @access  Private
 router.post("/remove", document.remove);
 // Temporary Upload -- End
+// @route   POST api/document/bulk_upload
+// @desc    Bulk Upload Documents
+// @access  Private
+router.post("/bulk_upload", document.bulk_upload);
 
 module.exports = router;

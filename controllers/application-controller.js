@@ -467,7 +467,7 @@ exports.create = async (req, res) => {
 
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
       //Validation
-      const { errors, isValid } = validatePsmbrfapInput(req.body, "A");
+      const { errors, isValid } = validatePsmbrfapInput(req.body.psmbrfap[i], "A");
       if (!isValid) {
         return returnError(req, 400, errors, res);
         break;
@@ -476,7 +476,7 @@ exports.create = async (req, res) => {
 
     const t = await connection.sequelize.transaction();
     let apl = await psmbrapl.findOne({
-      where: { psaplref: req.body.psmbrfap[i].psaplref },
+      where: { psaplref: req.body.psmbrfap[0].psaplref },
     });
     let psmbruid = "";
     if (apl) psmbruid = apl.psmbruid;
@@ -505,7 +505,7 @@ exports.create = async (req, res) => {
         .then(async (data) => {
           await common.writeImage(
             generalConfig.documentTempPath,
-            generalConfig.applicantImage,
+            generalConfig.firearmImagePath,
             item.psdocfnm,
             req.user.psusrunm,
             8
@@ -877,7 +877,7 @@ exports.update = async (req, res) => {
 
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
       //Validation
-      const { errors, isValid } = validatePsmbrfapInput(req.body, "A");
+      const { errors, isValid } = validatePsmbrfapInput(req.body.psmbrfap[i], "A");
       if (!isValid) {
         return returnError(req, 400, errors, res);
         break;
