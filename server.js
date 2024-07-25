@@ -26,6 +26,7 @@ const pscarmke = require("./routes/pscarmke");
 const pscarmdl = require("./routes/pscarmdl");
 const prnotdev = require("./routes/prnotdev");
 const psvchpar = require("./routes/psvchpar");
+const psprdpar = require("./routes/psprdpar")
 const pstrnscd = require("./routes/pstrnscd");
 const dashboard = require("./routes/dashboard");
 const pscrdpar = require("./routes/pscrdpar");
@@ -129,6 +130,7 @@ app.use('/api/psresvpf', psresvpf);
 app.use('/api/psrbkpar', psrbkpar);
 app.use('/api/psrstpar', psrstpar);
 app.use('/api/psresvwl', psresvwl);
+app.use('/api/psprdpar', psprdpar)
 app.use('/api/application', application);
 
 // MISC Routes
