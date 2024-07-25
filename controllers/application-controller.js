@@ -1267,6 +1267,8 @@ exports.delete = (req, res) => {
                                                                     req.user
                                                                       .psusrunm
                                                                   );
+                                                                  fs.unlinkSync(generalConfig.applicantImage+apl.psaplpic)
+
                                                                   common.writeMntLog(
                                                                     "psmbrspo",
                                                                     null,
@@ -1300,6 +1302,8 @@ exports.delete = (req, res) => {
                                                                     fap.length;
                                                                     i++
                                                                   ) {
+                                                                    fs.unlinkSync(generalConfig.firearmImagePath+fap.psdocfnm)
+
                                                                     common.writeMntLog(
                                                                       "psmbrfap",
                                                                       null,
@@ -1337,6 +1341,7 @@ exports.delete = (req, res) => {
                                                                     docs.length;
                                                                     i++
                                                                   ) {
+                                                                    fs.unlinkSync(generalConfig.applicationDocument+docs.psdocfnm)
                                                                     common.writeMntLog(
                                                                       "psapldoc",
                                                                       null,
