@@ -30,13 +30,13 @@ module.exports = function validatePsprdpar(data, type) {
 
     // if(!Array.isArray(data.psapldoc)) errors.psapldoc = "INVALIDDATAVALUE"
 
-    if (Validator.isEmpty(data.psprdcde) && type === "A") {
+    if (Validator.isEmpty(data.psprdcde)) {
         errors.psprdcde = "FIELDISREQUIRED";
     } else {
         if (data.psprdcde.length > 10) errors.psprdcde = "INVALIDVALUELENGTH&10";
     }
 
-    if (Validator.isEmpty(data.psprdref) && type === "A") {
+    if (Validator.isEmpty(data.psprdref)) {
         errors.psprdref = "FIELDISREQUIRED";
     } else {
         if (data.psprdref.length > 255) errors.psprdref = "INVALIDVALUELENGTH&255"
