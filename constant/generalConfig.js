@@ -10,6 +10,7 @@ const bannerImagePath = "./documents/banner_image/";
 const privilegeImagePath = "./documents/privilege_image/";
 const RoomImagePath = "./documents/room_image/";
 const applicantImage = "./documents/applicant_image/";
+const applicationDocument = "./documents/application_document/";
 
 module.exports = {
     documentTempPath: documentTempPath,
@@ -23,5 +24,6 @@ module.exports = {
     RoomImagePath: RoomImagePath,
     firearmImagePath: firearmImagePath,
     applicantImage: applicantImage,
+    applicationDocument,
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }

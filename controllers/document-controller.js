@@ -34,6 +34,7 @@ exports.detail = async (req, res) => {
     else if (type == 7) DIR = constant.RoomImagePath;
     else if (type == 8) DIR = constant.firearmImagePath;
     else if (type == 9) DIR = constant.applicantImage;
+    else if (type == 10) DIR = constant.applicationDocument;
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist
@@ -514,6 +515,8 @@ exports.bulk_upload = async (req, res) => {
                     newRows = { sysfnm: sysfnm, orgfnm: orgfnm, ext: ext.toString().toLowerCase() }
                     console.log("File Uploaded -- <" + (i + 1) + ">", newRows);
                     successUploaded.push(newRows);
+                    await psdocmas.create({ psdocfnm: sysfnm, psdoconm:orgfnm,psdocudt: new Date(), psdocext:ext.toString().toLowerCase()})
+
                     // return returnSuccess(200, { document: newRows }, res);
                 } else {
                     errIdx = (0 + i);

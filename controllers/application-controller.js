@@ -60,9 +60,9 @@ exports.list = async (req, res) => {
     newRows.push(obj);
   }
 
-  // let add = await common.checkAction(req.user, 'prfuncde', 'add');
-  // let edit = await common.checkAction(req.user, 'prfuncde', 'edit');
-  // let del = await common.checkAction(req.user, 'prfuncde', 'delete');
+  // let add = await common.checkAction(req.user, 'prapl', 'add');
+  // let edit = await common.checkAction(req.user, 'prapl', 'edit');
+  // let del = await common.checkAction(req.user, 'prapl', 'delete');
 
   if (count > 0)
     return returnSuccess(
@@ -130,28 +130,48 @@ exports.findOne = async (req, res) => {
               obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
             }
 
-            let psmbrspo = await applicationCommon.retrieveMemberAddress(
-              obj.psmbruid
-            );
-            let psmbradr = await applicationCommon.retrieveMemberAddress(
-              obj.psmbruid
-            );
-            let psmbrcom = await applicationCommon.retrieveMemberAddress(
-              obj.psmbruid
-            );
+            let psmbrspoobj = await psmbrspo.findOne({
+              where: { psaplref: id },
+              raw: true,
+            });
 
-            obj.psmbrspo = psmbrspo;
-            obj.psmbradr = psmbradr;
-            obj.psmbrcom = psmbrcom;
+            let psmbradrobj = await psmbradr.findOne({
+              where: { psaplref: id, psadrtyp: "REG" },
+              raw: true,
+            });
+            let psmbradrh = await psmbradr.findOne({
+              where: { psaplref: id, psadrtyp: "HOME" },
+              raw: true,
+            });
+            obj.psadrad1h = psmbradrh.psadrad1;
+            obj.psadrad2h = psmbradrh.psadrad2;
+            obj.psadrad3h = psmbradrh.psadrad3;
+            obj.psadrad4h = psmbradrh.psadrad4;
+            obj.psadradph = psmbradrh.psadradp;
+            obj.psadradch = psmbradrh.psadradc;
+            obj.psadradsh = psmbradrh.psadrads;
 
-            return returnSuccess(200, obj, res);
+            let psmbrcomobj = await psmbrcom.findOne({
+              where: { psaplref: id },
+              raw: true,
+            });
+
+            // obj.psmbrspo = psmbrspo;
+            // obj.psmbradr = psmbradr;
+            // obj.psmbrcom = psmbrcom;
+
+            return returnSuccess(
+              200,
+              { ...obj, ...psmbrspoobj, ...psmbradrobj, ...psmbrcomobj },
+              res
+            );
           } else return returnError(req, 500, "NORECORDFOUND", res);
         })
         .catch((err) => {
           console.log(err);
           return returnError(req, 500, "UNEXPECTEDERROR", res);
         });
-    } else if (tab === "2") {
+    } else if (tab === "1") {
       let firearms = await psmbrfap.findAll({
         where: { psaplref: id },
         raw: true,
@@ -225,6 +245,7 @@ exports.create = async (req, res) => {
           psapltyp: req.body.psapltyp,
           psaplsts: "PEN",
           psaplstd: new Date(),
+          psaplsal: req.body.psaplsal,
           psmbruid: req.body.psmbruid,
           psaplsps: req.body.psaplsps,
           psaplcom: req.body.psaplcom,
@@ -467,7 +488,10 @@ exports.create = async (req, res) => {
 
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
       //Validation
-      const { errors, isValid } = validatePsmbrfapInput(req.body.psmbrfap[i], "A");
+      const { errors, isValid } = validatePsmbrfapInput(
+        req.body.psmbrfap[i],
+        "A"
+      );
       if (!isValid) {
         return returnError(req, 400, errors, res);
         break;
@@ -877,19 +901,22 @@ exports.update = async (req, res) => {
 
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
       //Validation
-      const { errors, isValid } = validatePsmbrfapInput(req.body.psmbrfap[i], "A");
+      const { errors, isValid } = validatePsmbrfapInput(
+        req.body.psmbrfap[i],
+        "A"
+      );
       if (!isValid) {
         return returnError(req, 400, errors, res);
         break;
       }
     }
     let firearms = await psmbrfap.findAll({
-      where: { psaplref: item[0].psdocfnm },
+      where: { psaplref: req.body.id },
     });
     let psmbruid = "";
     if (req.body.psmbrfap.length > 0) {
       let apl = await psmbrapl.findOne({
-        where: { psaplref: req.body.psmbrfap[i].psaplref },
+        where: { psaplref: req.body.psmbrfap[0].psaplref },
       });
       if (apl) psmbruid = apl.psmbruid;
     }
@@ -1117,44 +1144,364 @@ exports.update = async (req, res) => {
   }
 };
 
-// exports.delete = (req, res) => {
-//   const id = req.body.id;
-//   if (!id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
-//   prfuncde
-//     .findOne({
-//       where: {
-//         prfuncde: id,
-//       },
-//       raw: true,
-//     })
-//     .then((funcde) => {
-//       if (funcde) {
-//         prfuncde
-//           .destroy({
-//             where: { id: funcde.id },
-//           })
-//           .then(() => {
-//             common.writeMntLog(
-//               "prfuncde",
-//               null,
-//               null,
-//               funcde.prfuncde,
-//               "D",
-//               req.user.psusrunm
-//             );
-//             return returnSuccessMessage(req, 200, "RECORDDELETED", res);
-//           })
-//           .catch((err) => {
-//             console.log(err);
-//             return returnError(req, 500, "UNEXPECTEDERROR", res);
-//           });
-//       } else return returnError(req, 500, "NORECORDFOUND", res);
-//     })
-//     .catch((err) => {
-//       console.log(err);
-//       return returnError(req, 500, "UNEXPECTEDERROR", res);
-//     });
-// };
+exports.delete = (req, res) => {
+  const id = req.body.id;
+  if (!id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  psmbrapl
+    .findOne({
+      where: {
+        psaplref: id,
+      },
+      raw: true,
+    })
+    .then((apl) => {
+      if (apl) {
+        psmbrapl
+          .destroy({
+            where: { id: apl.id },
+          })
+          .then(() => {
+            psmbrspo
+              .findOne({
+                where: {
+                  psaplref: id,
+                },
+                raw: true,
+              })
+              .then((spo) => {
+                if (spo) {
+                  psmbrspo
+                    .destroy({
+                      where: { id: spo.id },
+                    })
+                    .then(() => {
+                      psmbrcom
+                        .findOne({
+                          where: {
+                            psaplref: id,
+                          },
+                          raw: true,
+                        })
+                        .then((com) => {
+                          if (com) {
+                            psmbrcom
+                              .destroy({
+                                where: { id: com.id },
+                              })
+                              .then(() => {
+                                psmbradr
+                                  .findOne({
+                                    where: {
+                                      psaplref: id,
+                                    },
+                                    raw: true,
+                                  })
+                                  .then((adr) => {
+                                    if (adr) {
+                                      psmbradr
+                                        .destroy({
+                                          where: { id: adr.id },
+                                        })
+                                        .then(() => {
+                                          psmbrfap
+                                            .findAll({
+                                              where: {
+                                                psaplref: id,
+                                              },
+                                              raw: true,
+                                            })
+                                            .then((fap) => {
+                                              // if (fap.length>0) {
+                                              psmbrfap
+                                                .destroy({
+                                                  where: {
+                                                    id: fap.map(
+                                                      (item) => item.id
+                                                    ),
+                                                  },
+                                                })
+                                                .then(() => {
+                                                  psapldoc
+                                                    .findAll({
+                                                      where: {
+                                                        psaplref: id,
+                                                      },
+                                                      raw: true,
+                                                    })
+                                                    .then((docs) => {
+                                                      // if (fap.length>0) {
+                                                      psapldoc
+                                                        .destroy({
+                                                          where: {
+                                                            id: docs.map(
+                                                              (item) => item.id
+                                                            ),
+                                                          },
+                                                        })
+                                                        .then(() => {
+                                                          psaplckl
+                                                            .findAll({
+                                                              where: {
+                                                                psaplref: id,
+                                                              },
+                                                              raw: true,
+                                                            })
+                                                            .then((ckls) => {
+                                                              // if (fap.length>0) {
+                                                              psmbrfap
+                                                                .destroy({
+                                                                  where: {
+                                                                    id: ckls.map(
+                                                                      (item) =>
+                                                                        item.id
+                                                                    ),
+                                                                  },
+                                                                })
+                                                                .then(() => {
+                                                                  common.writeMntLog(
+                                                                    "psmbrapl",
+                                                                    null,
+                                                                    null,
+                                                                    apl.psaplref,
+                                                                    "D",
+                                                                    req.user
+                                                                      .psusrunm
+                                                                  );
+                                                                  common.writeMntLog(
+                                                                    "psmbrspo",
+                                                                    null,
+                                                                    null,
+                                                                    spo.psaplref,
+                                                                    "D",
+                                                                    req.user
+                                                                      .psusrunm
+                                                                  );
+                                                                  common.writeMntLog(
+                                                                    "psmbrcom",
+                                                                    null,
+                                                                    null,
+                                                                    com.psaplref,
+                                                                    "D",
+                                                                    req.user
+                                                                      .psusrunm
+                                                                  );
+                                                                  common.writeMntLog(
+                                                                    "psmbradr",
+                                                                    null,
+                                                                    null,
+                                                                    adr.psaplref,
+                                                                    "D",
+                                                                    req.user
+                                                                      .psusrunm
+                                                                  );
+                                                                  for (
+                                                                    var i = 0;
+                                                                    i <
+                                                                    fap.length;
+                                                                    i++
+                                                                  ) {
+                                                                    common.writeMntLog(
+                                                                      "psmbrfap",
+                                                                      null,
+                                                                      null,
+                                                                      fap[i]
+                                                                        .psfapsnm,
+                                                                      "D",
+                                                                      req.user
+                                                                        .psusrunm
+                                                                    );
+                                                                  }
+                                                                  for (
+                                                                    var i = 0;
+                                                                    i <
+                                                                    ckls.length;
+                                                                    i++
+                                                                  ) {
+                                                                    common.writeMntLog(
+                                                                      "psmbrfap",
+                                                                      null,
+                                                                      null,
+                                                                      ckls[i]
+                                                                        .psaplref +
+                                                                        "-" +
+                                                                        ckls[i]
+                                                                          .pschkcde,
+                                                                      "D",
+                                                                      req.user
+                                                                        .psusrunm
+                                                                    );
+                                                                  }
+                                                                  for (
+                                                                    var i = 0;
+                                                                    i <
+                                                                    docs.length;
+                                                                    i++
+                                                                  ) {
+                                                                    common.writeMntLog(
+                                                                      "psapldoc",
+                                                                      null,
+                                                                      null,
+                                                                      docs[i]
+                                                                        .psdocfnm,
+                                                                      "D",
+                                                                      req.user
+                                                                        .psusrunm
+                                                                    );
+                                                                  }
+
+                                                                  return returnSuccessMessage(req,200,"RECORDDELETED",res)
+                                                                })
+                                                                .catch(
+                                                                  (err) => {
+                                                                    console.log(
+                                                                      err
+                                                                    );
+                                                                    return returnError(
+                                                                      req,
+                                                                      500,
+                                                                      "UNEXPECTEDERROR",
+                                                                      res
+                                                                    );
+                                                                  }
+                                                                );
+                                                              // } else
+                                                              //   return returnError(
+                                                              //     req,
+                                                              //     500,
+                                                              //     "NORECORDFOUND",
+                                                              //     res
+                                                              //   );
+                                                            })
+                                                            .catch((err) => {
+                                                              console.log(err);
+                                                              return returnError(
+                                                                req,
+                                                                500,
+                                                                "UNEXPECTEDERROR",
+                                                                res
+                                                              );
+                                                            });
+                                                        })
+                                                        .catch((err) => {
+                                                          console.log(err);
+                                                          return returnError(
+                                                            req,
+                                                            500,
+                                                            "UNEXPECTEDERROR",
+                                                            res
+                                                          );
+                                                        });
+                                                      // } else
+                                                      //   return returnError(
+                                                      //     req,
+                                                      //     500,
+                                                      //     "NORECORDFOUND",
+                                                      //     res
+                                                      //   );
+                                                    })
+                                                    .catch((err) => {
+                                                      console.log(err);
+                                                      return returnError(
+                                                        req,
+                                                        500,
+                                                        "UNEXPECTEDERROR",
+                                                        res
+                                                      );
+                                                    });
+                                                })
+                                                .catch((err) => {
+                                                  console.log(err);
+                                                  return returnError(
+                                                    req,
+                                                    500,
+                                                    "UNEXPECTEDERROR",
+                                                    res
+                                                  );
+                                                });
+                                              // } else
+                                              //   return returnError(
+                                              //     req,
+                                              //     500,
+                                              //     "NORECORDFOUND",
+                                              //     res
+                                              //   );
+                                            })
+                                            .catch((err) => {
+                                              console.log(err);
+                                              return returnError(
+                                                req,
+                                                500,
+                                                "UNEXPECTEDERROR",
+                                                res
+                                              );
+                                            });
+                                        })
+                                        .catch((err) => {
+                                          console.log(err);
+                                          return returnError(
+                                            req,
+                                            500,
+                                            "UNEXPECTEDERROR",
+                                            res
+                                          );
+                                        });
+                                    } else
+                                      return returnError(
+                                        req,
+                                        500,
+                                        "NORECORDFOUND",
+                                        res
+                                      );
+                                  })
+                                  .catch((err) => {
+                                    console.log(err);
+                                    return returnError(
+                                      req,
+                                      500,
+                                      "UNEXPECTEDERROR",
+                                      res
+                                    );
+                                  });
+                              })
+                              .catch((err) => {
+                                console.log(err);
+                                return returnError(
+                                  req,
+                                  500,
+                                  "UNEXPECTEDERROR",
+                                  res
+                                );
+                              });
+                          } else
+                            return returnError(req, 500, "NORECORDFOUND", res);
+                        })
+                        .catch((err) => {
+                          console.log(err);
+                          return returnError(req, 500, "UNEXPECTEDERROR", res);
+                        });
+                    })
+                    .catch((err) => {
+                      console.log(err);
+                      return returnError(req, 500, "UNEXPECTEDERROR", res);
+                    });
+                } else return returnError(req, 500, "NORECORDFOUND", res);
+              })
+              .catch((err) => {
+                console.log(err);
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+              });
+          })
+          .catch((err) => {
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+      } else return returnError(req, 500, "NORECORDFOUND", res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+};
 
 exports.upload_document = async (req, res) => {
   if (!req.body.psdocfnm)
@@ -1162,10 +1509,16 @@ exports.upload_document = async (req, res) => {
   // if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
   const t = await connection.sequelize.transaction();
 
+  let all = await psapldoc.findAll({
+    where: { psaplref: req.body.psaplref },
+    raw: true,
+  });
   await psapldoc
     .create(
       {
-        psaplcrf: req.body.psaplcrf,
+        psdocsqn: String(all.length + 1),
+        psdoctyp: "",
+        psaplref: req.body.psaplref,
         psdocfnm: req.body.psdocfnm,
         psdocdsc: req.body.psdocdsc,
         crtuser: req.user.psusrunm,
@@ -1179,7 +1532,7 @@ exports.upload_document = async (req, res) => {
       try {
         await common.writeImage(
           generalConfig.documentTempPath,
-          generalConfig.applicationDocumentPath,
+          generalConfig.applicationDocument,
           req.body.psdocfnm,
           req.body.psdocfnm,
           req.user.psusrunm,
@@ -1199,11 +1552,11 @@ exports.upload_document = async (req, res) => {
         "psapldoc",
         null,
         null,
-        created.psaplcrf + "-" + created.psdocfnm,
+        created.psaplref + "-" + created.psdocfnm,
         "A",
         req.user.psusrunm,
         "Application Document",
-        created.psaplcrf + "-" + created.psdocfnm
+        created.psaplref + "-" + created.psdocfnm
       );
 
       return returnSuccessMessage(req, 200, "RECORDCREATED", res);
@@ -1251,11 +1604,14 @@ exports.list_documents = async (req, res) => {
       ],
     };
   }
+  if (!_.isEmpty(req.query.psaplref)) {
+    option.psaplref = req.query.psaplref;
+  }
 
   const { count, rows } = await psapldoc.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
-    // where: option,
+    where: option,
     order: [["id", "ASC"]],
     raw: true,
     attributes: [
@@ -1331,12 +1687,10 @@ exports.update_document = async (req, res) => {
           .then(async () => {
             if (doc.psdocfnm !== req.body.psdocfnm) {
               if (
-                fs.existsSync(
-                  generalConfig.applicationDocumentPath + doc.psdocfnm
-                )
+                fs.existsSync(generalConfig.applicationDocument + doc.psdocfnm)
               ) {
                 fs.unlink(
-                  generalConfig.applicationDocumentPath + doc.psdocfnm,
+                  generalConfig.applicationDocument + doc.psdocfnm,
                   (err) => {
                     if (err) {
                       console.log(err);
@@ -1349,7 +1703,7 @@ exports.update_document = async (req, res) => {
               try {
                 await common.writeImage(
                   generalConfig.documentTempPath,
-                  generalConfig.applicationDocumentPath,
+                  generalConfig.applicationDocument,
                   req.body.psdocfnm,
                   req.body.psdocfnm,
                   req.user.psusurnm,
@@ -1401,12 +1755,10 @@ exports.delete_document = (req, res) => {
           })
           .then(() => {
             if (
-              fs.existsSync(
-                generalConfig.applicationDocumentPath + obj.psdocfnm
-              )
+              fs.existsSync(generalConfig.applicationDocument + obj.psdocfnm)
             ) {
               fs.unlinkSync(
-                generalConfig.applicationDocumentPath + obj.psdocfnm,
+                generalConfig.applicationDocument + obj.psdocfnm,
                 (err) => {
                   if (err) {
                     console.log(err);
