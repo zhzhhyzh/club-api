@@ -10,7 +10,6 @@ const bannerImagePath = "./documents/banner_image/";
 const privilegeImagePath = "./documents/privilege_image/";
 const RoomImagePath = "./documents/room_image/";
 const applicantImage = "./documents/applicant_image/";
-
 module.exports = {
     documentTempPath: documentTempPath,
     cardLayoutPath: cardLayoutPath,
