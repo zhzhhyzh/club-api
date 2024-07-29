@@ -21,10 +21,10 @@ router.get("/list", authenticateRoute, application.list);
 // @access  Private
 router.post("/create", authenticateRoute, application.create);
 
-// // @route   POST api/application/delete
-// // @desc    Application Delete
-// // @access  Private
-// router.post("/delete", authenticateRoute, application.delete);
+// @route   POST api/application/delete
+// @desc    Application Delete
+// @access  Private
+router.post("/delete", authenticateRoute, application.delete);
 
 // @route   POST api/application/update
 // @desc    Application Update
