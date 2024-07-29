@@ -55,8 +55,8 @@ exports.list = async (req, res) => {
         option.psprdtyp = req.query.type;
     }
 
-    if (!_.isEmpty(req.query.status)) {
-        option.psprdsts = req.query.status;
+    if (!_.isEmpty(req.query.statusType)) {
+        option.psprdsts = req.query.statusType;
     }
 
     const { count, rows } = await psprdpar.findAndCountAll({
@@ -74,7 +74,7 @@ exports.list = async (req, res) => {
             let mdlsts = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.psprdsts);
             obj.psprdstsdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
         }
-        newRows.push(obj);
+       
 
         if (!_.isEmpty(obj.psprdcat)) {
             let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdcat);
@@ -138,9 +138,9 @@ exports.findOne = async (req, res) => {
                         psprdcde: found.psprdcde
                     }, order: [['psimgsqn', 'ASC']], raw: true
                 });
-                found.psprdimg = [];
+                found.new_prdimg = [];
                 for (let i = 0; i < prdRows.length; i++) {
-                    found.psprdimg[i] = prdRows[i];
+                    found.new_prdimg[i] = prdRows[i];
 
                 }
 
