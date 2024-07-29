@@ -1,0 +1,139 @@
+const db = require("../models");
+const Op = db.Sequelize.Op;
+const _ = require("lodash");
+const { v4: uuidv4 } = require("uuid");
+
+// Model
+const psmbrprf = db.psmbrprf;
+const psmbrwlt = db.psmbrwlt;
+const pswlttrx = db.pswlttrx;
+const pswalpar = db.pswalpar;
+const pstrnscd = db.pstrnscd;
+
+// Constant
+
+// Common
+
+function wallet_generation(member_id) {
+  return new Promise(async (resolve, reject) => {
+    // Get all wallet that required to be created automatically
+    let wallets = await retrieve_wallets_parameter(true, true);
+
+    // Find missing wallets belongs to the member
+    let missing_wallets = [];
+    for (var i = 0; i < wallets.length; i++) {
+      let wallet = await retrieve_member_wallets(member_id, wallets[i].pswalcde);
+      if (!wallet || wallet.length < 1) missing_wallets.push(wallets[i].pswalcde);
+    }
+
+    // Create Missing Wallets (If fresh all the wallet code should be inside)
+    for (var i = 0; i < missing_wallets.length; i++) {
+      let wallet = missing_wallets[i];
+      await psmbrwlt.create({
+        psmbruid: member_id,
+        pswltref: uuidv4(),
+        pswltcde: wallet,
+      })
+    }
+
+    return resolve(true);
+  })
+}
+
+function retrieve_member_wallets(member_id, type, wallet_id) {
+  return new Promise(async (resolve, reject) => {
+    let option = {
+      psmbruid: member_id
+    }
+
+    if (type && !_.isEmpty(type)) option.pswalcde = type;
+    if (wallet_id && !_.isEmpty(wallet_id)) option.pswltref = wallet_id
+    let member_wallets = await psmbrwlt.findAll({
+      where: option, raw: true
+    });
+
+    return resolve(member_wallets)
+  })
+}
+
+function retrieve_wallets_parameter(active_ind, creation_ind, wallet_code) {
+  return new Promise(async (resolve, reject) => {
+    let option = {}
+    if (active_ind) option.pswalsts = 'Y'
+    if (creation_ind) option.pswalcrt = "Y"
+    if (wallet_code && !_.isEmpty(wallet_code)) option.pswalcde = wallet_code;
+    let wallets = await pswalpar.findAll({
+      where: option, raw: true
+    });
+
+    return resolve(wallets);
+  })
+}
+
+function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref) {
+  return new Promise(async (resolve, reject) => {
+    // Find Wallet
+    let wallet = await retrieve_member_wallets(member_id, "", wallet_id);
+    if (wallet && wallet.length > 0) {
+      wallet = wallet[0];
+
+      // Find Transaction Code
+      let trns_code = await pstrnscd.findOne({
+        where: {
+          pstrnscd: trx_code
+        }, raw: true
+      });
+      if (!trns_code) return reject("TCNOTDEFINED");
+
+      // Find Wallet Parameter
+      let wallet_par = await retrieve_wallets_parameter(true, false, wallet.pswalcde);
+      if (!wallet_par) return reject("WALLETNOTEXIST");
+
+      // Check Wallet balance
+      let wallet_balance = parseFloat(wallet.pswltbal);
+      trx_amount = parseFloat(trx_amount);
+
+      let new_balance = wallet_balance;
+      if (trns_code.pstrndrc = 'D') {
+        new_balance = wallet_balance - trx_amount;
+        if (new_balance < 0) return reject("INSUFFICIENTBALANCE");
+      } else {
+        new_balance = wallet_balance + trx_amount;
+        // Check if Wallet Parameter Exceed Max Limit
+        if (wallet_par.pswalmax && wallet_par.pswalmax > 0) {
+          let wallet_max = parseFloat(wallet_par.pswalmax);
+          if (new_balance > wallet_max) return reject("WALLETCAPACITYREACHED");
+        }
+      }
+
+      await pswlttrx.create({
+        psmbruid: member_id,
+        pswltref: wallet_id,
+        pstrxref: uuidv4(),
+        pstrnscd: trx_code,
+        pstrxamt: trx_amount,
+        pstrxcbl: new_balance,
+        pstrxext: ext_ref
+      });
+
+      await psmbrwlt.update({
+        pswltbal: new_balance
+      }, {
+        where: {
+          id: wallet.id
+        }
+      })
+
+      // Send Notification???
+
+      return resolve(true);
+    } else return reject("WALLETNOTFOUND");
+  })
+}
+
+module.exports = {
+  wallet_generation,
+  retrieve_member_wallets,
+  retrieve_wallets_parameter,
+  wallet_transaction
+};

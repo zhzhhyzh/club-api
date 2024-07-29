@@ -12,6 +12,7 @@ const RoomImagePath = "./documents/room_image/";
 const applicantImage = "./documents/applicant_image/";
 const applicationDocument = "./documents/application_document/";
 
+
 module.exports = {
     documentTempPath: documentTempPath,
     cardLayoutPath: cardLayoutPath,
