@@ -22,8 +22,11 @@ const psusrprf = require("./routes/psusrprf");
 const prnotimg = require("./routes/prnotimg");
 const prnotipf = require("./routes/prnotipf");
 const prnotmda = require("./routes/prnotmda");
+const pscarmke = require("./routes/pscarmke");
+const pscarmdl = require("./routes/pscarmdl");
 const prnotdev = require("./routes/prnotdev");
 const psvchpar = require("./routes/psvchpar");
+const psprdpar = require("./routes/psprdpar")
 const pstrnscd = require("./routes/pstrnscd");
 const dashboard = require("./routes/dashboard");
 const pscrdpar = require("./routes/pscrdpar");
@@ -106,6 +109,8 @@ app.use('/api/pscrdpar', pscrdpar);
 app.use('/api/pscampgn', pscampgn);
 app.use('/api/pscament', pscament);
 app.use('/api/mcmaster', mcmaster);
+app.use('/api/pscarmke', pscarmke);
+app.use('/api/pscarmdl', pscarmdl);
 app.use('/api/mcmchpic', mcmchpic);
 app.use('/api/psmbrprf', psmbrprf);
 app.use('/api/mcmercat', mcmercat);
@@ -125,6 +130,7 @@ app.use('/api/psresvpf', psresvpf);
 app.use('/api/psrbkpar', psrbkpar);
 app.use('/api/psrstpar', psrstpar);
 app.use('/api/psresvwl', psresvwl);
+app.use('/api/psprdpar', psprdpar)
 app.use('/api/application', application);
 
 // MISC Routes

@@ -132,6 +132,20 @@ const pslgnsts = "Login Status";
 const pslgidat = "Login Time";
 const pslgodat = "Logout Time";
 const pslgntkn = "Login Token";
+//pscarmke
+const pscarmke = "Car Make"
+const psmkecde = "Car Make Code";
+const psmkedsc = "Car Make Description";
+const psmkelds = "Car Make Local Description";
+const psmkests = "Car Make Status";
+const psmkestd = "Car Make Status Date";
+//pscarmdl
+const pscarmdl = "Car Model"
+const psmdlcde = "Car Model Code";
+const psmdldsc = "Car Model Description";
+const psmdllds = "Car Model Local Description";
+const psmdlsts = "Car Model Status";
+const psmdlstd = "Car Model Status Date";
 // pscampgn
 const pscamcde = 'Campaign Code';
 const pscamtyp = "Campaign Type";
@@ -376,8 +390,39 @@ const psrsvarm = "Reservation Admin Remarks"
 const psrsvpic = "Reservation Admin PIC"
 const psrsvjrm = "Reservation Join Room"
 const psrsvprf = "Reservation Parent Reservation Reference"
-
+//psprdpar
+const psprdcde = "Product Code"
+const psprdref = "Prodect SKU"
+const psprdnme = "Product Name"
+const psprddsc = "Product Description"
+const psprdlds = "Product Local Description"
+const psprdcat = "Product Category"
+const psprdgrp = "Product Group"
+const psprdbrn = "Product Brand"
+const psprdmcn = "Product Manufactured Country"
+const psprdven = "Product Vendor"
+const psprdlic = "Product License"
+const psprdsts = "Product Status"
+const psprdast = "Available Stock"
+const psprdrst = "Restock Level"
+const psprdbpc = "Base Price"
+const psprdprc = "Selling Price"
+const psprddst = "Discount Price"
+const psprddsv = "Discount Value"
+const psprdtyp = "Product Type"
+const psprdrmk = "Remarks"
+//psprdimg
+const psdocfnm = "Image File Name"
+const psimgsqn = "Image Sequence"
+//psprdrsk
+const psrskinv = "Invoice Number"
+const psrskind = "Invoice Date"
+const psrskven = "Vandor Name"
+const psrskunp = "Unit Price"
+const psrskqnt = "Quantity"
+const psrskrcd = "Received Date"
 module.exports = {
+
     //common
     createdAt: createdAt,
     updatedAt: updatedAt,
@@ -730,13 +775,13 @@ module.exports = {
     psbnrrdr: psbnrrdr,
     psbnrsts: psbnrsts,
     //psmbrprg
-    psprgref:psprgref,
-    psprgrsn:psprgrsn,
-    psprgrmk:psprgrmk,
-    psprgsts:psprgsts,
-    psprgstd:psprgstd,
-    psprgpic:psprgpic,
-    psprgprm:psprgprm,
+    psprgref: psprgref,
+    psprgrsn: psprgrsn,
+    psprgrmk: psprgrmk,
+    psprgsts: psprgsts,
+    psprgstd: psprgstd,
+    psprgpic: psprgpic,
+    psprgprm: psprgprm,
     // psresvpf
     // psmbruid,
     psrsvcde,
@@ -754,4 +799,49 @@ module.exports = {
     psrsvpic,
     psrsvjrm,
     psrsvprf,
+    //pscarmke
+    pscarmke: pscarmke,
+    psmkecde: psmkecde,
+    psmkedsc: psmkedsc,
+    psmkelds: psmkelds,
+    psmkests: psmkests,
+    psmkestd: psmkestd,
+    //pscarmdl
+    pscarmdl: pscarmdl,
+    psmdlcde: psmdlcde,
+    psmdldsc: psmdldsc,
+    psmdllds: psmdllds,
+    psmdlsts: psmdlsts,
+    psmdlstd: psmdlstd,
+    //psprdrsk
+    psrskinv,
+    psrskind,
+    psrskqnt,
+    psrskrcd,
+    psrskunp,
+    psrskven,
+    //psprdimg
+    psdocfnm,
+    psimgsqn,
+    //psprdpar
+    psprdcde,
+    psprdref,
+    psprdnme,
+    psprddsc,
+    psprdcat,
+    psprdgrp,
+    psprdbrn,
+    psprdmcn,
+    psprdven,
+    psprdlic,
+    psprdsts,
+    psprdbpc,
+    psprdprc,
+    psprddst,
+    psprddsv,
+    psprdtyp,
+    psprdrmk,
+    psprdrst,
+    psprdast,
+    psprdlds,
 }
