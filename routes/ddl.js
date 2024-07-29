@@ -12,6 +12,10 @@ const pstiepar = db.pstiepar;
 const mcmercat = db.mcmercat;
 const psrompar = db.psrompar;
 const pstblpar = db.pstblpar;
+const psnotmda = db.psnotmda;
+const psnotsgp = db.psnotsgp;
+const igcifmas = db.igcifmas;
+const pschnpar = db.pschnpar;
 
 const Op = db.Sequelize.Op;
 
