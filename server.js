@@ -14,6 +14,7 @@ const router = express.Router();
 // ------------  ROUTE DEFINE ----------------- //
 // Main Routes
 const prgencde = require('./routes/prgencde');
+const psprdrsk = require('./routes/psprdrsk');
 const prgentyp = require('./routes/prgentyp');
 const prfuncde = require('./routes/prfuncde');
 const prfunacs = require('./routes/prfunacs');
@@ -112,6 +113,7 @@ app.use('/api/mcmaster', mcmaster);
 app.use('/api/pscarmke', pscarmke);
 app.use('/api/pscarmdl', pscarmdl);
 app.use('/api/mcmchpic', mcmchpic);
+app.use('/api/psprdrsk', psprdrsk);
 app.use('/api/psmbrprf', psmbrprf);
 app.use('/api/mcmercat', mcmercat);
 app.use('/api/pstiepar', pstiepar);

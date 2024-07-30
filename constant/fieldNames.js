@@ -421,6 +421,7 @@ const psrskven = "Vandor Name"
 const psrskunp = "Unit Price"
 const psrskqnt = "Quantity"
 const psrskrcd = "Received Date"
+const psrskref = "Restock History Reference"
 module.exports = {
 
     //common
@@ -820,6 +821,7 @@ module.exports = {
     psrskrcd,
     psrskunp,
     psrskven,
+    psrskref,
     //psprdimg
     psdocfnm,
     psimgsqn,
