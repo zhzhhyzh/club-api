@@ -37,6 +37,10 @@ exports.list = async (req, res) => {
         }
     }
 
+    if(!_.isEmpty(req.query.invDate)){
+        option.psrskind = req.query.invDate
+    }
+
     if (!_.isEmpty(prdCde)) {
         const productCode = await psprdpar.findOne({ where: { id: prdCde }, raw: true, attributes: ['psprdcde'] })
         option.psprdcde = productCode.psprdcde;
