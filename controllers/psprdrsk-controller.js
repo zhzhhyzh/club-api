@@ -73,11 +73,11 @@ exports.list = async (req, res) => {
 }
 
 exports.findOne = async (req, res) => {
-    if (!req.query.prdRskId) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+    if (!req.query.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
     else {
         await psprdrsk.findOne({
             where: {
-                id: req.query.prdRskId
+                id: req.query.id
             }, raw: true
         }).then(async found => {
             // if (found) {
