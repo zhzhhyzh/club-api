@@ -54,6 +54,7 @@ const psrbkpar = require("./routes/psrbkpar");
 const psrstpar = require("./routes/psrstpar");
 const psresvwl = require("./routes/psresvwl");
 const application = require("./routes/application");
+const pswalpar = require("./routes/pswalpar");
 
 // MISC Routes
 const document = require('./routes/document');
@@ -134,6 +135,8 @@ app.use('/api/psrstpar', psrstpar);
 app.use('/api/psresvwl', psresvwl);
 app.use('/api/psprdpar', psprdpar)
 app.use('/api/application', application);
+app.use('/api/pswalpar', pswalpar);
+
 
 // MISC Routes
 app.use('/api/document', document);

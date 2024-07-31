@@ -422,7 +422,20 @@ const psrskunp = "Unit Price"
 const psrskqnt = "Quantity"
 const psrskrcd = "Received Date"
 const psrskref = "Restock History Reference"
+//pswalpar
+const pswalcde = "Wallet Code"
+const pswaldsc = "Wallet Description"
+const pswallds = "Wallet Local Description"
+const pswaltyp = "Wallet Type"
+const pswalsts = "Wallet Status"
+const pswalstd = "Wallet status Date"
+const pswaltrf = "Wallet Transferable"
+const pswalcrt = "Wallet Auto Creation"
+const pswalcsh = "Wallet Cashable Indicator"
+
 module.exports = {
+
+    
 
     //common
     createdAt: createdAt,
@@ -846,4 +859,14 @@ module.exports = {
     psprdrst,
     psprdast,
     psprdlds,
+    //pswalpar
+    pswalcde,
+    pswallds,
+    pswaldsc,
+    pswaltrf,
+    pswalcrt,
+    pswalsts,
+    pswalstd,
+    pswaltyp,
+    pswalcsh,
 }

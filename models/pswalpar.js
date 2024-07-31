@@ -20,7 +20,7 @@ module.exports = (sequelize, Sequelize) => {
     pswaltyp: {
       type: Sequelize.STRING(10),
       allowNull: false
-      // Wallet Type
+      // Wallet Type - WALTTYPE
     },
     pswalsts: {
       type: Sequelize.STRING(1),
@@ -42,11 +42,16 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: "Y"
       // Wallet Transferable
     },
-    pswalmax: {
-      type: Sequelize.DECIMAL(15, 2),
-      defaultValue: 0
-      // Wallet Maximum Balance
+    pswalcsh:{
+      type:Sequelize.STRING(1),
+      defaultValue: "Y"
     },
+    // pswalmax: {
+    //   type: Sequelize.DECIMAL(15, 2),
+    //   defaultValue: 0
+    //   // Wallet Maximum Balance
+    // },
+
     crtuser: {
       type: Sequelize.STRING(255),
       allowNull: false
