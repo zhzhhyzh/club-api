@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const _ = require("lodash");
 
 // Table File
-const pscarmke = db.pscarmke;
+const psprdtyp = db.psprdtyp;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -15,7 +15,7 @@ const returnSuccessMessage = require('../common/successMessage');
 const common = require('../common/common');
 
 // Input Validation
-const validateCarmkeInput = require('../validation/pscarmke-validation.js');
+const validatePsprdtyp = require('../validation/psprdtyp-validation.js');
 
 exports.list = async (req, res) => {
     let limit = 10;
@@ -29,52 +29,52 @@ exports.list = async (req, res) => {
     if (!_.isEmpty(req.query.search)) {
         option = {
             [Op.or]: [
-                { psmkecde: { [Op.like]: '%' + req.query.search + '%' } },
-                { psmkecde: req.query.search },
-                { psmkedsc: { [Op.like]: '%' + req.query.search + '%' } },
-                { psmkedsc: req.query.search },
+                { pstypcde: { [Op.like]: '%' + req.query.search + '%' } },
+                { pstypcde: req.query.search },
+                { pstypdsc: { [Op.like]: '%' + req.query.search + '%' } },
+                { pstypdsc: req.query.search },
             ]
         }
     }
 
     if (!_.isEmpty(req.query.type)) {
-        option.psmkests = req.query.type;
+        option.pstypsts = req.query.type;
     }
 
-    const { count, rows } = await pscarmke.findAndCountAll({
+    const { count, rows } = await psprdtyp.findAndCountAll({
         limit: parseInt(limit),
         offset: from,
-        order: [['psmkecde', 'ASC']],
+        order: [['pstypcde', 'ASC']],
         where: option,
-        raw: true, attributes: [['psmkecde', 'id'], 'psmkecde', 'psmkedsc', 'psmkelds', 'psmkests', 'psmkestd']
+        raw: true, attributes: [['pstypcde', 'id'], 'pstypcde', 'pstypdsc', 'pstyplds', 'pstypsts', 'pstypstd']
     });
 
     let newRows = [];
     for (var i = 0; i < rows.length; i++) {
         let obj = rows[i];
-        if (!_.isEmpty(obj.psmkests)) {
-            let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.psmkests);
-            obj.psmkestsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+        if (!_.isEmpty(obj.pstypsts)) {
+            let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.pstypsts);
+            obj.pstypstsdsc = mkests.prgedesc ? mkests.prgedesc : '';
         }
         newRows.push(obj);
     }
 
-    if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pscarmke', key: ['psmkecde'] } }, res);
+    if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'psprdtyp', key: ['pstypcde'] } }, res);
     else return returnSuccess(200, { total: 0, data: [] }, res);
 }
 
 exports.findOne = async (req, res) => {
     if (!req.query.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
     else {
-        await pscarmke.findOne({
+        await psprdtyp.findOne({
             where: {
-                psmkecde: req.query.id
+                pstypcde: req.query.id
             }, raw: true
         }).then(async found => {
             if (found) {
-                if (!_.isEmpty(found.psmkests)) {
-                    let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', found.psmkests);
-                    found.psmkestsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+                if (!_.isEmpty(found.pstypsts)) {
+                    let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', found.pstypsts);
+                    found.pstypstsdsc = mkests.prgedesc ? mkests.prgedesc : '';
                 }
 
                 return returnSuccess(200, found, res);
@@ -88,29 +88,28 @@ exports.findOne = async (req, res) => {
 
 exports.create = (req, res) => {
     //Validation
-    const { errors, isValid } = validateCarmkeInput(req.body, 'A');
+    const { errors, isValid } = validatePsprdtyp(req.body, 'A');
     if (!isValid) return returnError(req, 400, errors, res);
 
-    pscarmke.findOne({
+    psprdtyp.findOne({
         where: {
-            psmkecde: req.body.psmkecde
+            pstypcde: req.body.pstypcde
         }, raw: true
     }).then(found => {
-        if (found) return returnError(req, 400, { psmkecde: "RECORDEXISTS" }, res);
+        if (found) return returnError(req, 400, { pstypcde: "RECORDEXISTS" }, res);
         else {
             const new_found = {
-                psmkecde: req.body.psmkecde,
-                psmkedsc: req.body.psmkedsc,
-                psmkelds: req.body.psmkelds,
-                // psmkelen: req.body.psmkelen,
-                psmkests: req.body.psmkests ? req.body.psmkests : 'Y',
-                psmkestd: req.body.psmkestd ? req.body.psmkestd : new Date(),
+                pstypcde: req.body.pstypcde,
+                pstypdsc: req.body.pstypdsc,
+                pstyplds: req.body.pstyplds,
+                pstypsts: req.body.pstypsts ? req.body.pstypsts : 'Y',
+                pstypstd: req.body.pstypstd ? req.body.pstypstd : new Date(),
                 crtuser: req.user.psusrunm
             }
 
-            pscarmke.create(new_found).then(data => {
+            psprdtyp.create(new_found).then(data => {
                 let created = data.get({ plain: true });
-                common.writeMntLog('pscarmke', null, null, created.psmkecde, 'A', req.user.psusrunm, "Car Make", created.psmkecde);
+                common.writeMntLog('psprdtyp', null, null, created.pstypcde, 'A', req.user.psusrunm, "Car Make", created.pstypcde);
                 return returnSuccessMessage(req, 200, "RECORDCREATED", res);
             }).catch(err => {
                 console.log(err);
@@ -125,36 +124,35 @@ exports.create = (req, res) => {
 
 exports.update = async (req, res) => {
     //Validation
-    const { errors, isValid } = validateCarmkeInput(req.body, 'C');
+    const { errors, isValid } = validatePsprdtyp(req.body, 'C');
     if (!isValid) return returnError(req, 400, errors, res);
 
-    const psmkecde = req.body.psmkecde;
+    const pstypcde = req.body.pstypcde;
 
-    await pscarmke.findOne({
+    await psprdtyp.findOne({
         where: {
-            psmkecde: psmkecde
+            pstypcde: pstypcde
         }, raw: true, attributes: { exclude: ['mntuser', 'createdAt'] }
     }).then(found => {
         if (found) {
-            if (req.body.psmkecde && req.body.psmkecde != found.psmkecde) return returnError(req, 400, { psmkecde: 'NORECORDFOUND' }, res);
+            if (req.body.pstypcde && req.body.pstypcde != found.pstypcde) return returnError(req, 400, { pstypcde: 'NORECORDFOUND' }, res);
             if(isNaN(new Date(req.body.updatedAt))||(new Date(found.updatedAt).getTime()!==new Date(req.body.updatedAt).getTime())) return returnError(req,500,"RECORDOUTOFSYNC",res)
 
             const new_found = {
-                psmkedsc: req.body.psmkedsc,
-                psmkelds: req.body.psmkelds,
-                // psmkelen: req.body.psmkelen,
-                psmkests: req.body.psmkests,
-                psmkestd: found.psmkests === req.body.psmkests?found.psmkestd:new Date(),
+                pstypdsc: req.body.pstypdsc,
+                pstyplds: req.body.pstyplds,
+                pstypsts: req.body.pstypsts,
+                pstypstd: found.pstypsts === req.body.pstypsts?found.pstypstd:new Date(),
                 mntuser: req.user.psusrunm
             }
 
-            pscarmke.update(new_found,
+            psprdtyp.update(new_found,
                 {
                     where: {
                         id: found.id
                     }
                 }).then(async () => {
-                    common.writeMntLog('pscarmke', found, await pscarmke.findByPk(found.id, { raw: true }), found.psmkecde, 'C', req.user.psusrunm);
+                    common.writeMntLog('psprdtyp', found, await psprdtyp.findByPk(found.id, { raw: true }), found.pstypcde, 'C', req.user.psusrunm);
                     return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
                 }).catch(err => {
                     return returnError(req, 500, "UNEXPECTEDERROR", res);
@@ -168,16 +166,16 @@ exports.update = async (req, res) => {
 exports.delete = (req, res) => {
     const id = req.body.id;
     if (!id) return returnError(req, 500, "RECORDIDISREQUIRED" , res);
-    pscarmke.findOne({
+    psprdtyp.findOne({
         where: {
-            psmkecde: id
+            pstypcde: id
         }, raw: true
     }).then(found => {
         if (found) {
-            pscarmke.destroy({
+            psprdtyp.destroy({
                 where: { id: found.id }
             }).then(() => {
-                common.writeMntLog('pscarmke', null, null, found.psmkecde, 'D', req.user.psusrunm, "Car Make", found.psmkecde);
+                common.writeMntLog('psprdtyp', null, null, found.pstypcde, 'D', req.user.psusrunm, "Car Make", found.pstypcde);
                 return returnSuccessMessage(req, 200, "RECORDDELETED", res);
             }).catch(err => {
                 console.log(err);
