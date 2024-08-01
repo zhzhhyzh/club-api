@@ -71,9 +71,10 @@ const pos = require("./routes/pos");
 const pssyspar = require('./routes/pssyspar');
 
 const app = express();
+const allowedURL = process.env.CORS_URL.split(',');
 app.use(cors({
     credentials: true,
-    origin: ['http://localhost:3001', 'http://localhost:3000', 'https://web-huangfu.33digitec.xyz', 'https://web-huangfu.33digitec.com']
+    origin: allowedURL
 }));
 
 app.use(bodyParser.json());
@@ -86,6 +87,7 @@ morgan.token('date', function () {
 });
 
 app.use(morgan('[:date] :method :url :status :res[content-length] - :response-time ms', { stream: accessLogStream }));
+app.use(morgan(':method :url :status :res[content-length] - :response-time ms'));
 
 // ------------- Passport Middleware -------------- //
 app.use(passport.initialize());
