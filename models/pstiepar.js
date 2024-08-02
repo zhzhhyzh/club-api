@@ -18,61 +18,40 @@ module.exports = (sequelize, Sequelize) => {
             defaultValue: ''
             // Tier Code Local Description
         },
-        pscrdcde: {
-            type: Sequelize.STRING(25),
-            allowNull: false
-            // Tier Card
-            // Link to pscrdpar
-        },
+      
         pstiesqn: {
             type: Sequelize.INTEGER,
             allowNull: false,
-            // Tier Card
-            // Link to pscrdpar
+            //Tier Sequence Number
+            },
+        pstievfq: {
+            type: Sequelize.INTEGER,
+            // Tier Validity Frequency
         },
-        pstieacc: {
+        pstievtm: {
+            type: Sequelize.STRING(10),
+            // Tier Validity Term
+        },
+        pstiembf: {
+            type: Sequelize.DECIMAL(15,2),
+            // Tier Membership Fee
+        },
+        pstiembt: {
+            type: Sequelize.STRING(10),
+            // Tier Membership Fee Type
+        },
+        pstiernf: {
             type: Sequelize.DECIMAL(15, 2),
-            allowNull: false
-            // Tier Accumulate Spending
+            // Tier Renewal Fee
         },
-        pstiests: {
+        
+        pstierft: {
             type: Sequelize.STRING(10),
-            allowNull: false,
-            defaultValue: 'Y'
-            // Tier Status 
-            // Y - Yes, N - No
+            // Tier Renewal Fee Type
         },
-        // pstiepac: {
-        //     type: Sequelize.DECIMAL(15, 2),
-        //     allowNull: false
-        //     // Tier Protection Spending
-        // },
-        pstiemfc: {
-            type: Sequelize.STRING(10),
-            defaultValue: 'U'
-            // Tier Maintain Frequency Code
-        },
-        pstiemfv: {
-            type: Sequelize.STRING(10),
-            defaultValue: 0
-            // Tier Maintain Frequency Value
-        },
-        pstiemra: {
-            type: Sequelize.DECIMAL(15, 2),
-            allowNull: false
-            // Tier Maintain Required Amount
-        },
-        pstieefc: {
-            type: Sequelize.STRING(10),
-            defaultValue: 'N'
-            // Tier Entitlement Frequency Code
-            // U - Unlimited, M - Month, D - Day, Y - Year, N - Not Entitled
-        },
-        pstieefv: {
-            type: Sequelize.STRING(50),
-            defaultValue: 0
-            // Tier Entitlement Frequency Value
-            // Pair with pstieefc
+        pscrdfce: {
+            type: Sequelize.STRING(255),
+            // Card face
         },
         crtuser: {
             type: Sequelize.STRING(255)
