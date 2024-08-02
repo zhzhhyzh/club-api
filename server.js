@@ -14,6 +14,7 @@ const router = express.Router();
 // ------------  ROUTE DEFINE ----------------- //
 // Main Routes
 const prgencde = require('./routes/prgencde');
+const psprdrsk = require('./routes/psprdrsk');
 const prgentyp = require('./routes/prgentyp');
 const prfuncde = require('./routes/prfuncde');
 const prfunacs = require('./routes/prfunacs');
@@ -22,8 +23,11 @@ const psusrprf = require("./routes/psusrprf");
 const prnotimg = require("./routes/prnotimg");
 const prnotipf = require("./routes/prnotipf");
 const prnotmda = require("./routes/prnotmda");
+const psprdtyp = require("./routes/psprdtyp");
+const psprdcat = require("./routes/psprdcat");
 const prnotdev = require("./routes/prnotdev");
 const psvchpar = require("./routes/psvchpar");
+const psprdpar = require("./routes/psprdpar")
 const pstrnscd = require("./routes/pstrnscd");
 const dashboard = require("./routes/dashboard");
 const pscrdpar = require("./routes/pscrdpar");
@@ -49,6 +53,8 @@ const psresvpf = require("./routes/psresvpf");
 const psrbkpar = require("./routes/psrbkpar");
 const psrstpar = require("./routes/psrstpar");
 const psresvwl = require("./routes/psresvwl");
+const application = require("./routes/application");
+const pswalpar = require("./routes/pswalpar");
 
 // MISC Routes
 const document = require('./routes/document');
@@ -65,9 +71,10 @@ const pos = require("./routes/pos");
 const pssyspar = require('./routes/pssyspar');
 
 const app = express();
+const allowedURL = process.env.CORS_URL.split(',');
 app.use(cors({
     credentials: true,
-    origin: ['http://localhost:3001', 'http://localhost:3000', 'https://web-huangfu.33digitec.xyz', 'https://web-huangfu.33digitec.com']
+    origin: allowedURL
 }));
 
 app.use(bodyParser.json());
@@ -106,7 +113,10 @@ app.use('/api/pscrdpar', pscrdpar);
 app.use('/api/pscampgn', pscampgn);
 app.use('/api/pscament', pscament);
 app.use('/api/mcmaster', mcmaster);
+app.use('/api/psprdtyp', psprdtyp);
+app.use('/api/psprdcat', psprdcat);
 app.use('/api/mcmchpic', mcmchpic);
+app.use('/api/psprdrsk', psprdrsk);
 app.use('/api/psmbrprf', psmbrprf);
 app.use('/api/mcmercat', mcmercat);
 app.use('/api/pstiepar', pstiepar);
@@ -125,6 +135,10 @@ app.use('/api/psresvpf', psresvpf);
 app.use('/api/psrbkpar', psrbkpar);
 app.use('/api/psrstpar', psrstpar);
 app.use('/api/psresvwl', psresvwl);
+app.use('/api/psprdpar', psprdpar)
+app.use('/api/application', application);
+app.use('/api/pswalpar', pswalpar);
+
 
 // MISC Routes
 app.use('/api/document', document);

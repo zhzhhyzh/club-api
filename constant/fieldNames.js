@@ -132,6 +132,16 @@ const pslgnsts = "Login Status";
 const pslgidat = "Login Time";
 const pslgodat = "Logout Time";
 const pslgntkn = "Login Token";
+//psprdtyp
+const pstypcde = "Product Type Code";
+const pstypdsc = "Product Type Description";
+const pstyplds = "Product Type Local Description";
+const pstypsts = "Product Type Status";
+const pstypstd = "Product Type Status Date";
+//psprdcat
+const pscatcde = "Category Code";
+const pscatlds = "Category Local Description";
+const pscatstd = "Category Status Date";
 // pscampgn
 const pscamcde = 'Campaign Code';
 const pscamtyp = "Campaign Type";
@@ -376,8 +386,53 @@ const psrsvarm = "Reservation Admin Remarks"
 const psrsvpic = "Reservation Admin PIC"
 const psrsvjrm = "Reservation Join Room"
 const psrsvprf = "Reservation Parent Reservation Reference"
+//psprdpar
+const psprdcde = "Product Code"
+const psprdref = "Prodect SKU"
+const psprdnme = "Product Name"
+const psprddsc = "Product Description"
+const psprdlds = "Product Local Description"
+const psprdcat = "Product Category"
+const psprdgrp = "Product Group"
+const psprdbrn = "Product Brand"
+const psprdmcn = "Product Manufactured Country"
+const psprdven = "Product Vendor"
+const psprdlic = "Product License"
+const psprdsts = "Product Status"
+const psprdast = "Available Stock"
+const psprdrst = "Restock Level"
+const psprdbpc = "Base Price"
+const psprdprc = "Selling Price"
+const psprddst = "Discount Price"
+const psprddsv = "Discount Value"
+const psprdtyp = "Product Type"
+const psprdrmk = "Remarks"
+//psprdimg
+const psdocfnm = "Image File Name"
+const psimgsqn = "Image Sequence"
+//psprdrsk
+const psrskinv = "Invoice Number"
+const psrskind = "Invoice Date"
+const psrskven = "Vandor Name"
+const psrskunp = "Unit Price"
+const psrskqnt = "Quantity"
+const psrskrcd = "Received Date"
+const psrskref = "Restock History Reference"
+//pswalpar
+const pswalcde = "Wallet Code"
+const pswaldsc = "Wallet Description"
+const pswallds = "Wallet Local Description"
+const pswaltyp = "Wallet Type"
+const pswalsts = "Wallet Status"
+const pswalstd = "Wallet status Date"
+const pswaltrf = "Wallet Transferable"
+const pswalcrt = "Wallet Auto Creation"
+const pswalcsh = "Wallet Cashable Indicator"
 
 module.exports = {
+
+    
+
     //common
     createdAt: createdAt,
     updatedAt: updatedAt,
@@ -730,13 +785,13 @@ module.exports = {
     psbnrrdr: psbnrrdr,
     psbnrsts: psbnrsts,
     //psmbrprg
-    psprgref:psprgref,
-    psprgrsn:psprgrsn,
-    psprgrmk:psprgrmk,
-    psprgsts:psprgsts,
-    psprgstd:psprgstd,
-    psprgpic:psprgpic,
-    psprgprm:psprgprm,
+    psprgref: psprgref,
+    psprgrsn: psprgrsn,
+    psprgrmk: psprgrmk,
+    psprgsts: psprgsts,
+    psprgstd: psprgstd,
+    psprgpic: psprgpic,
+    psprgprm: psprgprm,
     // psresvpf
     // psmbruid,
     psrsvcde,
@@ -754,4 +809,60 @@ module.exports = {
     psrsvpic,
     psrsvjrm,
     psrsvprf,
+    //psprdtyp
+    psprdtyp: psprdtyp,
+    pstypcde: pstypcde,
+    pstypdsc: pstypdsc,
+    pstyplds: pstyplds,
+    pstypsts: pstypsts,
+    pstypstd: pstypstd,
+    //psprdcat
+    psprdcat: psprdcat,
+    pscatcde: pscatcde,
+    pscatdsc: pscatdsc,
+    pscatlds: pscatlds,
+    pscatsts: pscatsts,
+    pscatstd: pscatstd,
+    //psprdrsk
+    psrskinv,
+    psrskind,
+    psrskqnt,
+    psrskrcd,
+    psrskunp,
+    psrskven,
+    psrskref,
+    //psprdimg
+    psdocfnm,
+    psimgsqn,
+    //psprdpar
+    psprdcde,
+    psprdref,
+    psprdnme,
+    psprddsc,
+    psprdcat,
+    psprdgrp,
+    psprdbrn,
+    psprdmcn,
+    psprdven,
+    psprdlic,
+    psprdsts,
+    psprdbpc,
+    psprdprc,
+    psprddst,
+    psprddsv,
+    psprdtyp,
+    psprdrmk,
+    psprdrst,
+    psprdast,
+    psprdlds,
+    //pswalpar
+    pswalcde,
+    pswallds,
+    pswaldsc,
+    pswaltrf,
+    pswalcrt,
+    pswalsts,
+    pswalstd,
+    pswaltyp,
+    pswalcsh,
 }
