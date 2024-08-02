@@ -316,7 +316,10 @@ exports.update = async (req, res) => {
               await pstiepar.findByPk(tiecde.id, { raw: true }),
               tiecde.pstiecde,
               "C",
-              req.user.psusrunm
+              req.user.psusrunm,
+              "Membership Tier Parameter",
+              tiecde.pstiecde,
+
             );
             if (tiepar_mntlog.length > 0) {
               for (var i = 0; i < tiepar_mntlog.length; i++) {
@@ -328,7 +331,9 @@ exports.update = async (req, res) => {
                   obj.key,
                   "C",
                   req.user.psusrunm,
-                  ""
+                  "Membership Tier Parameter",
+                  obj.key,
+
                 );
               }
             }
