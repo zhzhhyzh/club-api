@@ -35,6 +35,7 @@ exports.detail = async (req, res) => {
     else if (type == 8) DIR = constant.firearmImagePath;
     else if (type == 9) DIR = constant.applicantImage;
     else if (type == 10) DIR = constant.applicationDocument;
+    else if (type == 11) DIR = constant.tierCardImage;
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist
