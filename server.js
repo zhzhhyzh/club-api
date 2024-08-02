@@ -80,6 +80,7 @@ morgan.token('date', function () {
 });
 
 app.use(morgan('[:date] :method :url :status :res[content-length] - :response-time ms', { stream: accessLogStream }));
+app.use(morgan(':method :url :status :res[content-length] - :response-time ms'));
 
 // ------------- Passport Middleware -------------- //
 app.use(passport.initialize());
