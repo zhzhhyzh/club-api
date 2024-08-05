@@ -1,0 +1,89 @@
+const db = require("../models");
+const _ = require("lodash");
+const fs = require('fs');
+
+// Model
+const psdocmas = db.psdocmas;
+
+// Constant
+const constant = require("../constant/generalConfig");
+
+function retrieve_document(docfnm) {
+  return new Promise(async (resolve, reject) => {
+    let doc = await psdocmas.findOne({
+      where: {
+        psdocfnm: docfnm
+      }, raw: true
+    });
+
+    if (doc) {
+      // Format Path
+      let dir = await get_document_path(doc.psdoctyp);
+      dir = dir + doc.psdocfnm;
+
+      // Check Document Existence
+      let exist = fs.existsSync(dir);
+      if (exist) return resolve(doc)
+      else return reject("NORECORDFOUND")
+    }
+  });
+}
+
+function move_document(docfnm, type) {
+  return new Promise(async (resolve, reject) => {
+    let doc = await psdocmas.findOne({
+      where: {
+        psdocfnm: docfnm
+      }, raw: true
+    });
+
+    if (doc) {
+      // Format Path
+      let dir = await get_document_path(doc.psdoctyp);
+      dir = dir + doc.psdocfnm;
+
+      // Check Document Existence
+      let exist = fs.existsSync(dir);
+      if (exist) {
+        let newPath = await get_document_path(type);
+        newPath = newPath + "" + doc.psdocfnm;
+
+        // Move Document
+        fs.renameSync(dir, newPath);
+        await psdocmas.update({
+          psdoctyp: "11"
+        }, {
+          where: {
+            id: doc.id
+          }
+        });
+        return resolve(true);
+      }
+      else return reject("NORECORDFOUND")
+    }
+  })
+}
+
+function get_document_path(type) {
+  return new Promise((resolve, reject) => {
+    let DIR = "";
+    if (type == 1) DIR = constant.documentTempPath;
+    else if (type == 2) DIR = constant.catalogueItemPath;
+    else if (type == 3) DIR = constant.voucherImagePath;
+    else if (type == 4) DIR = constant.cardLayoutPath;
+    else if (type == 5) DIR = constant.bannerImagePath;
+    else if (type == 6) DIR = constant.privilegeImagePath;
+    else if (type == 7) DIR = constant.RoomImagePath;
+    else if (type == 8) DIR = constant.firearmImagePath;
+    else if (type == 9) DIR = constant.applicantImage;
+    else if (type == 10) DIR = constant.applicationDocument;
+    else if (type == 11) DIR = constant.paymentDocument;
+
+    return resolve(DIR);
+  })
+}
+
+module.exports = {
+  retrieve_document,
+  move_document
+};
