@@ -132,20 +132,16 @@ const pslgnsts = "Login Status";
 const pslgidat = "Login Time";
 const pslgodat = "Logout Time";
 const pslgntkn = "Login Token";
-//pscarmke
-const pscarmke = "Car Make"
-const psmkecde = "Car Make Code";
-const psmkedsc = "Car Make Description";
-const psmkelds = "Car Make Local Description";
-const psmkests = "Car Make Status";
-const psmkestd = "Car Make Status Date";
-//pscarmdl
-const pscarmdl = "Car Model"
-const psmdlcde = "Car Model Code";
-const psmdldsc = "Car Model Description";
-const psmdllds = "Car Model Local Description";
-const psmdlsts = "Car Model Status";
-const psmdlstd = "Car Model Status Date";
+//psprdtyp
+const pstypcde = "Product Type Code";
+const pstypdsc = "Product Type Description";
+const pstyplds = "Product Type Local Description";
+const pstypsts = "Product Type Status";
+const pstypstd = "Product Type Status Date";
+//psprdcat
+const pscatcde = "Category Code";
+const pscatlds = "Category Local Description";
+const pscatstd = "Category Status Date";
 // pscampgn
 const pscamcde = 'Campaign Code';
 const pscamtyp = "Campaign Type";
@@ -421,7 +417,21 @@ const psrskven = "Vandor Name"
 const psrskunp = "Unit Price"
 const psrskqnt = "Quantity"
 const psrskrcd = "Received Date"
+const psrskref = "Restock History Reference"
+//pswalpar
+const pswalcde = "Wallet Code"
+const pswaldsc = "Wallet Description"
+const pswallds = "Wallet Local Description"
+const pswaltyp = "Wallet Type"
+const pswalsts = "Wallet Status"
+const pswalstd = "Wallet status Date"
+const pswaltrf = "Wallet Transferable"
+const pswalcrt = "Wallet Auto Creation"
+const pswalcsh = "Wallet Cashable Indicator"
+
 module.exports = {
+
+    
 
     //common
     createdAt: createdAt,
@@ -799,20 +809,20 @@ module.exports = {
     psrsvpic,
     psrsvjrm,
     psrsvprf,
-    //pscarmke
-    pscarmke: pscarmke,
-    psmkecde: psmkecde,
-    psmkedsc: psmkedsc,
-    psmkelds: psmkelds,
-    psmkests: psmkests,
-    psmkestd: psmkestd,
-    //pscarmdl
-    pscarmdl: pscarmdl,
-    psmdlcde: psmdlcde,
-    psmdldsc: psmdldsc,
-    psmdllds: psmdllds,
-    psmdlsts: psmdlsts,
-    psmdlstd: psmdlstd,
+    //psprdtyp
+    psprdtyp: psprdtyp,
+    pstypcde: pstypcde,
+    pstypdsc: pstypdsc,
+    pstyplds: pstyplds,
+    pstypsts: pstypsts,
+    pstypstd: pstypstd,
+    //psprdcat
+    psprdcat: psprdcat,
+    pscatcde: pscatcde,
+    pscatdsc: pscatdsc,
+    pscatlds: pscatlds,
+    pscatsts: pscatsts,
+    pscatstd: pscatstd,
     //psprdrsk
     psrskinv,
     psrskind,
@@ -820,6 +830,7 @@ module.exports = {
     psrskrcd,
     psrskunp,
     psrskven,
+    psrskref,
     //psprdimg
     psdocfnm,
     psimgsqn,
@@ -844,4 +855,14 @@ module.exports = {
     psprdrst,
     psprdast,
     psprdlds,
+    //pswalpar
+    pswalcde,
+    pswallds,
+    pswaldsc,
+    pswaltrf,
+    pswalcrt,
+    pswalsts,
+    pswalstd,
+    pswaltyp,
+    pswalcsh,
 }

@@ -1,32 +1,38 @@
-// CAR MAKE
+// Product Category
 
 module.exports = (sequelize, Sequelize) => {
-    const pscarmke = sequelize.define("pscarmke", {
-      psmkecde: {
+    const psprdcat = sequelize.define("psprdcat", {
+      pstypcde: {
         type: Sequelize.STRING(25),
         allowNull: false,
         // unique: 'unique_key'
-        // Car Make Code
+        // Product Type Code
       },
-      psmkedsc: {
+      pscatcde: {
+        type: Sequelize.STRING(25),
+        allowNull: false,
+        // unique: 'unique_key'
+        // Product Category Code
+      },
+      pscatdsc: {
         type: Sequelize.STRING(255),
         allowNull: false
-        // Car MAke Description
+        // Product Category Description
       },
-      psmkelds: {
+      pscatlds: {
         type: Sequelize.STRING(255)
-        // General Type Code Local Description
+        // Product Category Local Description
       },
-      psmkests: {
+      pscatsts: {
         type: Sequelize.STRING(1),
         // allowNull: false,
         defaultValue: 'Y'
-        // CAR MAKE STATUS- (YESORNO)
+        // Product Category STATUS- (YESORNO)
       },
-      psmkestd: {
+      pscatstd: {
         type: Sequelize.DATE,
         defaultValue: new Date(),
-        // CAR MAKE STATUS DATE
+        // Product Category STATUS DATE
       },
       crtuser: {
         type: Sequelize.STRING(25)
@@ -38,15 +44,14 @@ module.exports = (sequelize, Sequelize) => {
       }
     }, { freezeTableName: true },
       {
-        
         indexes: [
           {
             unique: true,
-            fields: ['psmkecde']
+            fields: ['pscatcde', 'pstypcde']
           }
         ]
       });
   
-    return pscarmke;
+    return psprdcat;
   };
   

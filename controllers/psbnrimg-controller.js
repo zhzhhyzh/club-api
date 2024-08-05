@@ -143,7 +143,7 @@ exports.create = async (req, res) => {
 
         await t.commit();
         let created = data.get({ plain: true });
-        common.writeMntLog('psbnrimg', null, null, created.id, 'A', req.user.psusrunm);
+        common.writeMntLog('psbnrimg', null, null, created.id, 'A', req.user.psusrunm, "Banner Image", created.id);
         return returnSuccessMessage(req, 200, "RECORDCREATED", res);
     }).catch(async err => {
         console.log("Create psbnrimg Error: ", err);
@@ -275,7 +275,7 @@ exports.update = async (req, res) => {
 
                     await t.commit();
                     
-                    common.writeMntLog('psbnrimg', item, await psbnrimg.findByPk(item.id, { raw: true }), item.id, 'C', req.user.psusrunm);
+                    common.writeMntLog('psbnrimg', item, await psbnrimg.findByPk(item.id, { raw: true }), item.id, 'C', req.user.psusrunm, "Banner Image", created.id);
                     return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
                 })
         } else return returnError(req, 500, "NORECORDFOUND", res);
@@ -347,7 +347,7 @@ exports.delete = (req, res) => {
             }
 
             await t.commit();
-            common.writeMntLog('psbnrimg', null, null, item.id, 'D', req.user.psusrunm);
+            common.writeMntLog('psbnrimg', null, null, item.id, 'D', req.user.psusrunm, "Banner Image", created.id);
             return returnSuccessMessage(req, 200, 'RECORDDELETED', res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
     }).catch(err => {
