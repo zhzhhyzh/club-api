@@ -540,14 +540,10 @@ router.get("/productType", async (req, res) => {
 });
 
 router.get("/productCat", async (req, res) => {
-  if (!req.query.pstypcde) return returnError(req, 500, { pstypcde: "Product Type Code is required" }, res)
   await psprdcat
     .findAll({
-      where: {
-        pstypcde: req.query.pstypcde
-      },
       raw: true,
-      attributes: ["pscatcde", "pstypcde", "pscatdsc"],
+      attributes: ["pscatcde", "pstypcde","pscatdsc"],
       order: [["pscatcde", "ASC"]],
     })
     .then((carmdl) => {

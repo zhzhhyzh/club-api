@@ -428,10 +428,15 @@ const pswalstd = "Wallet status Date"
 const pswaltrf = "Wallet Transferable"
 const pswalcrt = "Wallet Auto Creation"
 const pswalcsh = "Wallet Cashable Indicator"
-
+//pspympar
+const pspymcde = "Payment Method Code"
+const pspymdsc = "Description"
+const pspymlds = "Local Description"
+const pspymmin = "Minimum Spent"
+const pspymchg = "Service Charge"
+const pspymrcp = "Proof of Payment Required"
 module.exports = {
 
-    
 
     //common
     createdAt: createdAt,
@@ -865,4 +870,11 @@ module.exports = {
     pswalstd,
     pswaltyp,
     pswalcsh,
+    //pspympar
+    pspymcde,
+    pspymdsc,
+    pspymlds,
+    pspymmin,
+    pspymchg,
+    pspymrcp,
 }
