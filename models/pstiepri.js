@@ -20,63 +20,19 @@ module.exports = (sequelize, Sequelize) => {
         },
         psprilds: {
             type: Sequelize.STRING(255),
-            defaultValue: ""
             // Privilege Local Description
         },
         psprityp: {
-            type: Sequelize.STRING(1),
-            allowNull: false,
-            defaultValue: 'D',
+            type: Sequelize.STRING(10),
             // Privilege Type ( General Code - PRITYPE )
         },
-        psprivl1: {
-            type: Sequelize.STRING(255),
-            allowNull: false,
+        pspriefd: {
+            type: Sequelize.DATE,
             //Privilege Value 1
         },
-        psprivl2: {
-            type: Sequelize.STRING(255),
-            // Privilege Value 2
-        },
-        psprivl3: {
-            type: Sequelize.STRING(255),
-            // Privilege Value 3
-        },
-        psprivl4: {
-            type: Sequelize.STRING(255),
-            // Privilege Value 4
-        },
-        psprivl5: {
-            type: Sequelize.STRING(255),
-            // Privilege Value 5
-        },
-        psprists: {
-            type: Sequelize.STRING(1),
-            defaultValue: 'Y'
-            // Privilege Status ( General Code - YESORNO, Y - Yes, N - No)
-        },
-        psprirtp: {
-            type: Sequelize.STRING(10),
-            defaultValue: ""
-            // Privilege Reward Type ( General Code - RETYPE: E - Earning, D - Deals, B - Birthday, M - Exclusive Merchandize )
-        },
-        pspriicn: {
-            type: Sequelize.STRING,
-            defaultValue: ""
-            // Privilege Reward Icon - Unlocked
-        },
-        pspriic2: {
-            type: Sequelize.STRING,
-            defaultValue: ""
-            // Privilege Reward Icon - Locked
-        },
-        pspritrm: {
-            type: Sequelize.TEXT
-            // Privilege Terms
-        },
-        pspriltr: {
-            type: Sequelize.TEXT
-            // Privilege Alternative Terms
+        pspriexd: {
+            type: Sequelize.DATE,
+            //Privilege Value 1
         },
         crtuser: {
             type: Sequelize.STRING(255)
