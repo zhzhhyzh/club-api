@@ -101,11 +101,11 @@ module.exports = (sequelize, Sequelize) => {
                 //Product Remark
             },
             crtusr: {
-                type: Sequelize.STRING(25),
+                type: Sequelize.STRING(255),
                 // Creation User
             },
             mntusr: {
-                type: Sequelize.STRING(25),
+                type: Sequelize.STRING(255),
                 // Last Maint User
             },
         },

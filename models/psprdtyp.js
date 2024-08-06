@@ -29,11 +29,11 @@ module.exports = (sequelize, Sequelize) => {
         // Product Type STATUS DATE
       },
       crtuser: {
-        type: Sequelize.STRING(25)
+        type: Sequelize.STRING(255)
         // Creation User
       },
       mntuser: {
-        type: Sequelize.STRING(25)
+        type: Sequelize.STRING(255)
         // Maintenance User
       }
     }, { freezeTableName: true },
