@@ -40,22 +40,6 @@ function wallet_generation(member_id) {
   })
 }
 
-function retrieve_member_wallets(member_id, type, wallet_id) {
-  return new Promise(async (resolve, reject) => {
-    let option = {
-      psmbruid: member_id
-    }
-
-    if (type && !_.isEmpty(type)) option.pswalcde = type;
-    if (wallet_id && !_.isEmpty(wallet_id)) option.pswltref = wallet_id
-    let member_wallets = await psmbrwlt.findAll({
-      where: option, raw: true
-    });
-
-    return resolve(member_wallets)
-  })
-}
-
 function retrieve_wallets_parameter(active_ind, creation_ind, wallet_code) {
   return new Promise(async (resolve, reject) => {
     let option = {}
@@ -70,7 +54,7 @@ function retrieve_wallets_parameter(active_ind, creation_ind, wallet_code) {
   })
 }
 
-function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref) {
+function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref, related_trx_ref) {
   return new Promise(async (resolve, reject) => {
     // Find Wallet
     let wallet = await retrieve_member_wallets(member_id, "", wallet_id);
@@ -113,7 +97,8 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref)
         pstrnscd: trx_code,
         pstrxamt: trx_amount,
         pstrxcbl: new_balance,
-        pstrxext: ext_ref
+        pstrxext: ext_ref,
+        pstrxrrf: related_trx_ref || ""
       });
 
       await psmbrwlt.update({
@@ -131,9 +116,102 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref)
   })
 }
 
+function wallet_balance(member_id, pref_lang) {
+  return new Promise(async (resolve, reject) => {
+    let wallet_types = await retrieve_wallets_parameter("Y");
+    let wallet_code = [];
+    for (var i = 0; i < wallet_types.length; i++) {
+      let obj = wallet_types[i];
+      wallet_code.push(obj.pswalcde)
+    }
+
+    let member_wallets = await psmbrwlt.findAll({
+      where: {
+        psmbruid: member_id,
+        pswltcde: wallet_code,
+        pswltsts: "Y"
+      }, raw: true
+    });
+
+    let wallet_balance = [];
+    for (var i = 0; i < member_wallets.length; i++) {
+      let obj = member_wallets[i];
+
+      // Get Wallet Description
+      let wallet_description = await pswalpar.findOne({
+        where: {
+          pswalcde: obj.pswltcde
+        }, raw: true, attributes: ['pswaldsc', 'pswallds']
+      });
+
+      if (!wallet_description) wallet_description = "";
+      else {
+        if (pref_lang && pref_lang != '1') wallet_description = wallet_description.pswallds;
+        else wallet_description = wallet_description.pswaldsc;
+      }
+
+      wallet_balance.push({
+        pswltref: obj.pswltref,
+        pswltcde: obj.pswltcde,
+        pswltdsc: wallet_description,
+        pswltbal: obj.pswltbal
+      })
+    }
+  })
+}
+
+function wallet_transaction_reversal(topup_ref) {
+  return new Promise(async (resolve, reject) => {
+    let transaction = await pswlttrx.findOne({
+      where: {
+        pstrxext: topup_ref
+      }, raw: true
+    });
+
+    if (!transaction) return reject("NORECORDFOUND")
+    else {
+      // Find TC
+      let trns_code = await pstrnscd.findOne({
+        where: {
+          pstrnscd: transaction.pstrnscd
+        }, raw: true
+      });
+
+      if (trns_code && trns_code.pstrnrec) {
+        trns_code = await pstrnscd.findOne({
+          where: {
+            pstrnscd: trns_code.pstrnrec
+          }, raw: true
+        });
+        if (!trns_code) return reject("TCNOTDEFINED");
+        await wallet_transaction(transaction.psmbruid, transaction.pswltref, transaction.pstrxamt, trns_code.pstrnscd, "", transaction.pstrxref)
+      } else return reject("REVERSALTCNOTDEFINED");
+    }
+  })
+}
+
+function wallet_balance_by_wallet(wallet_id) {
+  return new Promise(async (resolve, reject) => {
+    let member_wallet = await psmbrwlt.findOne({
+      where: {
+        pswltref: wallet_id,
+      }, raw: true
+    });
+
+    if (member_wallet) {
+      return resolve({
+        pswltref: member_wallet.pswltref,
+        pswltbal: member_wallet.pswltbal
+      })
+    } else return reject("WALLETNOTFOUND");
+  })
+}
+
 module.exports = {
   wallet_generation,
-  retrieve_member_wallets,
   retrieve_wallets_parameter,
-  wallet_transaction
+  wallet_transaction,
+  wallet_balance,
+  wallet_transaction_reversal,
+  wallet_balance_by_wallet
 };

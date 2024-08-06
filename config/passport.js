@@ -31,25 +31,17 @@ module.exports = passport => {
           }
 
           if (user.psusrtyp == "MBR") {
-            let mbr = await psmbrprf.findOne({ where: { psmbrphn: user.psusrunm }, raw: true, attributes: ['psmbruid', 'psmbrtad'] })
+            let mbr = await psmbrprf.findOne({ where: { psmbrphn: user.psusrunm }, raw: true, attributes: ['psmbruid', 'psmbrtad', 'psmbrpln'] })
 
             if (mbr) {
               user.psmbruid = mbr.psmbruid
               user.psmbrtad = mbr.psmbrtad
+              user.psmbrpln = mbr.psmbrpln
             } else {
               user.psmbruid = ''
+              user.psmbrpln = '1'
             }
-          } else if (user.psusrtyp == "MCH") {
-            let merchant = await mcmchpic.findOne({ where: { psconunm: user.psusrunm }, raw: true, attributes: ['psmchuid'] })
-
-            if (merchant) {
-              user.psusrmid = merchant.psmchuid
-            } else {
-              user.psusrmid = ''
-            }
-
           }
-          // console.log("USER", user)
 
           return done(null, user);
         } else return done(null, false);

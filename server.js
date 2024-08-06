@@ -56,6 +56,8 @@ const psresvwl = require("./routes/psresvwl");
 const application = require("./routes/application");
 const psfacpar = require("./routes/psfacpar");
 const pswalpar = require("./routes/pswalpar");
+const psmbrwlt = require("./routes/psmbrwlt");
+const sales = require("./routes/sales");
 const pspympar = require("./routes/pspympar");
 
 // MISC Routes
@@ -141,6 +143,8 @@ app.use('/api/psprdpar', psprdpar)
 app.use('/api/application', application);
 app.use('/api/psfacpar', psfacpar);
 app.use('/api/pswalpar', pswalpar);
+app.use('/api/psmbrwlt', psmbrwlt);
+app.use('/api/sales', sales);
 app.use('/api/pspympar', pspympar);
 
 
@@ -210,17 +214,17 @@ const backupJob = require("./cron/backup-job");
 const dailyJob = require("./cron/daily-job");
 
 // -- Cron Execution -- //
-dailyJob.reset_daily_login();
-dailyJob.daily_checkin_reminder();
-dailyJob.reset_voucher_claim();
-dailyJob.tier_benefit();
-dailyJob.tier_check();
-dailyJob.voucher_expiry();
+// dailyJob.reset_daily_login();
+// dailyJob.daily_checkin_reminder();
+// dailyJob.reset_voucher_claim();
+// dailyJob.tier_benefit();
+// dailyJob.tier_check();
+// dailyJob.voucher_expiry();
 backupJob.backupDB();
-backupJob.cleanDB();
-backupJob.cleanFS();
-dailyJob.send_notifications();
-dailyJob.notify_expiry();
+// backupJob.cleanDB();
+// backupJob.cleanFS();
+// dailyJob.send_notifications();
+// dailyJob.notify_expiry();
 
 // Socket
 const port = process.env.PORT || 8080;

@@ -69,7 +69,7 @@ const connection = require("./db");
 const Op = db.Sequelize.Op;
 const fieldNames = require("../constant/fieldNames");
 
-async function retrieveGenCodes(req, gentype, orderField, direction) {
+async function retrieveGenCodes(req, gentype, direction) {
   return new Promise((resolve, reject) => {
     prgentyp
       .findOne({
@@ -86,8 +86,7 @@ async function retrieveGenCodes(req, gentype, orderField, direction) {
             raw: true,
             attributes: ["prgecode", "prgedesc", "prgeldes"],
           };
-          if (!_.isEmpty(direction))
-            option.order = [[orderField || "prgedesc", direction]];
+          if (!_.isEmpty(direction)) option.order = [["prgedesc", direction]];
 
           await prgencde.findAll(option).then((cde) => {
             if (cde) {
@@ -145,7 +144,6 @@ async function retrieveSpecificGenCodes(req, gentype, gencode) {
       });
   });
 }
-
 async function writeMntLog(
   file,
   oldData,
@@ -153,29 +151,10 @@ async function writeMntLog(
   mntKey,
   action,
   user,
-  subCategory,
-  recordKey
+  subCategory
 ) {
   try {
     if (action == "C") {
-      Object.keys(oldData).forEach((key) => {
-        if (key !== "updatedAt") {
-          if (JSON.stringify(oldData[key]) != JSON.stringify(newData[key])) {
-            let newMntLog = {
-              prmntfile: file,
-              prmntkey: mntKey,
-              prfieldnme: key,
-              prfldolddta: oldData[key] ? "" + oldData[key] : "",
-              prfldnewdta: newData[key] ? "" + newData[key] : "",
-              praction: action,
-              prmntusr: user,
-            };
-
-            mntlogpf.create(newMntLog);
-          }
-        }
-      });
-    } else if (action == "CS") {
       Object.keys(oldData).forEach((key) => {
         if (JSON.stringify(oldData[key]) != JSON.stringify(newData[key])) {
           let newMntLog = {
@@ -195,10 +174,8 @@ async function writeMntLog(
       let newMntLog = {
         prmntfile: file,
         prmntkey: mntKey,
-        // prfieldnme: "-",
-        // prfldnewdta: subCategory + " - " + newData,
-        prfieldnme: subCategory,
-        prfldnewdta: newData,
+        prfieldnme: "-",
+        prfldnewdta: subCategory + " - " + newData,
         praction: action.substring(0, 1),
         prmntusr: user,
       };
@@ -207,8 +184,8 @@ async function writeMntLog(
       let newMntLog = {
         prmntfile: file,
         prmntkey: mntKey,
-        prfieldnme: action == "D" ? recordKey : "-",
-        prfldnewdta: action == "A" ? recordKey : "-",
+        prfieldnme: "-",
+        prfldnewdta: "-",
         praction: action,
         prmntusr: user,
       };

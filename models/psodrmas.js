@@ -1,0 +1,111 @@
+// Order Master
+
+module.exports = (sequelize, Sequelize) => {
+  const psodrmas = sequelize.define("psodrmas", {
+    psmbruid: {
+      type: Sequelize.STRING(25),
+      allowNull: false,
+      // Member ID
+    },
+    psodrref: {
+      type: Sequelize.STRING(50),
+      allowNull: false
+      // Order Reference
+    },
+    psodramt: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Order Amount - Payment Amount
+    },
+    psodrgmt: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Order Amount - Gross Amount (Before Deduct Anything and Before Tax)
+    },
+    psodrsst: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Sales & Service Tax Amount
+    },
+    psodrstx: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Service Tax Amount
+    },
+    psodrdat: {
+      type: Sequelize.DATE,
+      defaultValue: new Date()
+      // Order Date
+    },
+    psodrdsa: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Discounted Amount
+    },
+    psodrprf: {
+      type: Sequelize.STRING(255),
+      defaultValue: 0
+      // Promo Code Reference
+    },
+    psodrpda: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Promo Code Discount Amount
+    },
+    psodrmds: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Member Discount Amount
+    },
+    psodrpmt: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Amount Paid
+    },
+    psodrpmd: {
+      type: Sequelize.STRING(10),
+      defaultValue: ""
+      // Payment Method (PMTMTD: CASH - Cash, TRNF - Transfer, CARD - Card Payment, QRPY - QR Payment, EWLT - EWallet)
+    },
+    psdocnme: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Payment Reference Document
+    },
+    psodrsts: {
+      type: Sequelize.STRING(10),
+      defaultValue: 'P',
+      // Order Status - (ODRSTS: P - Pending, C - Completed, V - Voided)
+    },
+    psodrstd: {
+      type: Sequelize.DATE,
+      defaultValue: new Date(),
+      // Order Status Date
+    },
+    pswltref: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Order Wallet ID (If Method is Wallet)
+    },
+    psodrrcp: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Generated Receipt
+    },
+    psodrerf: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Order External Reference
+    },
+  }, { freezeTableName: true },
+    {
+      indexes: [
+        {
+          unique: true,
+          fields: ['psmbruid', 'psodrref']
+        }
+      ]
+    });
+
+  return psodrmas;
+};
