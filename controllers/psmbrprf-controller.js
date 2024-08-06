@@ -27,6 +27,7 @@ const psresvpf = db.psresvpf;
 const psresvlc = db.psresvlc;
 const pspayhis = db.pspayhis;
 const psresvwl = db.psresvwl;
+const psnotipf = db.psnotipf;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -38,6 +39,7 @@ const common = require("../common/common");
 const general = require("../common/general");
 const connection = require("../common/db");
 const campaign = require("../common/campaign");
+const notification_common = require("../common/notification_common");
 
 // Input Validation
 const validatePsmbrprfInput = require("../validation/psmbrprf-validation");
@@ -375,76 +377,42 @@ exports.register = async (req, res) => {
   let prefix = await common.retrieveSpecificGenCodes(
     req,
     "PHNPRE",
-    req.body.psmbrphp
+    req.body.psmbrctc
   );
   if (!prefix || _.isEmpty(prefix.prgedesc))
-    return returnError(req, 400, { psmbrphp: "INVALIDDATAVALUE" }, res);
-  let phn = req.body.psmbrphp.split("+")[1] + req.body.psmbrpnm;
-  let phn2 = req.body.psmbrphp + req.body.psmbrpnm;
+    return returnError(req, 400, { psmbrctc: "INVALIDDATAVALUE" }, res);
+
+  let phn = req.body.psmbrctc.split("+")[1] + req.body.psmbrphn;
+
   // Find Verification
   let verification = await pssysvrf.findOne({
     where: {
       psotpref: req.body.reference,
-      psvrfreq: {
-        [Op.or]: [phn, phn2],
-      },
+      psvrfreq: req.body.psmbreml,
       psvrfind: "Y",
     },
     raw: true,
   });
   if (!verification)
-    return returnError(req, 400, { psmbrphn: "PHNNOTVERIFICATION" }, res);
+    return returnError(req, 400, { psmbreml: "EMAILNOTVERIFY" }, res);
   else {
     // Check Exist
     let dup_check = await psmbrprf
       .findOne({
         where: {
-          psmbrphn: phn,
+          psmbreml: req.body.psmbreml,
         },
         raw: true,
       })
       .catch((err) => {
         console.log(err);
       });
-    if (dup_check) return returnError(req, 500, "USERALREADYEXIST", res);
-
-    // Check Referral
-    let referral = false;
-    if (!_.isEmpty(req.body.psmbrref)) {
-      let referral_check = await psmbrprf.findOne({
-        where: {
-          psmbrphn: req.body.psmbrref,
-        },
-        raw: true,
-      });
-      if (!referral_check)
-        return returnError(req, 400, { psmbrref: "REFERRALNOTFOUND" }, res);
-      else referral = true;
-    }
+    if (dup_check) return returnError(req, 400, { psmbreml: "EMAILEXISTS" }, res);
 
     // Get Default Member Type
     let mbt = await common.retrieveSpecificGenCodes(req, "REG", "MBRTYPE");
     if (!mbt && !_.isEmpty(mbt.prgedesc)) mbt = mbt.prgedesc;
-    else mbt = "BNZ";
-
-    // Retrieve Member Prefix
-    let mbr_prefix = await common.retrieveSpecificGenCodes(
-      req,
-      "MBR",
-      "PREFIX"
-    );
-    if (!mbr_prefix || _.isEmpty(mbr_prefix.prgedesc)) mbr_prefix = "GP";
-    else mbr_prefix = mbr_prefix.prgedesc;
-
-    // Retrieve Member Start Sequence
-    let mbr_sqn = await common.retrieveSpecificGenCodes(req, "MBR", "SEQN");
-    if (!mbr_sqn || _.isEmpty(mbr_sqn.prgedesc)) mbr_sqn = "GP";
-    else mbr_sqn = mbr_sqn.prgedesc;
-
-    // Generate Member ID
-    let next_sqn = await common.getNextRunning("MEM");
-    if (!next_sqn || _.isEmpty("" + next_sqn)) next_sqn = mbr_sqn;
-    else next_sqn = mbr_prefix + next_sqn;
+    else mbt = "FREE";
 
     let pref_lang = "";
     let lang = await common.retrieveSpecificGenCodes(
@@ -452,6 +420,7 @@ exports.register = async (req, res) => {
       "LANG",
       req.body.locale
     );
+
     if (!lang || _.isEmpty(lang.prgedesc)) {
       let mbr_lang = await common.retrieveSpecificGenCodes(
         req,
@@ -463,27 +432,24 @@ exports.register = async (req, res) => {
       pref_lang = req.body.locale;
     }
 
-    if (!pref_lang || pref_lang === "") pref_lang = "ZH";
+    if (!pref_lang || pref_lang === "") pref_lang = "1";
 
     const t = await connection.sequelize.transaction();
     await psmbrprf
       .create(
         {
-          psmbruid: next_sqn,
-          psmbrnam: req.body.psmbrnam,
-          psmbrphp: req.body.psmbrphp,
-          psmbrpnm: req.body.psmbrpnm,
+          psmbruid: uuidv4(),
+          psmbrnme: req.body.psmbrnme,
+          psmbrpnm: req.body.psmbrnme,
           psmbrphn: phn,
+          psmbrctc: req.body.psmbrctc,
+          psmbrraw: req.body.psmbrphn,
           psmbreml: req.body.psmbreml,
-          psmbrdob: await common.formatDate(new Date(req.body.psmbrdob), "-"),
           psmbrtyp: mbt,
-          psmbrref: referral ? req.body.psmbrref : "",
-          psmbrprl: pref_lang,
-          psmbrcrm: "Y",
+          psmbrpln: pref_lang
         },
         { transaction: t }
-      )
-      .then(async () => {
+      ).then(async () => {
         // Create psusrprf
         bcrypt.genSalt(10, async (err, salt) => {
           if (err) {
@@ -495,72 +461,55 @@ exports.register = async (req, res) => {
               await t.rollback();
               return returnError(req, 500, "UNEXPECTEDERROR", res);
             }
-            await psusrprf
-              .create(
-                {
-                  psusrunm: phn,
-                  psusrnam: req.body.psmbrnam,
-                  psusreml: req.body.psmbreml,
-                  psusrpwd: hash,
-                  psusrsts: "A",
-                  psusrtyp: "MBR",
-                  psusrphn: phn,
-                  psusrrol: "MBR",
-                },
+            await psusrprf.create({
+              psusrunm: req.body.psmbreml,
+              psusrnam: req.body.psmbrnme,
+              psmbrdob: req.body.psmbrdob,
+              psusreml: req.body.psmbreml,
+              psusrpwd: hash,
+              psusrsts: "A",
+              psusrtyp: "MBR",
+              psusrphn: phn,
+              psusrrol: "MBR",
+            },
+              { transaction: t }
+            ).then(async () => {
+              // Write Member Tier History
+              await psmbrths.create({
+                psmbruid: next_sqn,
+                psmbrtie: "BNZ",
+                psmbrind: "N",
+                pstieacm: 0,
+              },
                 { transaction: t }
-              )
-              .then(async () => {
-                // Write Member Tier History
-                await psmbrths
-                  .create(
-                    {
-                      psmbruid: next_sqn,
-                      psmbrtie: "BNZ",
-                      psmbrind: "N",
-                      pstieacm: 0,
-                    },
-                    { transaction: t }
-                  )
-                  .catch(async (err) => {
-                    console.log("Tier History Error", err);
-                    await t.rollback();
-                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+              ).catch(async (err) => {
+                console.log("Tier History Error", err);
+                await t.rollback();
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+              });
+              await t.commit();
+
+              let notipf = await notification_common.getTemplateInformation("MEMREG", "EML");
+              if (notipf) {
+                let receivers = await common.formatReceiver([req.body.psmbreml], "EML");
+                let members_with_lang = receivers.members_lang;
+                if (members_with_lang.length > 0) {
+                  let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: req.body.psmbrnme });
+                  await common.bulkSendEmail(toSend, "ADH", "SYS", channel, notipf.psnotcde).catch(err => {
+                    console.log("Send Email Error", err);
+                    return returnSuccess(200, { otp: otp }, res);
                   });
-                await t.commit();
+                  return returnSuccessMessage(req, 200, "EMAILSENT", res);
+                }
+              }
 
-                // Send Email
-                let message = await common.formatTemplate(
-                  "REGSUCCESS",
-                  "EML",
-                  "MBR",
-                  "EML",
-                  { psmbrnam: req.body.psmbrnam }
-                );
-                if (message.title)
-                  general.sendEmail(
-                    req,
-                    req.body.psmbreml,
-                    message.title,
-                    message.msg,
-                    "",
-                    true,
-                    "",
-                    ""
-                  );
-
-                if (referral)
-                  campaign.referralEntitlement(
-                    phn,
-                    req.body.psmbrref,
-                    "REFERRAL"
-                  );
-                return returnSuccessMessage(
-                  req,
-                  200,
-                  "REGISTRATIONCOMPLETED",
-                  res
-                );
-              })
+              return returnSuccessMessage(
+                req,
+                200,
+                "REGISTRATIONCOMPLETED",
+                res
+              );
+            })
               .catch(async (err) => {
                 console.log("Create psusrprf Error :", err);
                 await t.rollback();
@@ -728,153 +677,6 @@ exports.profile = async (req, res) => {
   }
 };
 
-exports.checkin = (req, res) => {
-  psmbrprf
-    .findOne({
-      where: {
-        psmbruid: req.user.psmbruid,
-      },
-      raw: true,
-    })
-    .then(async (mbr) => {
-      if (mbr) {
-        let day_diff = 0;
-        let today = moment(new Date());
-        let last_login = moment(mbr.psmbrchd);
-        day_diff = today.diff(last_login, "days");
-
-        if (mbr.psmbrchk == "N") {
-          mbr.psmbrack += 1;
-          // Check Accumulated Login Days
-          // if (day_diff > 1) {
-          // Consider As Daily Login
-          // await trnxCommon.rewards(req.user, 'CBDAILYCIN').then(async () => {
-          // Update Accumulated Days and Daily Login Flag
-          await psmbrprf
-            .update(
-              {
-                psmbrack: mbr.psmbrack,
-                psmbrchk: "Y",
-                psmbrchd: new Date(),
-              },
-              {
-                where: {
-                  id: mbr.id,
-                },
-              }
-            )
-            .then(async () => {
-              await campaign.checkInEntitlement(mbr, "DAILY").catch((err) => {
-                console.log("Campaign Error", err);
-              });
-              // if (pts_award > 0) {
-              //     await common.generateTransaction(mbr, pts_award, "20", "", "", "", 0, 0, 0, "", "", "", "Daily Check In - " + mbr.psmbract + " Day(s)");
-              // }
-              await common.adjustPoints(mbr.psmbruid);
-              return returnSuccessMessage(req, 200, "CHECKEDINSUCCESS", res);
-            })
-            .catch((err) => {
-              console.log(err);
-              return returnError(req, 400, "UNEXPECTEDERROR", res);
-            });
-          // }).catch(err => {
-          //     console.log(err);
-          //     return returnError(req, 400, "UNEXPECTEDERROR", res);
-          // });
-          // }
-          // else if ((mbr.psmbrack + 1) < 7) {
-          // // Daily Login
-          // await trnxCommon.rewards(req.user, 'CBDAILYCIN').then(async () => {
-          //     // Update Accumulated Days and Daily Login Flag
-          //     await cflgnhis.update({
-          //         cfacclgn: parseInt(lgnhis.cfacclgn) + 1,
-          //         cflognfg: true,
-          //         cflstlgn: new Date()
-          //     }, {
-          //         where: {
-          //             id: lgnhis.id
-          //         }
-          //     }).then(() => {
-          //         return returnSuccessMessage(req, 200, "CHECKEDINSUCCESS", res);
-          //     }).catch(err => {
-          //         console.log(err);
-          //         return returnError(req, 400, "UNEXPECTEDERROR", res);
-          //     });
-          // }).catch(err => {
-          //     console.log(err);
-          //     return returnError(req, 400, "UNEXPECTEDERROR", res);
-          // });
-          // } else if ((mbr.psmbrack + 1) > 7) {
-          // // Daily Login
-          // await trnxCommon.rewards(req.user, 'CBDAILYCIN').then(async () => {
-          //     // Update Accumulated Days and Daily Login Flag
-          //     await cflgnhis.update({
-          //         cfacclgn: 1,
-          //         cflognfg: true,
-          //         cflstlgn: new Date()
-          //     }, {
-          //         where: {
-          //             id: lgnhis.id
-          //         }
-          //     }).then(() => {
-          //         return returnSuccessMessage(req, 200, "CHECKEDINSUCCESS", res);
-          //     }).catch(err => {
-          //         console.log(err);
-          //         return returnError(req, 400, "UNEXPECTEDERROR", res);
-          //     });
-          // }).catch(err => {
-          //     console.log(err);
-          //     return returnError(req, 400, "UNEXPECTEDERROR", res);
-          // });
-          // }
-          // else {
-          // // Weekly Login
-          // await trnxCommon.rewards(req.user, 'CB7DYCHKIN').then(async () => {
-          //     // Update Accumulated Days and Daily Login Flag
-          //     await cflgnhis.update({
-          //         cfacclgn: 7,
-          //         cflognfg: true,
-          //         cflstlgn: new Date()
-          //     }, {
-          //         where: {
-          //             id: lgnhis.id
-          //         }
-          //     }).then(() => {
-          //         return returnSuccessMessage(req, 200, "CHECKEDINSUCCESS", res);
-          //     }).catch(err => {
-          //         console.log(err);
-          //         return returnError(req, 400, "UNEXPECTEDERROR", res);
-          //     });
-          // }).catch(err => {
-          //     console.log(err);
-          //     return returnError(req, 400, "UNEXPECTEDERROR", res);
-          // });
-          // }
-        } else return returnError(req, 500, "ALREADYCHECKEDIN", res);
-      } else {
-        return returnError(req, 500, "INVALIDAUTHORITY", res);
-        // // Daily Login
-        // await trnxCommon.rewards(req.user, 'CBDAILYCIN').then(async () => {
-        //     // Update Accumulated Days and Daily Login Flag
-        //     await cflgnhis.create({
-        //         cfcifno: req.user.cfcifno,
-        //         cflognfg: true,
-        //         cfacclgn: 1,
-        //         cflstlgn: new Date()
-        //     }).then(() => {
-        //         return returnSuccessMessage(req, 200, "CHECKEDINSUCCESS", res);
-        //     }).catch(err => {
-        //         console.log(err);
-        //         return returnError(req, 400, "UNEXPECTEDERROR", res);
-        //     })
-        // }).catch(err => {
-        //     console.log(err);
-        //     return returnError(req, 400, "UNEXPECTEDERROR", res);
-        // });
-      }
-    });
-};
-
 exports.home = async (req, res) => {
   await common.adjustPoints(req.user.psmbruid);
 
@@ -982,41 +784,6 @@ exports.show_qr = async (req, res) => {
     });
   } else return returnError(req, 500, "UNEXPECTEDERROR", res);
 };
-
-// exports.validate_qr = async (req, res) => {
-//     // Find user Profile
-//     let user = await psmbrprf.findOne({
-//         where: {
-//             psmbruid: req.query.member_id
-//         }, raw: true
-//     });
-
-//     if (user) {
-//         // Login Profile
-//         let login_prof = await psusrprf.findOne({
-//             where: {
-//                 psusrunm: user.psmbrphn
-//             }, raw: true
-//         });
-//         if (!login_prof || login_prof.psusrsts != "A") return returnError(req, 500, "INVALIDMEMBERSTATUS", res);
-//         else {
-//             // Retrieve Member Tier
-//             let tier = await pstiepar.findOne({
-//                 where: {
-//                     pstiecde: user.psmbrtyp
-//                 }, raw: true
-//             });
-//             return returnSuccess(200, {
-//                 member_id: user.psmbruid,
-//                 member_name: user.psmbrnam,
-//                 member_type: user.psmbrtyp,
-//                 type_description: tier ? tier.pstiedsc : "",
-//                 accumulated_spent: parseFloat(user.psmbracs).toFixed(2),
-//                 point_balance: user.psmbrpts
-//             }, res);
-//         }
-//     } else return returnError(req, 500, "MEMBERNOTFOUND", res);
-// }
 
 exports.privileges = async (req, res) => {
   if (req.user.psusrtyp != "MBR")
@@ -1509,35 +1276,6 @@ exports.my_tier = async (req, res) => {
   obj.tiers = tiers;
 
   return returnSuccess(200, obj, res);
-};
-
-exports.checkin_reminder = async (req, res) => {
-  let mbr = await psmbrprf.findOne({
-    where: {
-      psmbruid: req.user.psmbruid,
-    },
-    raw: true,
-  });
-  if (mbr) {
-    let new_ind = "";
-    if (mbr.psmbrcrm == "Y") new_ind = "N";
-    else new_ind = "Y";
-
-    await psmbrprf
-      .update(
-        {
-          psmbrcrm: new_ind,
-        },
-        {
-          where: {
-            id: mbr.id,
-          },
-        }
-      )
-      .then(() => {
-        return returnSuccessMessage(req, 200, "CHECKINREMINDERSET", res);
-      });
-  }
 };
 
 exports.change_phone = async (req, res) => {
@@ -2064,359 +1802,3 @@ exports.change_language = async (req, res) => {
       });
   } else return returnError(req, 500, "NORECORDFOUND", res);
 };
-
-exports.my_reservation = async (req, res) => {
-  if (req.user.psusrtyp !== "MBR")
-    return returnError(req, 500, "INVALIDAUTHORITY", res);
-
-  let limit = 10;
-  if (req.query.limit) limit = req.query.limit;
-
-  let from = 0;
-  if (!req.query.page) from = 0;
-  else from = parseInt(req.query.page) * parseInt(limit);
-
-  let option = {};
-
-  if (req.query.search && req.query.search !== "")
-    option.search = req.query.search;
-  else option.search = ""
-
-  if (req.query.psrsvsts && req.query.psrsvsts !== "")
-    option.psrsvsts = req.query.psrsvsts;
-  else option.psrsvsts = "CON";
-
-  const { count, rows } = await psresvpf.findAndCountAll({
-    limit: parseInt(limit),
-    offset: from,
-    where: {
-      [Op.and]: [
-        { psmbruid: req.user.psmbruid, psrsvsts: option.psrsvsts },
-        {
-          [Op.or]: [
-            { psrsvref: { [Op.like]: option.search + "%" } },
-            { psrsvref: option.search },
-            { psrsvcde: { [Op.like]: option.search + "%" } },
-            { psrsvcde: option.search },
-          ],
-        },
-      ],
-    },
-    order: [
-      // ["psrsvcde", "ASC"],
-      // ["psresvpf", "ASC"],
-      ["psrsvdat", "ASC"],
-    ],
-    raw: true,
-    attributes: [
-      "id",
-      "psmbruid",
-      "psrsvcde",
-      "psrsvtyp",
-      "psrsvref",
-      "psrsvpax",
-      "psrsvdat",
-      "psrsvses",
-      "psrsvcnm",
-      "psrsvcph",
-      "psrsvcem",
-      "psrsvsts",
-      "psrsvrmk",
-      "psrsvarm",
-      "psrsvpic",
-      "psrsvjrm",
-      "psrsvprf",
-    ],
-  });
-
-  if (count > 0) {
-    let newRows = [];
-    for (var i = 0; i < rows.length; i++) {
-      let obj = rows[i];
-
-      let type = await common.retrieveSpecificGenCodes(
-        req,
-        "RSVTYPE",
-        obj.psrsvtyp
-      );
-      obj.psrsvtypdsc = type.prgedesc ? type.prgedesc : "";
-      let sts = await common.retrieveSpecificGenCodes(
-        req,
-        "RSVSTS",
-        obj.psrsvsts
-      );
-      obj.psrsvstsdsc = sts.prgedesc ? sts.prgedesc : "";
-      // let yesorno = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.psrsvjrm);
-      // obj.psrsvjrmdsc = yesorno.prgedesc ? yesorno.prgedesc : '';
-      newRows.push(obj);
-    }
-    return returnSuccess(
-      200,
-      {
-        total: count,
-        data: rows,
-        extra: { file: "psersvlc", key: ["psresvpf", "psrsvcde"] },
-      },
-      res
-    );
-  } else return returnSuccess(200, { total: 0, data: [] }, res);
-};
-
-exports.my_waitinglist = async (req, res) => {
-  if (req.user.psusrtyp !== "MBR")
-    return returnError(req, 500, "INVALIDAUTHORITY", res);
-
-  let limit = 10;
-  if (req.query.limit) limit = req.query.limit;
-
-  let from = 0;
-  if (!req.query.page) from = 0;
-  else from = parseInt(req.query.page) * parseInt(limit);
-
-  let option = {};
-
-  if (req.query.search && !_.isEmpty(req.query.search)) {
-    option = {
-      [Op.or]: [
-        { pswtlrfn: { [Op.eq]: req.query.search } },
-        { pswtlrfn: { [Op.like]: '%' + req.query.search + '%' } },
-        { psmbruid: { [Op.eq]: req.query.search } },
-        { psmbruid: { [Op.like]: '%' + req.query.search + '%' } }
-      ]
-    }
-  }
-
-  if (req.query.indicator && req.query.indicator !== "")
-    option.pswtlsts = { [Op.ne]: "PEN" }
-  else option.pswtlsts = "PEN";
-
-  if (req.query.from && !_.isNaN(new Date(req.query.from).getTime())) {
-    let fromDate = new Date(req.query.from);
-    fromDate.setHours(0, 0, 0, 0);
-    if (req.query.to && !_.isNaN(new Date(req.query.to).getTime())) {
-      let toDate = new Date(req.query.to);
-      toDate.setHours(23, 59, 59, 999);
-      option.pswtldat = {
-        [Op.and]: [
-          { [Op.gte]: fromDate },
-          { [Op.lte]: toDate }
-        ]
-      }
-    } else {
-      option.pswtldat = {
-        [Op.gte]: fromDate
-      }
-    }
-  } else if (req.query.to && !_.isNaN(new Date(req.query.to).getTime())) {
-    let toDate = new Date(req.query.to);
-    toDate.setHours(23, 59, 59, 999);
-    option.pswtldat = { [Op.lte]: toDate }
-  }
-  // else {
-  //   let fromDate = new Date();
-  //   let toDate = new Date();
-  //   fromDate.setHours(0, 0, 0, 0);
-  //   toDate.setHours(23, 59, 59, 999);
-  //   option.pswtldat = {
-  //     [Op.and]: [
-  //       { [Op.gte]: fromDate },
-  //       { [Op.lte]: toDate }
-  //     ]
-  //   }
-  // }
-
-  option.psmbruid = req.user.psmbruid;
-  const { count, rows } = await psresvwl.findAndCountAll({
-    limit: parseInt(limit),
-    offset: from,
-    where: option,
-    order: [
-      ["id", "ASC"],
-    ],
-    raw: true,
-    attributes: [
-      ["pswtlrfn", "id"],
-      "psmbruid",
-      "pswtlrfn",
-      "pswtlnum",
-      "pswtlprf",
-      "pswtlpxa",
-      "pswtldat",
-      "pswtlses",
-      "pswtlcnm",
-      "pswtlcph",
-      "pswtljrm",
-      "pswtlsts"
-    ],
-  });
-
-  if (count > 0) {
-    let newRows = [];
-    for (var i = 0; i < rows.length; i++) {
-      let obj = rows[i];
-
-      let description = await common.retrieveSpecificGenCodes(req, "WTLPREF", obj.pswtlprf);
-      if (description && !_.isEmpty(description.prgedesc)) obj.pswtlprfdsc = description.prgedesc;
-      else obj.pswtlprfdsc = "";
-
-      description = await common.retrieveSpecificGenCodes(req, "SESSION", obj.pswtlses);
-      if (description && !_.isEmpty(description.prgedesc)) obj.pswtlsesdsc = description.prgedesc;
-      else obj.pswtlsesdsc = "";
-
-      description = await common.retrieveSpecificGenCodes(req, "YESORNO", obj.pswtljrm);
-      if (description && !_.isEmpty(description.prgedesc)) obj.pswtljrmdsc = description.prgedesc;
-      else obj.pswtljrmdsc = "";
-
-      description = await common.retrieveSpecificGenCodes(req, "WTLSTS", obj.pswtlsts);
-      if (description && !_.isEmpty(description.prgedesc)) obj.pswtlstsdsc = description.prgedesc;
-      else obj.pswtlstsdsc = "";
-
-      newRows.push(obj);
-    }
-    return returnSuccess(200, { total: count, data: rows, extra: { file: "psresvwl", key: ["pswtlrfn"] } }, res);
-  } else return returnSuccess(200, { total: 0, data: [] }, res);
-};
-
-exports.waiting_detail = async (req, res) => {
-  if (!req.query.id || _.isEmpty(req.query.id)) return returnError(req, 500, 'RECORDIDISREQUIRED', res);
-  let waiting_list = await psresvwl.findOne({
-    where: {
-      pswtlrfn: req.query.id
-    }, raw: true
-  });
-  if (waiting_list) {
-    let description = await common.retrieveSpecificGenCodes(req, "WTLPREF", waiting_list.pswtlprf);
-    if (description && !_.isEmpty(description.prgedesc)) waiting_list.pswtlprfdsc = description.prgedesc;
-    else waiting_list.pswtlprfdsc = "";
-
-    description = await common.retrieveSpecificGenCodes(req, "SESSION", waiting_list.pswtlses);
-    if (description && !_.isEmpty(description.prgedesc)) waiting_list.pswtlsesdsc = description.prgedesc;
-    else waiting_list.pswtlsesdsc = "";
-
-    description = await common.retrieveSpecificGenCodes(req, "YESORNO", waiting_list.pswtljrm);
-    if (description && !_.isEmpty(description.prgedesc)) waiting_list.pswtljrmdsc = description.prgedesc;
-    else waiting_list.pswtljrmdsc = "";
-
-    description = await common.retrieveSpecificGenCodes(req, "WTLSTS", waiting_list.pswtlsts);
-    if (description && !_.isEmpty(description.prgedesc)) waiting_list.pswtlstsdsc = description.prgedesc;
-    else waiting_list.pswtlstsdsc = "";
-
-    return returnSuccess(200, waiting_list, res);
-  } else return returnError(req, 500, "RECORDNOTFOUND", res);
-}
-
-exports.cancel_waiting = async (req, res) => {
-  if (!req.body.id || _.isEmpty(req.body.id)) return returnError(req, 500, 'RECORDIDISREQUIRED', res);
-  let waiting_list = await psresvwl.findOne({
-    where: {
-      pswtlrfn: req.body.id
-    }, raw: true
-  });
-  if (waiting_list) {
-    psresvwl.update({
-      pswtlsts: "CNL"
-    }, {
-      where: {
-        id: waiting_list.id
-      }
-    }).then(async () => {
-      await common.writeMntLog('psresvwl', waiting_list, await psresvwl.findByPk(waiting_list.id, { raw: true }), waiting_list.pswtlrfn, "C", req.user.psusrunm, "");
-      return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
-    });
-  } else return returnError(req, 500, "RECORDNOTFOUND", res);
-}
-
-// exports.my_payment = async (req, res) => {
-//   if (req.user.psusrtyp !== "MBR")
-//     return returnError(req, 500, "INVALIDAUTHORITY", res);
-
-//   let limit = 10;
-//   if (req.query.limit) limit = req.query.limit;
-
-//   let from = 0;
-//   if (!req.query.page) from = 0;
-//   else from = parseInt(req.query.page) * parseInt(limit);
-
-//   let option = {
-//     psmbruid: req.user.psmbruid
-//   };
-//   if (req.query.pspaysts && !_.isEmpty(req.query.pspaysts)) option.pspaysts = req.query.pspaysts;
-
-//   const { count, rows } = await pspayhis.findAndCountAll({
-//     limit: parseInt(limit),
-//     offset: from,
-//     where: option,
-//     order: [
-//       // ["psrsvcde", "ASC"],
-//       // ["psresvpf", "ASC"],
-//       ["id", "DESC"],
-//     ],
-//     raw: true,
-//     attributes: [
-//       ['pspayref', "id"],
-//       "psmbruid",
-//       "pspayref",
-//       "pspayamt",
-//       "pspaysts",
-//     ],
-//   });
-
-//   if (count > 0) {
-//     let newRows = [];
-//     for (var i = 0; i < rows.length; i++) {
-//       let obj = rows[i];
-
-//       let type = await common.retrieveSpecificGenCodes(
-//         req,
-//         "PAYSTS",
-//         obj.pspaysts
-//       );
-//       obj.pspaystsdsc = type.prgedesc ? type.prgedesc : "";
-
-//       newRows.push(obj);
-//     }
-//     return returnSuccess(
-//       200,
-//       {
-//         total: count,
-//         data: rows,
-//         extra: { /*file: "pspayhis", key: ["psmbruid"] */ },
-//       },
-//       res
-//     );
-//   } else return returnSuccess(200, { total: 0, data: [] }, res);
-// };
-
-// exports.payment_detail = async (req, res) => {
-//   if (req.user.psusrtyp !== "MBR")
-//     return returnError(req, 500, "INVALIDAUTHORITY", res);
-//   if (!req.query.id || _.isEmpty('' + id)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
-//   let option = {
-//     psmbruid: req.user.psmbruid,
-//     pspayref: req.query.id
-//   };
-
-//   const payhis = await pspayhis.findOne({
-//     where: option, raw: true
-//   });
-
-//   if (!payhis) return returnError(req, 500, "NORECORDFOUND", res);
-//   else {
-//     // Find Reservation
-//     let reservation = await psresvpf.findOne({
-//       where: {
-//         psrsvref: payhis.psrsvref
-//       }, raw: true, attributes: ['psrsvcde', 'psrsvtyp', 'psrsvpax', 'psrsvdat', 'psrsvses', 'psrsvcnm', 'psrsvcph', 'psrsvcem']
-//     });
-//     if (reservation) {
-//       // Map Code to Description
-
-//     }
-
-//     // Map Code to Description
-//     let description = await common.retrieveSpecificGenCodes(req, "PAYSTS", payhis.pspaysts);
-//     if (description && !_.isEmpty(description.prgedesc)) payhis.pspaystsdsc = description.prgedesc;
-
-//     return returnSuccess(200, payhis, res);
-//   }
-// };

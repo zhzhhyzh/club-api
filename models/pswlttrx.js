@@ -51,6 +51,15 @@ module.exports = (sequelize, Sequelize) => {
       type: Sequelize.STRING(255),
       defaultValue: ""
       // Transaction Related Reference -- UUIDV4 -- Link back to pswlttrx.pstrxref
+    },
+    pstrxrmk: {
+      type: Sequelize.TEXT
+      // Transaction Remarks -- For Manual Adjustment
+    },
+    pstrxpic: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Transaction PIC - For Manual Adjustment
     }
   }, { freezeTableName: true },
     {

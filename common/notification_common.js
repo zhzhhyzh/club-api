@@ -1,0 +1,859 @@
+const db = require("../models");
+const _ = require("lodash");
+const multer = require("multer");
+const { parse } = require("csv-parse");
+
+const fs = require("fs");
+const { v4: uuidv4 } = require("uuid");
+
+const generalConfig = require("../constant/generalConfig");
+const sequelize = require("sequelize");
+
+// Model
+
+const psnotimg = db.psnotimg;
+const psdocmas = db.psdocmas;
+const psnotipf = db.psnotipf;
+const pschnpar = db.pschnpar;
+const psmbrprf = db.psmbrprf;
+const psnotatt = db.psnotatt;
+const pschnncp = db.pschnncp;
+const psmbrpms = db.psmbrpms;
+const psmbrrqt = db.psmbrrqt;
+
+// Constant
+const constant = require("../constant/generalConfig");
+
+// Common
+const general = require("./general");
+const connection = require("./db");
+const Op = db.Sequelize.Op;
+
+function getTemplateInformation(notification_code, channel) {
+  return new Promise(async (resolve, reject) => {
+    let template = await psnotipf.findOne({
+      where: {
+        psnotcde: notification_code,
+        psnotchn: channel,
+      }, raw: true
+    });
+
+    if (template) return resolve(template)
+    else return resolve(false);
+  });
+}
+
+async function formatTemplate(notipf, language, incoming) {
+  return new Promise(async (resolve, reject) => {
+    // Validate Incoming
+    if (notipf) {
+      let notimg = await psnotimg.findOne({
+        where: {
+          psnotcde: notipf.psnotcde,
+          psnotchn: notipf.psnotchn,
+          psmsglng: language,
+        },
+        raw: true,
+      });
+      if (notimg) {
+        // Format Message
+        let msg = notimg.psmsgbdy;
+        const keys = Object.keys(incoming);
+        for (var i = 0; i < keys.length; i++) {
+          let key = keys[i];
+          let value = incoming[key];
+          let toCompare = "{{" + key + "}}";
+          if (msg.indexOf(toCompare) > -1) {
+            msg = msg.replaceAll(toCompare, value);
+          }
+        }
+
+        return resolve({
+          msg: msg,
+          title: notimg.psmsgttl,
+          messageObj: notimg.psmsgobj,
+        });
+      } else return resolve({ msg: "", title: "", messageObj: {} });
+    } else return resolve({ msg: "", title: "", messageObj: {} });
+  });
+}
+
+async function formatTemplateMultiLingual(req, notipf, multilingual) {
+  return new Promise(async (resolve, reject) => {
+    let message_arr = [];
+    // Find Available Languages
+    let templates = await psnotimg.findAll({
+      where: {
+        psnotcde: notipf.psnotcde,
+        psnotchn: notipf.psnotchn,
+      },
+      raw: true,
+      attributes: ["psmsglng", "psmsgbdy", "psmsgttl", "psmsgobj"],
+      distinct: true,
+      col: "psmsglng",
+    });
+
+    if (multilingual) {
+      for (var i = 0; i < templates.length; i++) {
+        let template = templates[i];
+
+        message_arr.push({
+          lang: template.psmsglng,
+          // lang_description: await common.retrieveSpecificGenCodes(
+          //   req,
+          //   "LANG",
+          //   template.psmsglng
+          // ),
+          message: template.psmsgbdy,
+          title: template.psmsgttl,
+          object: template.psmsgobj,
+          msgUrl: template.psmsgurl,
+        });
+      }
+    } else {
+      let template = templates[0];
+
+      message_arr.push({
+        lang: template.psmsglng,
+        // lang_description: await common.retrieveSpecificGenCodes(
+        //   req,
+        //   "LANG",
+        //   template.psmsglng
+        // ),
+        message: template.psmsgbdy,
+        title: template.psmsgttl,
+        object: template.psmsgobj,
+        msgUrl: template.psmsgurl,
+      });
+    }
+
+    return resolve({ messages: message_arr, multilingual: multilingual });
+  });
+}
+
+async function writeRequestToMember(
+  requestor,
+  requestee,
+  request_info,
+  lang,
+  resend,
+  caller
+) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      let ref = uuidv4();
+      if (resend) {
+        await psmbrrqt.update(
+          {
+            psrqtaut: "CNL",
+            psrqtdat: new Date(),
+          },
+          {
+            where: {
+              psnotref: request_info.ref,
+            },
+          }
+        );
+      }
+
+      await psmbrrqt.create({
+        psmbruid: requestee.psmbruid,
+        psnotref: ref,
+        psrqttyp: request_info.type,
+        psrqtmbr: requestor,
+        psrqtrmk: request_info.remarks,
+        psrqtkey: request_info.key,
+      });
+
+      // Get Requestee & Requestor
+      let _requestor = await psmbrprf.findOne({
+        where: {
+          psmbruid: requestor,
+        },
+        raw: true,
+        attributes: ["psmbrnme"],
+      });
+
+      // Get Request Authorization Template
+      let template = await psnotipf.findOne({
+        where: {
+          psnotcde: "MDAUTREQ",
+          psnotchn: "PSH",
+        },
+        raw: true,
+      });
+      if (!template) return reject("TEMPLATENOTFOUND");
+
+      let msg = await formatTemplate(template, lang, {
+        psrqtmbr: _requestor.psmbrnme,
+        vehNo: request_info.veh_no,
+      });
+      if (!msg || _.isEmpty(msg.title)) {
+        msg = await formatTemplate("MDAUTREQ", 1, {
+          psrqtmbr: _requestor.psmbrnme,
+          vehNo: request_info.veh_no,
+        });
+      }
+
+      if (msg && !_.isEmpty(msg.title)) {
+        // Send Push Notification
+        // await general.onesignalAppPush(msg.title, msg.message, requestee, ref, "MDAUTREQ", "ADH", true, false);
+        // await osSendPush([requestee], "", "MDAUTREQ", true, caller, ref, "", "ACTION", 'MDAUT', { request_id: ref }, "SYP");
+
+        // await send_push(
+        //   [requestee],
+        //   msg.title,
+        //   msg.msg,
+        //   msg.title,
+        //   false,
+        //   "ADH",
+        //   "MDAUTREQ",
+        //   true,
+        //   caller,
+        //   "ACTION",
+        //   { request_id: ref },
+        //   ref,
+        //   "MDAUT"
+        // );
+        return resolve(true);
+      } else return resolve(false);
+    } catch (err) {
+      console.log(
+        "Write Request Error (CATCH)",
+        err && err.response
+          ? err.response.data
+            ? err.response.data
+            : err.response
+          : err
+      );
+      return reject(false);
+    }
+  });
+}
+
+async function authorizeRequest(request_ref, action, member_id) {
+  return new Promise(async (resolve, reject) => {
+    let request = await psmbrrqt.findOne({
+      where: {
+        psnotref: request_ref,
+        psmbruid: member_id,
+      },
+      raw: true,
+    });
+    if (!request) return reject("NORECORDFOUND");
+    else {
+      if (request.psrqtaut != "PEN") return reject("INVALIDSTATUS");
+      if (action != "APV" && action != "REJ") return reject("INVALIDACTION");
+
+      // Write Authorization
+      await psmbrrqt.update(
+        {
+          psrqtaut: action,
+          psrqtaud: new Date(),
+        },
+        {
+          where: {
+            id: request.id,
+          },
+        }
+      );
+      if (action == "APV")
+        return resolve({ approved: true, id: request.psrqtkey });
+      else return resolve({ approved: false, id: request.psrqtkey });
+    }
+  });
+}
+
+async function sendEmail(receiver_object, type, sender, channel, templateCode) {
+  return new Promise(async (resolve, reject) => {
+    let chn = await pschnpar.findOne({
+      where: {
+        pschncde: channel,
+      },
+      raw: true,
+    });
+    if (!chn) return reject("CHANNELNOTFOUND");
+    else {
+      if (chn.pschntyp == "TEML") {
+        // await general.tcSendEmail(to, cc, bcc, title, message, messageObj, attachments, templateCode, type, sender, chn, ref).catch(err => {
+        await general
+          .tcSendEmail(receiver_object, type, sender, chn, templateCode)
+          .catch((err) => {
+            return reject(err);
+          });
+      } else if (chn.pschntyp == "IEML") {
+        await general
+          .infoBipSendEmail(
+            to,
+            cc,
+            bcc,
+            title,
+            message,
+            messageObj,
+            attachments,
+            templateCode,
+            type,
+            sender,
+            "",
+            chn,
+            ref
+          )
+          .catch((err) => {
+            return reject(err);
+          });
+      } else return reject("CHANNELNOTSUPPORTED");
+    }
+    return resolve(true);
+  });
+}
+
+async function formatEmailRecvContent(receiver, template, incoming, cc, bcc) {
+  return new Promise(async (resolve, reject) => {
+    let toSend = [];
+
+    let templates_by_lang = await psnotimg.findAll({
+      where: {
+        psnotcde: template.psnotcde,
+        psnotchn: template.psnotchn,
+      },
+      raw: true,
+      attributes: ["psmsgttl", "psmsgbdy", "psmsglng", "psmsgobj"],
+    });
+
+    // Find Templates
+    for (var i = 0; i < templates_by_lang.length; i++) {
+      let obj = templates_by_lang[i];
+
+      // Check Receivers
+      let receivers = receiver.filter((recv) => {
+        return recv.pref_lang == obj.psmsglng;
+      });
+
+      if (receivers.length < 1) continue;
+
+      let receiver_eml = [];
+      for (var j = 0; j < receivers.length; j++) {
+        receiver_eml.push(receivers[j].to);
+      }
+      obj.receivers = receiver_eml;
+
+      // Check Template Default Attachment
+      let att_option = [];
+      let notatt = await psnotatt.findAll({
+        where: {
+          psnotcde: template.psnotcde,
+          psnotchn: template.psnotchn,
+          psmsglng: obj.psmsglng,
+        },
+        raw: true,
+      });
+
+      // Check Attachments
+      for (var j = 0; j < notatt.length; j++) {
+        let att = notatt[j];
+        // Find Document
+        let doc = await retrieveFile(att.psmsgatt).catch((err) => {
+          console.log("File Retrieval Error", err);
+        });
+
+        if (doc) {
+          att_option.push({
+            filename: doc.name,
+            sysname: doc.sysname,
+            path: doc.path,
+          });
+        }
+      }
+
+      obj.attachments = att_option;
+
+      // Replacing Metadata
+      let msg = obj.psmsgbdy;
+      const keys = Object.keys(incoming);
+      for (var j = 0; j < keys.length; j++) {
+        let key = keys[j];
+        let value = incoming[key];
+        let toCompare = "{{" + key + "}}";
+        if (msg.indexOf(toCompare) > -1) {
+          msg = msg.replaceAll(toCompare, value);
+        }
+      }
+      obj.psmsgbdy = msg;
+
+      toSend.push({
+        receivers: obj.receivers,
+        cc_recv: cc || [],
+        bcc_recv: bcc || [],
+        title: obj.psmsgttl,
+        content: obj.psmsgbdy,
+        object: obj.psmsgobj,
+        language: obj.psmsglng,
+        attachment: obj.attachments,
+      });
+    }
+
+    return resolve(toSend);
+  });
+}
+
+async function formatPushRecvContent(receiver, template, incoming, payload) {
+  return new Promise(async (resolve, reject) => {
+    let toSend = [];
+    let templates_by_lang = await psnotimg.findAll({
+      where: {
+        psnotcde: template.psnotcde,
+        psnotchn: template.psnotchn,
+      },
+      raw: true,
+      attributes: ["psmsgttl", "psmsgbdy", "psmsglng", "psmsgobj", "psmsgurl"],
+    });
+
+    // Find Templates
+    for (var i = 0; i < templates_by_lang.length; i++) {
+      let obj = templates_by_lang[i];
+
+      // Check Receivers
+      let receivers = receiver.filter((recv) => {
+        return recv.pref_lang == obj.psmsglng;
+      });
+
+      if (receivers.length < 1) continue;
+
+      let receiver_sid = [];
+      let receiver_uid = [];
+      for (var j = 0; j < receivers.length; j++) {
+        receiver_sid.push(receivers[j].to);
+        receiver_uid.push(receivers[j].uid);
+      }
+      obj.receivers = receiver_sid;
+
+      // Replacing Metadata -- Body
+      let msg = obj.psmsgbdy;
+      const keys = Object.keys(incoming);
+      for (var j = 0; j < keys.length; j++) {
+        let key = keys[j];
+        let value = incoming[key];
+        let toCompare = "{{" + key + "}}";
+        if (msg.indexOf(toCompare) > -1) {
+          msg = msg.replaceAll(toCompare, value);
+        }
+      }
+      obj.psmsgbdy = msg;
+
+      // Replacing Metadata -- Title
+      let title = obj.psmsgttl;
+      for (var j = 0; j < keys.length; j++) {
+        let key = keys[i];
+        let value = incoming[key];
+        let toCompare = "{{" + key + "}}";
+        if (title.indexOf(toCompare) > -1) {
+          title = title.replaceAll(toCompare, value);
+        }
+      }
+      obj.psmsgttl = title;
+
+      let formatted_payload = {
+        body: {},
+      };
+      if (template.psmsptyp == "ACTION") {
+        if (typeof template.pskeybdy == "string") {
+          template.pskeybdy = JSON.parse(template.pskeybdy);
+        }
+
+        if (typeof payload == "string" && payload != "") {
+          payload = JSON.parse(payload);
+        }
+
+        for (var j = 0; j < template.pskeybdy.body.length; j++) {
+          let obj = template.pskeybdy.body[j];
+          let keys = Object.keys(obj);
+          keys.filter((ky) => {
+            if (ky == "key") {
+              formatted_payload.body[obj[ky]] = "";
+            }
+          });
+        }
+
+        let payload_keys = Object.keys(formatted_payload.body);
+        for (var j = 0; j < payload_keys.length; j++) {
+          let obj = payload_keys[j];
+          if (payload[obj] && payload[obj] != "")
+            formatted_payload.body[obj] = payload[obj];
+        }
+
+        formatted_payload.type = template.psmspstp;
+      }
+
+      // Check Template Default Attachment
+      let att_option = [];
+      let notatt = await psnotatt.findAll({
+        where: {
+          psnotcde: template.psnotcde,
+          psnotchn: template.psnotchn,
+          psmsglng: obj.psmsglng,
+        },
+        raw: true,
+      });
+
+      // Check Attachments
+      for (var j = 0; j < notatt.length; j++) {
+        let att = notatt[j];
+        // Find Document
+        let doc = await retrieveFile(att.psmsgatt).catch((err) => {
+          console.log("File Retrieval Error", err);
+        });
+
+        if (doc) {
+          att_option.push({
+            filename: doc.name,
+            sysname: doc.sysname,
+            path: doc.path,
+          });
+        }
+      }
+
+      obj.attachments = att_option;
+
+      toSend.push({
+        receivers: obj.receivers,
+        receivers_uid: receiver_uid,
+        title: obj.psmsgttl,
+        content: obj.psmsgbdy,
+        object: obj.psmsgobj,
+        language: obj.psmsglng,
+        payload: formatted_payload,
+        type: template.psmsptyp,
+        pskeybdy: template.pskeybdy,
+        msgUrl: obj.psmsgurl,
+        attachment: obj.attachments
+      });
+    }
+
+    return resolve(toSend);
+  });
+}
+
+async function formatOtherContent(template, lang, incoming) {
+  return new Promise(async (resolve, reject) => {
+    let template_message = await psnotimg.findOne({
+      where: {
+        psnotcde: template.psnotcde,
+        psnotchn: template.psnotchn,
+        psmsglng: lang,
+      },
+      raw: true,
+      attributes: ["psmsgbdy", "psmsglng"],
+    });
+
+    if (template_message) {
+      // Replacing Metadata
+      let msg = template_message.psmsgbdy;
+      const keys = Object.keys(incoming);
+      for (var j = 0; j < keys.length; j++) {
+        let key = keys[j];
+        let value = incoming[key];
+        let toCompare = "{{" + key + "}}";
+        if (msg.indexOf(toCompare) > -1) {
+          msg = msg.replaceAll(toCompare, value);
+        }
+      }
+      return resolve(msg);
+    } else return resolve(false);
+  });
+}
+
+async function bulkSendEmail(
+  receiver_object,
+  type,
+  sender,
+  channel,
+  template_code,
+  segmentCode,
+  notChannel,
+  notCategory
+) {
+  return new Promise(async (resolve, reject) => {
+    let chn = await pschnpar.findOne({
+      where: {
+        pschncde: channel,
+      },
+      raw: true,
+    });
+    if (!chn) return reject("CHANNELNOTFOUND");
+    else {
+      if (chn.pschntyp == "TEML") {
+        await general
+          .tcSendEmail(
+            receiver_object,
+            type,
+            sender,
+            chn,
+            template_code,
+            segmentCode,
+            notChannel,
+            notCategory
+          )
+          .catch((err) => {
+            return reject(err);
+          });
+      } else if (chn.pschntyp == "IEML") {
+        // await general.infoBipSendEmail(receiver_object, type, sender, "", chn).catch(err => {
+        //   return reject(err);
+        // })
+      } else return reject("CHANNELNOTSUPPORTED");
+    }
+    return resolve(true);
+  });
+}
+
+async function formatReceiver(email, channel) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      let members = [];
+      let not_found = [];
+      let member_pref_lang = [];
+      if (email.indexOf(";") > -1) email = email.split(";");
+      else if (!Array.isArray(email)) email = [email];
+
+      if (channel !== "WAP") {
+        for (var i = 0; i < email.length; i++) {
+          let obj = email[i];
+
+          let member = await psmbrprf.findOne({
+            where: {
+              psmbreml: obj,
+            },
+            raw: true,
+            attributes: ["psmbrsid", "psmbreml", "psmbrpln", "psmbruid"],
+          });
+          if (member) {
+            members.push(channel == "PSH" ? member.psmbrsid : member.psmbreml);
+            member_pref_lang.push({
+              to: channel == "PSH" ? member.psmbrsid : member.psmbreml,
+              pref_lang: member.psmbrpln,
+              uid: member.psmbruid,
+            });
+          } else {
+            not_found.push({ to: obj, pref_lang: "1", uid: "" });
+          }
+        }
+
+        return resolve({
+          members: members,
+          not_found: not_found,
+          email: email,
+          members_lang: member_pref_lang,
+        });
+      } else {
+        for (var i = 0; i < email.length; i++) {
+          let obj = email[i];
+
+          let member = await psmbrprf.findOne({
+            where: {
+              psmbrphn: obj,
+            },
+            raw: true,
+            attributes: ["psmbrsid", "psmbreml", "psmbrpln", "psmbruid", "psmbrphn"],
+          });
+          if (member) {
+            members.push(member.psmbrphn);
+            member_pref_lang.push({
+              to: member.psmbrphn,
+              pref_lang: member.psmbrpln,
+            });
+          } else {
+            not_found.push({ to: obj, pref_lang: "1" });
+          }
+        }
+
+        return resolve({
+          members: members,
+          not_found: not_found,
+          phoneNo: email,
+          members_lang: member_pref_lang,
+        });
+      }
+    } catch (error) {
+      return resolve({});
+    }
+  });
+}
+
+async function getTemplateChannel(template_code, channel_code) {
+  return new Promise(async (resolve, reject) => {
+    // Get Template
+    let template = await psnotipf.findOne({
+      where: {
+        psnotcde: template_code,
+        psnotchn: channel_code,
+      },
+      raw: true,
+      attributes: ["psnotcat"],
+    });
+    if (!template) return resolve(false);
+
+    // Get Channel
+    let channel = await pschnncp.findOne({
+      where: {
+        psncpcde: template.psnotcat,
+      },
+      raw: true,
+    });
+    if (!channel) return resolve(false);
+    else return resolve(channel.pschncde);
+  });
+}
+
+function getTemplateInformation(template_code, channel) {
+  return new Promise(async (resolve, reject) => {
+    let template = await psnotipf.findOne({
+      where: {
+        psnotcde: template_code,
+        psnotist: 'Y'
+      }, raw: true
+    });
+
+    if (channel) {
+      let chn = await getTemplateChannel(template_code, channel);
+      if (chn) {
+        // template.channel = chn;
+        template.channel = await getChannelinformation(chn);
+      }
+    }
+    if (template) return resolve(template);
+    else return reject("NORECORDFOUND");
+  })
+}
+
+function getChannelinformation(channel_code) {
+  return new Promise(async (resolve, reject) => {
+    let channel = await pschnpar.findOne({
+      where: {
+        pschncde: channel_code,
+      },
+      raw: true,
+    });
+
+    return resolve(channel);
+  })
+}
+
+async function filterByNotificationPermission(toSend, notCat) {
+  return new Promise(async (resolve, reject) => {
+    let toSendByRecipients = [];
+    let toSendArr = [...toSend];
+    for (var i = 0; i < toSendArr.length; i++) {
+      let toSendArrObj = toSendArr[i];
+      let receiverUIDArr = toSendArrObj.receivers_uid;
+      let receiverObj = [];
+      let receivers_uidObj = [];
+      for (var z = 0; z < receiverUIDArr.length; z++) {
+        let receiverUIDArrObj = receiverUIDArr[z];
+        let notificationPermission = await psmbrpms.findOne({
+          where: {
+            psmbruid: receiverUIDArrObj,
+          },
+          raw: true,
+          attributes: ["pspmsnot", "pspmsmkt", "pspmscoc", "pspmswth"],
+        });
+
+        let isValid = false;
+        if (notificationPermission && notificationPermission.pspmsnot == "Y") {
+          switch (notCat) {
+            case "MKT":
+              if (notificationPermission.pspmsmkt == "Y") {
+                isValid = true;
+              }
+              break;
+            case "TLM":
+              if (notificationPermission.pspmscoc == "Y") {
+                isValid = true;
+              }
+              break;
+            case "WTF":
+              if (notificationPermission.pspmswth == "Y") {
+                isValid = true;
+              }
+              break;
+          }
+        }
+
+        if (isValid) {
+          await psmbrprf.findOne({
+            where: {
+              psmbruid: receiverUIDArrObj,
+            },
+            raw: true,
+            attributes: ["psmbrsid", "psmbreml", "psmbrpln", "psmbruid"],
+          }).then((mbr) => {
+            if (mbr) {
+              receiverObj.push(mbr.psmbrsid);
+              receivers_uidObj.push(mbr.psmbruid);
+            }
+          });
+        }
+      }
+      if (receiverObj.length > 0) {
+        toSendByRecipients.push({
+          receivers: receiverObj,
+          receivers_uid: receivers_uidObj,
+          title: toSendArrObj.title,
+          content: toSendArrObj.content,
+          object: toSendArrObj.object,
+          language: toSendArrObj.language,
+          payload: toSendArrObj.payload,
+          type: toSendArrObj.type,
+          pskeybdy: toSendArrObj.pskeybdy,
+          msgUrl: toSendArrObj.msgUrl,
+          attachment: toSendArrObj.attachment
+        });
+      }
+    }
+
+    return resolve(toSendByRecipients);
+  });
+}
+
+async function retrieveFile(filename) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      let file = await psdocmas.findOne({
+        where: {
+          psdocfnm: filename,
+        },
+        raw: true,
+      });
+      if (file) {
+        // Format Path
+        let DIR = "";
+        if (file.psdoctyp == "1") DIR = constant.documentTempPath;
+        else if (file.psdoctyp == "2")
+          DIR = constant.notificationAttachmentPath;
+        else if (file.psdoctyp == "3") DIR = constant.notificationImagePath;
+        else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
+
+        if (!fs.existsSync(DIR + filename)) return reject("DOCUMENTNOTFOUND");
+        else return resolve({ name: file.psdoconm, sysname: file.psdocfnm, path: DIR + filename });
+      } else return reject("DOCUMENTNOTFOUND");
+    } catch (err) {
+      return reject(err);
+    }
+  });
+}
+
+module.exports = {
+  getTemplateInformation,
+  formatTemplate,
+  writeRequestToMember,
+  authorizeRequest,
+  sendEmail,
+  formatTemplateMultiLingual,
+  formatEmailRecvContent,
+  formatPushRecvContent,
+  bulkSendEmail,
+  formatReceiver,
+  getTemplateChannel,
+  formatOtherContent,
+  getTemplateInformation,
+  filterByNotificationPermission,
+};
