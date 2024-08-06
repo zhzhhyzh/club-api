@@ -74,7 +74,7 @@ exports.list = async (req, res) => {
             let mdlsts = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.psprdsts);
             obj.psprdstsdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
         }
-       
+
 
         if (!_.isEmpty(obj.psprdcat)) {
             let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdcat);
@@ -181,12 +181,12 @@ exports.create = async (req, res) => {
         return returnError(req, 400, errors1, res);
     }
     if (req.body.psprdtyp) {
-        const description1 = await common.retrieveSpecificGenCodes(
-            req,
-            "KIV",
-            req.body.psprdtyp
-        );
-        if (!description1 || _.isEmpty(description1.prgedesc)) {
+        const description1 = await psprdtyp.findOne({
+            where: {
+                pstypcde: req.body.psprdtyp
+            }, raw: true, attributes: ['pstypdsc']
+        })
+        if (!description1 || _.isEmpty(description1.pstypdsc)) {
             return returnError(req, 400, { psprdtyp: "INVALIDDATAVALUE" }, res);
         }
     }
