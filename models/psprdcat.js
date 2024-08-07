@@ -1,45 +1,45 @@
-// CAR MODEL
+// Product Category
 
 module.exports = (sequelize, Sequelize) => {
-    const pscarmdl = sequelize.define("pscarmdl", {
-      psmkecde: {
+    const psprdcat = sequelize.define("psprdcat", {
+      pstypcde: {
         type: Sequelize.STRING(25),
         allowNull: false,
         // unique: 'unique_key'
-        // Car Make Code
+        // Product Type Code
       },
-      psmdlcde: {
+      pscatcde: {
         type: Sequelize.STRING(25),
         allowNull: false,
         // unique: 'unique_key'
-        // Car Model Code
+        // Product Category Code
       },
-      psmdldsc: {
+      pscatdsc: {
         type: Sequelize.STRING(255),
         allowNull: false
-        // Car Model Description
+        // Product Category Description
       },
-      psmdllds: {
+      pscatlds: {
         type: Sequelize.STRING(255)
-        // Car Model Local Description
+        // Product Category Local Description
       },
-      psmdlsts: {
+      pscatsts: {
         type: Sequelize.STRING(1),
         // allowNull: false,
         defaultValue: 'Y'
-        // CAR MODEL STATUS- (YESORNO)
+        // Product Category STATUS- (YESORNO)
       },
-      psmdlstd: {
+      pscatstd: {
         type: Sequelize.DATE,
         defaultValue: new Date(),
-        // CAR MODEL STATUS DATE
+        // Product Category STATUS DATE
       },
       crtuser: {
-        type: Sequelize.STRING(25)
+        type: Sequelize.STRING(255)
         // Creation User
       },
       mntuser: {
-        type: Sequelize.STRING(25)
+        type: Sequelize.STRING(255)
         // Maintenance User
       }
     }, { freezeTableName: true },
@@ -47,11 +47,11 @@ module.exports = (sequelize, Sequelize) => {
         indexes: [
           {
             unique: true,
-            fields: ['psmdlcde', 'psmkecde']
+            fields: ['pscatcde', 'pstypcde']
           }
         ]
       });
   
-    return pscarmdl;
+    return psprdcat;
   };
   

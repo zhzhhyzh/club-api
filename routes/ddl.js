@@ -16,6 +16,8 @@ const psnotmda = db.psnotmda;
 const psnotsgp = db.psnotsgp;
 const igcifmas = db.igcifmas;
 const pschnpar = db.pschnpar;
+const psprdtyp = db.psprdtyp;
+const psprdcat = db.psprdcat;
 
 const Op = db.Sequelize.Op;
 
@@ -518,3 +520,38 @@ router.get("/metadata", async (req, res) => {
   return returnSuccess(200, metadata, res);
 });
 module.exports = router;
+
+router.get("/productType", async (req, res) => {
+  await psprdtyp
+    .findAll({
+      raw: true,
+      attributes: ["pstypcde", "pstypdsc"],
+      order: [["pstypcde", "ASC"]],
+    })
+    .then((carmke) => {
+      if (carmke) return returnSuccess(200, { data: carmke }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+
+    });
+});
+
+router.get("/productCat", async (req, res) => {
+  await psprdcat
+    .findAll({
+      raw: true,
+      attributes: ["pscatcde", "pstypcde","pscatdsc"],
+      order: [["pscatcde", "ASC"]],
+    })
+    .then((carmdl) => {
+      if (carmdl) return returnSuccess(200, { data: carmdl }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+});

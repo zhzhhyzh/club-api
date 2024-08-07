@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const _ = require("lodash");
 
 // Table File
-const pscarmke = db.pscarmke;
+const pspympar = db.pspympar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -15,7 +15,7 @@ const returnSuccessMessage = require('../common/successMessage');
 const common = require('../common/common');
 
 // Input Validation
-const validateCarmkeInput = require('../validation/pscarmke-validation.js');
+const validatePspympar = require('../validation/pspympar-validation.js');
 
 exports.list = async (req, res) => {
     let limit = 10;
@@ -29,52 +29,52 @@ exports.list = async (req, res) => {
     if (!_.isEmpty(req.query.search)) {
         option = {
             [Op.or]: [
-                { psmkecde: { [Op.like]: '%' + req.query.search + '%' } },
-                { psmkecde: req.query.search },
-                { psmkedsc: { [Op.like]: '%' + req.query.search + '%' } },
-                { psmkedsc: req.query.search },
+                { pspymcde: { [Op.like]: '%' + req.query.search + '%' } },
+                { pspymcde: req.query.search },
+                { pspymdsc: { [Op.like]: '%' + req.query.search + '%' } },
+                { pspymdsc: req.query.search },
             ]
         }
     }
 
     if (!_.isEmpty(req.query.type)) {
-        option.psmkests = req.query.type;
+        option.pspymrcp = req.query.type;
     }
 
-    const { count, rows } = await pscarmke.findAndCountAll({
+    const { count, rows } = await pspympar.findAndCountAll({
         limit: parseInt(limit),
         offset: from,
-        order: [['psmkecde', 'ASC']],
+        order: [['pspymcde', 'ASC']],
         where: option,
-        raw: true, attributes: [['psmkecde', 'id'], 'psmkecde', 'psmkedsc', 'psmkelds', 'psmkests', 'psmkestd']
+        raw: true, attributes: [['pspymcde', 'id'], 'pspymcde', 'pspymdsc', 'pspymlds', 'pspymrcp', 'pspymmin', 'pspymchg']
     });
 
     let newRows = [];
     for (var i = 0; i < rows.length; i++) {
         let obj = rows[i];
-        if (!_.isEmpty(obj.psmkests)) {
-            let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.psmkests);
-            obj.psmkestsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+        if (!_.isEmpty(obj.pspymrcp)) {
+            let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.pspymrcp);
+            obj.pspymrcpdsc = mkests.prgedesc ? mkests.prgedesc : '';
         }
         newRows.push(obj);
     }
 
-    if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pscarmke', key: ['psmkecde'] } }, res);
+    if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspympar', key: ['pspymcde'] } }, res);
     else return returnSuccess(200, { total: 0, data: [] }, res);
 }
 
 exports.findOne = async (req, res) => {
     if (!req.query.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
     else {
-        await pscarmke.findOne({
+        await pspympar.findOne({
             where: {
-                psmkecde: req.query.id
+                pspymcde: req.query.id
             }, raw: true
         }).then(async found => {
             if (found) {
-                if (!_.isEmpty(found.psmkests)) {
-                    let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', found.psmkests);
-                    found.psmkestsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+                if (!_.isEmpty(found.pspymrcp)) {
+                    let mkests = await common.retrieveSpecificGenCodes(req, 'YESORNO', found.pspymrcp);
+                    found.pspymrcpdsc = mkests.prgedesc ? mkests.prgedesc : '';
                 }
 
                 return returnSuccess(200, found, res);
@@ -86,31 +86,38 @@ exports.findOne = async (req, res) => {
     }
 }
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
     //Validation
-    const { errors, isValid } = validateCarmkeInput(req.body, 'A');
+    const { errors, isValid } = validatePspympar(req.body, 'A');
     if (!isValid) return returnError(req, 400, errors, res);
-
-    pscarmke.findOne({
+    const description2 = await common.retrieveSpecificGenCodes(
+        req,
+        "YESORNO",
+        req.body.pspymrcp
+    );
+    if (!description2 || _.isEmpty(description2.prgedesc)) {
+        return returnError(req, 400, { pspymrcp: "INVALIDDATAVALUE" }, res);
+    }
+    pspympar.findOne({
         where: {
-            psmkecde: req.body.psmkecde
+            pspymcde: req.body.pspymcde
         }, raw: true
     }).then(found => {
-        if (found) return returnError(req, 400, { psmkecde: "RECORDEXISTS" }, res);
+        if (found) return returnError(req, 400, { pspymcde: "RECORDEXISTS" }, res);
         else {
             const new_found = {
-                psmkecde: req.body.psmkecde,
-                psmkedsc: req.body.psmkedsc,
-                psmkelds: req.body.psmkelds,
-                // psmkelen: req.body.psmkelen,
-                psmkests: req.body.psmkests ? req.body.psmkests : 'Y',
-                psmkestd: req.body.psmkestd ? req.body.psmkestd : new Date(),
+                pspymcde: req.body.pspymcde,
+                pspymdsc: req.body.pspymdsc,
+                pspymlds: req.body.pspymlds,
+                pspymrcp: req.body.pspymrcp ? req.body.pspymrcp : 'Y',
+                pspymmin: req.body.pspymmin,
+                pspymchg: req.body.pspymchg,
                 crtuser: req.user.psusrunm
             }
 
-            pscarmke.create(new_found).then(data => {
+            pspympar.create(new_found).then(data => {
                 let created = data.get({ plain: true });
-                common.writeMntLog('pscarmke', null, null, created.psmkecde, 'A', req.user.psusrunm, "Car Make", created.psmkecde);
+                common.writeMntLog('pspympar', null, null, created.pspymcde, 'A', req.user.psusrunm, "Payment Method", created.pspymcde);
                 return returnSuccessMessage(req, 200, "RECORDCREATED", res);
             }).catch(err => {
                 console.log(err);
@@ -125,36 +132,43 @@ exports.create = (req, res) => {
 
 exports.update = async (req, res) => {
     //Validation
-    const { errors, isValid } = validateCarmkeInput(req.body, 'C');
+    const { errors, isValid } = validatePspympar(req.body, 'C');
     if (!isValid) return returnError(req, 400, errors, res);
 
-    const psmkecde = req.body.psmkecde;
-
-    await pscarmke.findOne({
+    const pspymcde = req.body.pspymcde;
+    const description2 = await common.retrieveSpecificGenCodes(
+        req,
+        "YESORNO",
+        req.body.pspymrcp
+    );
+    if (!description2 || _.isEmpty(description2.prgedesc)) {
+        return returnError(req, 400, { pspymrcp: "INVALIDDATAVALUE" }, res);
+    }
+    await pspympar.findOne({
         where: {
-            psmkecde: psmkecde
+            pspymcde: pspymcde
         }, raw: true, attributes: { exclude: ['mntuser', 'createdAt'] }
     }).then(found => {
         if (found) {
-            if (req.body.psmkecde && req.body.psmkecde != found.psmkecde) return returnError(req, 400, { psmkecde: 'NORECORDFOUND' }, res);
-            if(isNaN(new Date(req.body.updatedAt))||(new Date(found.updatedAt).getTime()!==new Date(req.body.updatedAt).getTime())) return returnError(req,500,"RECORDOUTOFSYNC",res)
+            if (req.body.pspymcde && req.body.pspymcde != found.pspymcde) return returnError(req, 400, { pspymcde: 'NORECORDFOUND' }, res);
+            if (isNaN(new Date(req.body.updatedAt)) || (new Date(found.updatedAt).getTime() !== new Date(req.body.updatedAt).getTime())) return returnError(req, 500, "RECORDOUTOFSYNC", res)
 
             const new_found = {
-                psmkedsc: req.body.psmkedsc,
-                psmkelds: req.body.psmkelds,
-                // psmkelen: req.body.psmkelen,
-                psmkests: req.body.psmkests,
-                psmkestd: found.psmkests === req.body.psmkests?found.psmkestd:new Date(),
+                pspymdsc: req.body.pspymdsc,
+                pspymlds: req.body.pspymlds,
+                pspymrcp: req.body.pspymrcp,
+                pspymmin: req.body.pspymmin,
+                pspymchg: req.body.pspymchg,
                 mntuser: req.user.psusrunm
             }
 
-            pscarmke.update(new_found,
+            pspympar.update(new_found,
                 {
                     where: {
                         id: found.id
                     }
                 }).then(async () => {
-                    common.writeMntLog('pscarmke', found, await pscarmke.findByPk(found.id, { raw: true }), found.psmkecde, 'C', req.user.psusrunm);
+                    common.writeMntLog('pspympar', found, await pspympar.findByPk(found.id, { raw: true }), found.pspymcde, 'C', req.user.psusrunm);
                     return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
                 }).catch(err => {
                     return returnError(req, 500, "UNEXPECTEDERROR", res);
@@ -167,17 +181,17 @@ exports.update = async (req, res) => {
 
 exports.delete = (req, res) => {
     const id = req.body.id;
-    if (!id) return returnError(req, 500, "RECORDIDISREQUIRED" , res);
-    pscarmke.findOne({
+    if (!id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+    pspympar.findOne({
         where: {
-            psmkecde: id
+            pspymcde: id
         }, raw: true
     }).then(found => {
         if (found) {
-            pscarmke.destroy({
+            pspympar.destroy({
                 where: { id: found.id }
             }).then(() => {
-                common.writeMntLog('pscarmke', null, null, found.psmkecde, 'D', req.user.psusrunm, "Car Make", found.psmkecde);
+                common.writeMntLog('pspympar', null, null, found.pspymcde, 'D', req.user.psusrunm, "Payment Method", found.pspymcde);
                 return returnSuccessMessage(req, 200, "RECORDDELETED", res);
             }).catch(err => {
                 console.log(err);

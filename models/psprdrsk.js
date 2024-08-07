@@ -9,6 +9,11 @@ module.exports = (sequelize, Sequelize) => {
                 allowNull: false,
                 // Product Code
             },
+            psrskref:{
+                type: Sequelize.STRING(50),
+                allowNull: false
+                //Product Restock Reference 
+            },
             psrskinv: {
                 type: Sequelize.STRING(255),
                 allowNull: false
@@ -35,18 +40,18 @@ module.exports = (sequelize, Sequelize) => {
                 allowNull: false,
                 //Quantity
             },
-            psrskcrd:{
+            psrskrcd:{
                 type: Sequelize.DATE,
                 allowNull: false
                 //Received Date 
             },
 
             crtusr: {
-                type: Sequelize.STRING(25),
+                type: Sequelize.STRING(255),
                 // Creation User
             },
             mntusr: {
-                type: Sequelize.STRING(25),
+                type: Sequelize.STRING(255),
                 // Last Maint User
             },
         },
@@ -55,7 +60,7 @@ module.exports = (sequelize, Sequelize) => {
             indexes: [
                 {
                     unique: true,
-                    fields: ["psprdcde"],
+                    fields: ["psprdcde","psrskref"],
                 },
             ],
         }

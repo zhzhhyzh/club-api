@@ -129,21 +129,36 @@ exports.create = async (req, res) => {
 
     const t = await connection.sequelize.transaction();
     psbnrimg.create(new_bnrimg, { transaction: t }).then(async data => {
+        let created = data.get({ plain: true });
 
-        if (!fs.existsSync(genConfig.documentTempPath + req.body.psbnrimg)) return returnError(req, 500, "IMAGENOTFOUND", res)
-
-        try {
-            // Move Image
-            fs.renameSync(genConfig.documentTempPath + req.body.psbnrimg, genConfig.bannerImagePath + req.body.psbnrimg)
-        } catch (err) {
-            console.log("Move Image Error : ", err);
+        await common
+        .writeImage(
+            genConfig.documentTempPath,
+            genConfig.bannerImagePath,
+            created.psbnrimg,
+            // uuidv4(),
+            req.user.psusrunm,
+            5
+        )
+        .catch(async (err) => {
+            console.log(err);
+            noErrFlag = false;
             await t.rollback();
             return returnError(req, 500, "UNEXPECTEDERROR", res);
-        }
+        });
+        // if (!fs.existsSync(genConfig.documentTempPath + req.body.psbnrimg)) return returnError(req, 500, "IMAGENOTFOUND", res)
+
+        // try {
+        //     // Move Image
+        //     fs.renameSync(genConfig.documentTempPath + req.body.psbnrimg, genConfig.bannerImagePath + req.body.psbnrimg)
+        // } catch (err) {
+        //     console.log("Move Image Error : ", err);
+        //     await t.rollback();
+        //     return returnError(req, 500, "UNEXPECTEDERROR", res);
+        // }
 
         await t.commit();
-        let created = data.get({ plain: true });
-        common.writeMntLog('psbnrimg', null, null, created.id, 'A', req.user.psusrunm);
+        common.writeMntLog('psbnrimg', null, null, created.id, 'A', req.user.psusrunm, "Banner Image", created.id);
         return returnSuccessMessage(req, 200, "RECORDCREATED", res);
     }).catch(async err => {
         console.log("Create psbnrimg Error: ", err);
@@ -259,23 +274,38 @@ exports.update = async (req, res) => {
                     }, returning: true, plain: true, transaction: t
                 }).then(async () => {
                     if (change_img) {
-                        try {
-                            // Move Image
-                            fs.renameSync(genConfig.documentTempPath + req.body.psbnrimg, genConfig.bannerImagePath + req.body.psbnrimg);
-                            // Remove Old Image
+                        // try {
+                        //     // Move Image
+                        //     fs.renameSync(genConfig.documentTempPath + req.body.psbnrimg, genConfig.bannerImagePath + req.body.psbnrimg);
+                        //     // Remove Old Image
                             if (fs.existsSync(genConfig.bannerImagePath + item.psbnrimg)) {
                                 fs.unlinkSync(genConfig.bannerImagePath + item.psbnrimg);
                             }
-                        } catch (err) {
-                            console.log("Move Image Error : ", err);
+                        // } catch (err) {
+                        //     console.log("Move Image Error : ", err);
+                        //     await t.rollback();
+                        //     return returnError(req, 500, "UNEXPECTEDERROR", res);
+                        // }
+                        await common
+                        .writeImage(
+                            genConfig.documentTempPath,
+                            genConfig.bannerImagePath,
+                            req.body.psbnrimg,
+                            // uuidv4(),
+                            req.user.psusrunm,
+                            5
+                        )
+                        .catch(async (err) => {
+                            console.log(err);
+                            noErrFlag = false;
                             await t.rollback();
                             return returnError(req, 500, "UNEXPECTEDERROR", res);
-                        }
+                        });
                     }
 
                     await t.commit();
                     
-                    common.writeMntLog('psbnrimg', item, await psbnrimg.findByPk(item.id, { raw: true }), item.id, 'C', req.user.psusrunm);
+                    common.writeMntLog('psbnrimg', item, await psbnrimg.findByPk(item.id, { raw: true }), item.id, 'C', req.user.psusrunm, "Banner Image", item.id);
                     return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
                 })
         } else return returnError(req, 500, "NORECORDFOUND", res);
@@ -347,7 +377,7 @@ exports.delete = (req, res) => {
             }
 
             await t.commit();
-            common.writeMntLog('psbnrimg', null, null, item.id, 'D', req.user.psusrunm);
+            common.writeMntLog('psbnrimg', null, null, item.id, 'D', req.user.psusrunm, "Banner Image", item.id);
             return returnSuccessMessage(req, 200, 'RECORDDELETED', res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
     }).catch(err => {
