@@ -48,7 +48,6 @@ module.exports = function validatePsotpparInput(data, action) {
   }else if (!(new Date(data.psfacstd) instanceof Date) && isNaN(new Date(data.psfacstd))&& action != 'A') errors.psfacstd = "INVALIDDATAVALUE";
 
 
-  psfacepy
   
   if (Validator.isEmpty(''+data.psfaccap)) {
     errors.psfaccap = "FIELDISREQUIRED";

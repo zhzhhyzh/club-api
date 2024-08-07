@@ -156,10 +156,10 @@ exports.create = (req, res) => {
       let factype = await common.retrieveSpecificGenCodes(
         req,
         "FACTYPE",
-        req.body.psfaccde
+        req.body.psfactyp
       );
       if (!factype || _.isEmpty(factype.prgedesc))
-        ddlErrors.psfaccde = "INVALIDDATAVALUE";
+        ddlErrors.psfactyp = "INVALIDDATAVALUE";
       // let sts = await common.retrieveSpecificGenCodes(req, 'YESORNO', req.body.psfacsts);
       // if (!sts || _.isEmpty(sts.prgedesc)) ddlErrors.psfacsts = "INVALIDDATAVALUE"
       if (!_.isEmpty(ddlErrors)) return returnError(req, 400, ddlErrors, res);
@@ -224,8 +224,8 @@ exports.update = async (req, res) => {
       if (fac) {
         // Validate Code
         let ddlErrors = {};
-        // let factype = await common.retrieveSpecificGenCodes(req,'OTPTYPE', req.body.psfaccde);
-        // if (!factype || _.isEmpty(factype.prgedesc)) ddlErrors.psfaccde = "INVALIDDATAVALUE"
+        let factype = await common.retrieveSpecificGenCodes(req,'FACTYPE', req.body.psfactyp);
+        if (!factype || _.isEmpty(factype.prgedesc)) ddlErrors.psfactyp = "INVALIDDATAVALUE"
         let sts = await common.retrieveSpecificGenCodes(
           req,
           "YESORNO",
