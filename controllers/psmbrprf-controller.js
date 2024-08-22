@@ -16,18 +16,12 @@ const pscrdpar = db.pscrdpar;
 const psmbrths = db.psmbrths;
 const psmbrodr = db.psmbrodr;
 const psbnrimg = db.psbnrimg;
-const pscampgn = db.pscampgn;
 const pscament = db.pscament;
-const psenthis = db.psenthis;
 const psmbrnot = db.psmbrnot;
 const psmbrtrx = db.psmbrtrx;
 const pstrnscd = db.pstrnscd;
 const psmbrprg = db.psmbrprg;
-const psresvpf = db.psresvpf;
-const psresvlc = db.psresvlc;
-const pspayhis = db.pspayhis;
-const psresvwl = db.psresvwl;
-const psnotipf = db.psnotipf;
+const psmbrrqt = db.psmbrrqt;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -40,6 +34,7 @@ const general = require("../common/general");
 const connection = require("../common/db");
 const campaign = require("../common/campaign");
 const notification_common = require("../common/notification_common");
+const member_common = require("../common/member_common");
 
 // Input Validation
 const validatePsmbrprfInput = require("../validation/psmbrprf-validation");
@@ -306,68 +301,6 @@ exports.update = async (req, res) => {
     });
 };
 
-exports.delete = (req, res) => {
-  if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
-
-  psmbrprf
-    .findOne({
-      where: {
-        psmbruid: req.body.id,
-      },
-      raw: true,
-    })
-    .then(async (mbr) => {
-      if (mbr) {
-        // Find User
-        let user = await psusrprf.findOne({
-          where: {
-            psusrunm: mbr.psmbrphn,
-          },
-          raw: true,
-        });
-
-        psmbrprf
-          .destroy({
-            where: { id: mbr.id },
-          })
-          .then(async () => {
-            common.writeMntLog(
-              "psmbrprf",
-              null,
-              null,
-              mbr.psmbruid,
-              "D",
-              req.user.psusrunm
-            );
-            if (user) {
-              await psusrprf.destryo({
-                where: {
-                  id: user.id,
-                },
-              });
-              common.writeMntLog(
-                "psusrprf",
-                null,
-                null,
-                user.psusrunm,
-                "D",
-                req.user.psusrunm
-              );
-            }
-            return returnSuccessMessage(req, 200, "RECORDDELETED", res);
-          })
-          .catch((err) => {
-            console.log(err);
-            return returnError(req, 500, "UNEXPECTEDERROR", res);
-          });
-      } else return returnError(req, 500, "NORECORDFOUND", res);
-    })
-    .catch((err) => {
-      console.log(err);
-      return returnError(req, 500, "UNEXPECTEDERROR", res);
-    });
-};
-
 exports.register = async (req, res) => {
   // //Validation
   const { errors, isValid } = validatePsmbrprfInput(req.body, "A");
@@ -415,30 +348,31 @@ exports.register = async (req, res) => {
     else mbt = "FREE";
 
     let pref_lang = "";
-    let lang = await common.retrieveSpecificGenCodes(
-      req,
-      "LANG",
-      req.body.locale
-    );
+    // let lang = await common.retrieveSpecificGenCodes(
+    //   req,
+    //   "LANG",
+    //   req.body.locale
+    // );
 
-    if (!lang || _.isEmpty(lang.prgedesc)) {
-      let mbr_lang = await common.retrieveSpecificGenCodes(
-        req,
-        "MBR",
-        "PREFLANG"
-      );
-      if (mbr_lang && !_.isEmpty(lang.prgedesc)) pref_lang = lang.prgedesc;
-    } else {
-      pref_lang = req.body.locale;
-    }
+    // if (!lang || _.isEmpty(lang.prgedesc)) {
+    //   let mbr_lang = await common.retrieveSpecificGenCodes(
+    //     req,
+    //     "MBR",
+    //     "PREFLANG"
+    //   );
+    //   if (mbr_lang && !_.isEmpty(lang.prgedesc)) pref_lang = lang.prgedesc;
+    // } else {
+    //   pref_lang = req.body.locale;
+    // }
 
     if (!pref_lang || pref_lang === "") pref_lang = "1";
 
     const t = await connection.sequelize.transaction();
+    let member_uid = uuidv4();
     await psmbrprf
       .create(
         {
-          psmbruid: uuidv4(),
+          psmbruid: member_uid,
           psmbrnme: req.body.psmbrnme,
           psmbrpnm: req.body.psmbrnme,
           psmbrphn: phn,
@@ -468,7 +402,7 @@ exports.register = async (req, res) => {
               psusreml: req.body.psmbreml,
               psusrpwd: hash,
               psusrsts: "A",
-              psusrtyp: "MBR",
+              psusrtyp: "R",
               psusrphn: phn,
               psusrrol: "MBR",
             },
@@ -476,8 +410,8 @@ exports.register = async (req, res) => {
             ).then(async () => {
               // Write Member Tier History
               await psmbrths.create({
-                psmbruid: next_sqn,
-                psmbrtie: "BNZ",
+                psmbruid: member_uid,
+                psmbrtie: "R",
                 psmbrind: "N",
                 pstieacm: 0,
               },
@@ -489,19 +423,19 @@ exports.register = async (req, res) => {
               });
               await t.commit();
 
-              let notipf = await notification_common.getTemplateInformation("MEMREG", "EML");
-              if (notipf) {
-                let receivers = await common.formatReceiver([req.body.psmbreml], "EML");
-                let members_with_lang = receivers.members_lang;
-                if (members_with_lang.length > 0) {
-                  let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: req.body.psmbrnme });
-                  await common.bulkSendEmail(toSend, "ADH", "SYS", channel, notipf.psnotcde).catch(err => {
-                    console.log("Send Email Error", err);
-                    return returnSuccess(200, { otp: otp }, res);
-                  });
-                  return returnSuccessMessage(req, 200, "EMAILSENT", res);
-                }
-              }
+              // let notipf = await notification_common.getTemplateInformation("MEMREG", "EML");
+              // if (notipf) {
+              //   let receivers = await common.formatReceiver([req.body.psmbreml], "EML");
+              //   let members_with_lang = receivers.members_lang;
+              //   if (members_with_lang.length > 0) {
+              //     let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: req.body.psmbrnme });
+              //     await common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
+              //       console.log("Send Email Error", err);
+              //       return returnSuccess(200, { otp: otp }, res);
+              //     });
+              //     return returnSuccessMessage(req, 200, "REGISTRATIONCOMPLETED", res);
+              //   }
+              // }
 
               return returnSuccessMessage(
                 req,
@@ -678,7 +612,11 @@ exports.profile = async (req, res) => {
 };
 
 exports.home = async (req, res) => {
-  await common.adjustPoints(req.user.psmbruid);
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
 
   // Banner
   let banners = await psbnrimg.findAll({
@@ -696,57 +634,16 @@ exports.home = async (req, res) => {
   // Check First Login
   let data = {};
   data.country = "MY";
-  data.psmbrtyp = req.user.psmbrtyp;
-  data.psmbruid = req.user.psmbruid;
-  data.psmbrnam = req.user.psmbrnam;
   data.banners = new_banner;
 
-  let mbr = await psmbrprf
-    .findOne({
-      where: { psmbruid: req.user.psmbruid ? req.user.psmbruid : "" },
-      raw: true,
-    })
-    .catch((err) => {
-      console.log(err);
-      return returnError(req, 500, "UNEXPECTEDERROR", res);
-    });
-  if (mbr) {
-    data.psmbrack = mbr.psmbrack;
-    data.psmbrpts = parseInt(mbr.psmbrpts);
-    data.psmbracs = mbr.psmbracs;
-    data.psmbrchk = mbr.psmbrchk;
-    data.psmbrphp = mbr.psmbrphp;
-    data.psmbrpnm = mbr.psmbrpnm;
-    data.psmbrphn = mbr.psmbrphn;
-    data.psmbrcrm = mbr.psmbrcrm;
+  if (member) {
+    data.psmbrtyp = member.psmbrtyp;
+    data.psmbruid = member.psmbruid;
+    data.psmbrnme = member.psmbrnme;
+    data.psmbrctc = member.psmbrctc;
+    data.psmbrphn = member.psmbrphn;
+    data.psmbrraw = member.psmbrraw;
   }
-
-  data.emlind = false;
-
-  // Retrieve Check In Campaign
-  let campaign = await pscampgn.findOne({
-    where: {
-      pscamcde: "DAILY",
-    },
-    raw: true,
-  });
-  if (campaign) {
-    let entitlements = await pscament.findAll({
-      where: {
-        pscamcde: campaign.pscamcde,
-      },
-      raw: true,
-      order: [["psentsqn", "desc"]],
-    });
-    if (entitlements.length > 0) {
-      let entitlement_arr = [];
-      for (var i = 0; i < entitlements.length; i++) {
-        let temp_obj = entitlements[i];
-        entitlement_arr.push(temp_obj.psentval);
-      }
-      data.checkin_rewards = entitlement_arr;
-    } else data.checkin_rewards = [];
-  } else data.checkin_rewards = [];
 
   // Count Unread
   let unread = await psmbrnot.count({
@@ -758,8 +655,43 @@ exports.home = async (req, res) => {
   if (!unread) unread = 0;
   data.unread_count = unread;
 
+  // Get Current Wallet Balance
+  data.balance = await common.formatDecimal(93493.58);
+
   return returnSuccess(200, data, res);
 };
+
+exports.get_header_information = async (req, res) => {
+  let data = {};
+
+  // Find Current Tier
+  let member_tier = await member_common.member_current_tier(req.user.psmbruid);
+  if (member_tier) {
+    data.member_tier = member_tier
+  } else data.member_tier = {};
+
+  // Find Active Booking
+  let member_booking = await member_common.member_appointment(req.user.psmbruid, true);
+  if (member_booking) {
+    let class_name = await common.retrieveSpecificGenCodes(req, "TRNCDE", member_booking.pstrccde)
+    if (class_name && !_.isEmpty(class_name.prgedesc)) class_name = class_name.prgedesc;
+    else class_name = member_booking.pstrccde;
+
+    member_booking.pstrccdedsc = class_name;
+    data.member_booking = member_booking;
+  }
+
+  // Find Application Status
+  let member_application = await member_common.member_application(req.user.psmbruid, true);
+  if (member_application) data.member_application = member_application
+  else data.member_application = {}
+
+  // Find Invite History
+  data.invited_member = 3;
+  data.points_earned = await common.formatDecimal(3000);
+
+  return returnSuccess(200, data, res);
+}
 
 exports.show_qr = async (req, res) => {
   // Find User Profile
@@ -770,14 +702,6 @@ exports.show_qr = async (req, res) => {
     raw: true,
   });
   if (user) {
-    // Retrieve Member Tier
-    let tier = await pstiepar.findOne({
-      where: {
-        pstiecde: user.psmbrtyp,
-      },
-      raw: true,
-    });
-
     // Generate QR Code
     qrcode.toDataURL(user.psmbruid, (err, qr) => {
       return returnSuccess(200, { qr: qr }, res);
@@ -1096,8 +1020,11 @@ exports.tier_history = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
-  if (!req.query.psmbruid && _.isEmpty(req.query.psmbruid))
-    return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  if (!req.user.psmbruid || _.isEmpty(req.user.psmbruid)) {
+    if (!req.query.psmbruid && _.isEmpty(req.query.psmbruid))
+      return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  } else req.query.psmbruid = req.user.psmbruid;
+
 
   let options = {};
   let createdAt = null;
@@ -1158,10 +1085,10 @@ exports.tier_history = async (req, res) => {
     if (!_.isEmpty(obj.psmbruid)) {
       let member = await psmbrprf.findOne({
         where: { psmbruid: obj.psmbruid },
-        attributes: ["psmbrnam"],
+        attributes: ["psmbrnme"],
       });
       if (member) {
-        obj.psmbrnam = member.psmbrnam ? member.psmbrnam : "";
+        obj.psmbrnme = member.psmbrnme ? member.psmbrnme : "";
       }
     }
 
@@ -1230,14 +1157,6 @@ exports.my_tier = async (req, res) => {
     expiry = expiry_mm + "/" + expiry_yy;
   } else expiry = "-";
 
-  // Find Card
-  let card = await pscrdpar.findOne({
-    where: {
-      pscrdcde: tier.pscrdcde,
-    },
-    rwa: true,
-  });
-
   let obj = {
     pstiecde: tier.pstiecde,
     pstiedsc: tier.pstiedsc,
@@ -1252,7 +1171,7 @@ exports.my_tier = async (req, res) => {
     spending_progress: parseInt(spending_progress),
     spending_accumulated: mbr.psmbrcac,
     expiry: expiry,
-    pscrdlyo: card ? card.pscrdlyo : "",
+    pscrdfce: tier.pscrdfce,
     psmbruid: mbr.psmbruid,
   };
 
@@ -1376,11 +1295,15 @@ exports.my_notifications = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
+  let option = { psmbruid: req.user.psmbruid };
+  let category = req.query.category ? req.query.category : "";
+  if (category && !_.isEmpty('' + category)) option.psnotcat = category;
+
   // Fetch All Notification Order by Unred
   const { count, rows } = await psmbrnot.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
-    where: { psmbruid: req.user.psmbruid },
+    where: option,
     order: [["createdAt", "DESC"]],
     raw: true,
   });
@@ -1408,9 +1331,21 @@ exports.my_notifications = async (req, res) => {
       if (type && !_.isEmpty(type.prgedesc)) obj.psnottypdsc = type.prgedesc;
     }
 
-    if (obj.psnotann && !_.isEmpty(obj.psnotann)) {
-      obj.psnotanndsc = obj.psnotann;
-    }
+    if (obj.psnottyp == 'ACTION') {
+      // Get Decision
+      let request = await psmbrrqt.findOne({
+        where: {
+          psnotref: obj.psnotref
+        }, raw: true
+      });
+      if (request) {
+        let decision = await common.retrieveSpecificGenCodes(req, "APRV", request.psrqtaut);
+        if (decision && !_.isEmpty(decision.prgedesc)) obj.decision = decision.prgedesc;
+        else obj.decision = "";
+      } else {
+        obj.decision = "";
+      }
+    } else obj.decision = "";
 
     newRows.push(obj);
   }
@@ -1461,12 +1396,119 @@ exports.notification_detail = async (req, res) => {
         notification.psnottypdsc = type.prgedesc;
     }
 
-    if (notification.psnotann && !_.isEmpty(notification.psnotann)) {
-      notification.psnotanndsc = notification.psnotann;
+    if (notification.psnottyp == 'ACTION') {
+      // Get Decision
+      let request = await psmbrrqt.findOne({
+        where: {
+          psnotref: notification.psnotref
+        }, raw: true
+      });
+      if (request) {
+        let decision = await common.retrieveSpecificGenCodes(req, "APRV", request.psrqtaut);
+        if (decision && !_.isEmpty(decision.prgedesc)) notification.decision = decision.prgedesc;
+        else notification.decision = "";
+
+        notification.remarks = request.psrqtrmk;
+      } else {
+        notification.decision = "";
+      }
+    } else {
+      notification.decision = "";
+      notification.remarks = request.psrqtrmk;
     }
 
     return returnSuccess(200, notification, res);
   } else return returnError(req, 500, "NORECORDFOUND", res);
+};
+
+exports.get_request = async (req, res) => {
+  let request_id = req.query.request_id ? req.query.request_id : "";
+  if (!request_id || _.isEmpty(request_id))
+    return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let request = await psmbrrqt.findOne({
+    where: {
+      [Op.or]: [
+        { psmbruid: req.user.psmbruid },
+        { psrqtmbr: req.user.psmbruid },
+      ],
+      psnotref: request_id,
+    },
+    raw: true,
+  });
+  if (!request) return returnError(req, 500, "NORECORDFOUND", res);
+  else {
+    return returnError(req, 500, "METHODUNAVAILABLE", res);
+  }
+};
+
+exports.approve_request = async (req, res) => {
+  let request_id = req.body.request_id ? req.body.request_id : "";
+  let action = req.body.action ? req.body.action : "";
+
+  // Validation
+  let error = {};
+  let err_ind = false;
+  if (!request_id || _.isEmpty(request_id)) {
+    error.request_id = "FIELDISREQUIRED";
+    err_ind = true;
+  }
+  if (!action || _.isEmpty(action)) {
+    error.action = "FIELDISREQUIRED";
+    err_ind = true;
+  } else if (action != "APV" && action != "REJ") {
+    error.action = "INVALIDDATAVALUE";
+    err_ind = true;
+  }
+  if (err_ind) return returnError(req, 400, error, res);
+
+  await common
+    .authorizeRequest(request_id, action, req.user.psmbruid)
+    .then(async (approve_resp) => {
+      // Find Notification
+      let notification = await psmbrnot.findOne({
+        where: {
+          psnotref: request_id,
+        },
+        raw: true,
+      });
+      if (!notification) return returnError(req, 500, "NORECORDFOUND", res);
+
+      let requestor = await psmbrprf.findOne({
+        where: {
+          psmbruid: approve_resp.requestor
+        }, raw: true, attributes: ['psmbrphn', 'psmbreml']
+      });
+
+      let approved = false;
+      if (approve_resp && approve_resp.approved) {
+        // What to do after approved?
+        approved = true;
+      } else if (approve_resp && !approve_resp.approved) {
+        // What to do after Rejected?
+        approved = false;
+      } else {
+        console.log("Approve Response Error >", approve_resp);
+        return returnError(req, 500, "UNEXPECTEDERROR", res);
+      }
+
+      let option = {};
+      if (approve_resp && approve_resp.approved) option.psnotacr = "APV";
+      else if (approve_resp && !approve_resp.approved)
+        option.psnotacr = "REJ";
+      else option.psnotacr = "";
+
+      await psmbrnot.update(option, {
+        where: {
+          id: notification.id,
+        },
+      });
+      if (approved) return returnSuccessMessage(req, 200, "REQUESTAPV", res);
+      else return returnSuccessMessage(req, 200, "REQUESTREJ", res);
+    })
+    .catch((err) => {
+      return returnError(req, 500, err, res);
+    });
 };
 
 exports.read_all = async (req, res) => {
@@ -1802,3 +1844,28 @@ exports.change_language = async (req, res) => {
       });
   } else return returnError(req, 500, "NORECORDFOUND", res);
 };
+
+exports.verify_email = async (req, res) => {
+  let email_address = req.body.psmbreml ? req.body.psmbreml : "";
+
+  let dup_check = await psmbrprf.findOne({
+    where: {
+      psmbreml: email_address
+    }, raw: true, attributes: ['psmbreml']
+  });
+  if (dup_check) return returnError(req, 400, { psmbreml: "USEREXISTS" }, res);
+
+  // Write Verification Request
+  let verification = await pssysvrf.findOne({
+    where: {
+      psvrfreq: email_address
+    }, raw: true
+  });
+  if (verification) {
+
+  }
+}
+
+exports.my_activities = async (req, res) => {
+
+}

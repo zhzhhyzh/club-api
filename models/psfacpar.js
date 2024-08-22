@@ -57,16 +57,7 @@ module.exports = (sequelize, Sequelize) => {
         defaultValue: "",
         // Facility Payable by Wallet?
       },
-      psfacepy: {
-        type: Sequelize.STRING(1),
-        defaultValue: "",
-        // Facility Payable by Wallet?
-      },
-      psfacepy: {
-        type: Sequelize.STRING(1),
-        defaultValue: "",
-        // Facility Payable by Wallet?
-      },
+      
       crtuser: {
         type: Sequelize.STRING(255),
         // Creation User

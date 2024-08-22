@@ -1,4 +1,4 @@
-// Member Transaction
+// Member Spending
 
 module.exports = (sequelize, Sequelize) => {
   const psmbrspt = sequelize.define("psmbrspt", {

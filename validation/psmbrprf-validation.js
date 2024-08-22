@@ -28,9 +28,9 @@ module.exports = function validatePsmbrprfInput(data, action) {
     errors.psmbreml = "FIELDISREQUIRED";
   } else if (data.psmbreml.length > 255) errors.psmbreml = 'INVALIDVALUELENGTH&255';
 
-  if (Validator.isEmpty('' + data.psmbrphp)) {
-    errors.psmbrphp = "FIELDISREQUIRED";
-  } else if (data.psmbrphp.length > 10) errors.psmbrphp = 'INVALIDVALUELENGTH&10';
+  if (Validator.isEmpty('' + data.psmbrctc)) {
+    errors.psmbrctc = "FIELDISREQUIRED";
+  } else if (data.psmbrctc.length > 10) errors.psmbrctc = 'INVALIDVALUELENGTH&10';
 
   if (Validator.isEmpty('' + data.psmbrphn)) {
     errors.psmbrphn = "FIELDISREQUIRED";
