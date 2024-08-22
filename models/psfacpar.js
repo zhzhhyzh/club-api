@@ -29,7 +29,7 @@ module.exports = (sequelize, Sequelize) => {
       },
       psfacstd: {
         type: Sequelize.DATE,
-        defaultValue: "P"
+        default: new Date(),
         // Facility Status Date
       },
       psfacrsv: {
@@ -43,12 +43,12 @@ module.exports = (sequelize, Sequelize) => {
       },
       psfaccap: {
         type: Sequelize.INTEGER,
-        defaultValue: ""
+        defaultValue: 0
         // Facility Maximum Capacity
       },
       psfacmsp: {
         type: Sequelize.DECIMAL(15,2),
-        defaultValue: ""
+        defaultValue: 0
         // Facility Minimum Spending
       },
       psfacepy: {
