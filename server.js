@@ -20,12 +20,8 @@ const prfuncde = require('./routes/prfuncde');
 const prfunacs = require('./routes/prfunacs');
 const pssysann = require("./routes/pssysann");
 const psusrprf = require("./routes/psusrprf");
-const prnotimg = require("./routes/prnotimg");
-const prnotipf = require("./routes/prnotipf");
-const prnotmda = require("./routes/prnotmda");
 const psprdtyp = require("./routes/psprdtyp");
 const psprdcat = require("./routes/psprdcat");
-const prnotdev = require("./routes/prnotdev");
 const psvchpar = require("./routes/psvchpar");
 const psprdpar = require("./routes/psprdpar")
 const pstrnscd = require("./routes/pstrnscd");
@@ -60,6 +56,13 @@ const pswalpar = require("./routes/pswalpar");
 const psmbrwlt = require("./routes/psmbrwlt");
 const sales = require("./routes/sales");
 const pspympar = require("./routes/pspympar");
+const psnotipf = require("./routes/psnotipf");
+const psnotmda = require("./routes/psnotmda");
+const psnotsgp = require("./routes/psnotsgp");
+const psnotgrp = require("./routes/psnotgrp");
+const psnotgrd = require("./routes/psnotgrd");
+const pschnpar = require("./routes/pschnpar");
+const pschnncp = require("./routes/pschnncp");
 
 // MISC Routes
 const document = require('./routes/document');
@@ -107,10 +110,6 @@ app.use('/api/prfuncde', prfuncde);
 app.use('/api/prfunacs', prfunacs);
 app.use('/api/pssysann', pssysann);
 app.use('/api/psusrprf', psusrprf);
-app.use('/api/prnotipf', prnotipf);
-app.use('/api/prnotimg', prnotimg);
-app.use('/api/prnotmda', prnotmda);
-app.use('/api/prnotdev', prnotdev);
 app.use('/api/psvchpar', psvchpar);
 app.use('/api/pstrnscd', pstrnscd);
 app.use('/api/dashboard', dashboard);
@@ -148,7 +147,13 @@ app.use('/api/pswalpar', pswalpar);
 app.use('/api/psmbrwlt', psmbrwlt);
 app.use('/api/sales', sales);
 app.use('/api/pspympar', pspympar);
-
+app.use('/api/psnotipf', psnotipf);
+app.use('/api/psnotmda', psnotmda);
+app.use('/api/psnotsgp', psnotsgp);
+app.use('/api/psnotgrp', psnotgrp);
+app.use('/api/psnotgrd', psnotgrd);
+app.use('/api/pschnpar', pschnpar);
+app.use('/api/pschnncp', pschnncp);
 
 // MISC Routes
 app.use('/api/document', document);
