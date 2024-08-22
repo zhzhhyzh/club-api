@@ -156,7 +156,7 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
                 let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
 
                 if (members_with_lang.length > 0) {
-                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { otp: new_otp });
+                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
                     await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
                         console.log("Send Email Error", err);
                         return returnSuccess(200, { otp: otp }, res);
