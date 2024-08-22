@@ -30,8 +30,8 @@ module.exports = passport => {
             psusrrol: result.psusrrol
           }
 
-          if (user.psusrtyp == "MBR") {
-            let mbr = await psmbrprf.findOne({ where: { psmbrphn: user.psusrunm }, raw: true, attributes: ['psmbruid', 'psmbrtad', 'psmbrpln'] })
+          if (user.psusrrol == "MBR") {
+            let mbr = await psmbrprf.findOne({ where: { psmbreml: user.psusrunm }, raw: true, attributes: ['psmbruid', 'psmbrtad', 'psmbrpln'] })
 
             if (mbr) {
               user.psmbruid = mbr.psmbruid

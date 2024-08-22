@@ -22,11 +22,6 @@ router.get("/detail", authenticateRoute, psmbrprf.findOne);
 // @access  Private
 router.post("/update", authenticateRoute, psmbrprf.update);
 
-// @route   POST api/psmbrprf/delete
-// @desc    Delete Member Profile
-// @access  Private
-router.post("/delete", authenticateRoute, psmbrprf.delete);
-
 // @route   GET api/psmbrprf/check_exist
 // @desc    Check Member Existence
 // @access  Public
@@ -126,5 +121,10 @@ router.get("/remove_status", authenticateRoute, psmbrprf.purge_detail);
 // @desc    Update Member Preferred Language
 // @access  Private
 router.post("/change_language", authenticateRoute, psmbrprf.change_language);
+
+// @route   POST api/psmbrprf/get_header_information
+// @desc    Get Header Information such as Booking, Application Status
+// @access  Private
+router.get("/get_header_information", authenticateRoute, psmbrprf.get_header_information);
 
 module.exports = router;

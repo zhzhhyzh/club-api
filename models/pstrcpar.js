@@ -28,17 +28,17 @@ module.exports = (sequelize, Sequelize) => {
       // Training Course Instructor
     },
     pstrcfrt: {
-      type: Sequelize.NUMBER,
+      type: Sequelize.INTEGER,
       allowNull: false
       // Course From Time (1000, 1015, 1030 etc)
     },
     pstrctot: {
-      type: Sequelize.NUMBER,
+      type: Sequelize.INTEGER,
       allowNull: false
       // Course To Time (1000, 1015, 1030 etc)
     },
     pstrccap: {
-      type: Sequelize.NUMBER,
+      type: Sequelize.INTEGER,
       defaultValue: 0
       // Course Capacity (maximum participant exclude instructor)
     },
