@@ -2,6 +2,7 @@ const db = require("../models");
 const _ = require("lodash");
 const multer = require("multer");
 const { parse } = require("csv-parse");
+const nodeMailer = require("nodemailer");
 
 const fs = require("fs");
 const { v4: uuidv4 } = require("uuid");
@@ -20,6 +21,8 @@ const psnotatt = db.psnotatt;
 const pschnncp = db.pschnncp;
 const psmbrpms = db.psmbrpms;
 const psmbrrqt = db.psmbrrqt;
+const psnotdvh = db.psnotdvh;
+const psnotdev = db.psnotdev;
 
 // Constant
 const constant = require("../constant/generalConfig");
@@ -600,6 +603,10 @@ async function bulkSendEmail(
         // await general.infoBipSendEmail(receiver_object, type, sender, "", chn).catch(err => {
         //   return reject(err);
         // })
+      } else if (chn.pschntyp == 'ALI') {
+        await aliSendEmail(receiver_object, type, sender, chn, template_code, segmentCode, notChannel, notCategory).catch((err) => {
+          return reject(err);
+        });
       } else return reject("CHANNELNOTSUPPORTED");
     }
     return resolve(true);
@@ -839,6 +846,141 @@ async function retrieveFile(filename) {
       return reject(err);
     }
   });
+}
+
+async function aliSendEmail(receiver_object, type, sender, channel, template_code, segmentCode, notChannel, notCategory) {
+  return new Promise(async (resolve, reject) => {
+    let username = channel.pschnunm;
+    let password = channel.pschnpwd;
+
+    let transporter = nodeMailer.createTransport({
+      "host": channel.pschnenp,
+      "port": channel.pschnprt,
+      "secureConnection": channel.pschnscc,
+      "auth": {
+        "user": username,
+        "pass": password
+      }
+    });
+
+    let pRef = uuidv4();
+    // Write Header
+    await psnotdvh.create({
+      psnothrf: pRef,
+      psnotcde: template_code ? template_code : "",
+      psnotchn: notChannel && notChannel != "" ? notChannel : "EML",
+      psnotpic: sender,
+      pssegcde: segmentCode,
+      psnotcat: notCategory
+    });
+
+    let receiver_count = 0;
+    for (var i = 0; i < receiver_object.length; i++) {
+      let recv_obj = receiver_object[i];
+      let bulkInd = recv_obj.receivers.length > 1 ? true : false;
+
+      // Receiver Information
+
+      if (!bulkInd) {
+        receiver_count = receiver_count + recv_obj.receivers.length;
+        receiver_count = receiver_count + recv_obj.cc_recv.length;
+        receiver_count = receiver_count + recv_obj.bcc_recv.length;
+      } else receiver_count = receiver_count + recv_obj.receivers.length;
+
+      // Transporter Payload
+      let msg = {
+        to: bulkInd ? "" : recv_obj.receivers, // Receipient
+        cc: bulkInd ? "" : recv_obj.cc_recv, // CC
+        bcc: bulkInd ? recv_obj.receivers : recv_obj.bcc_recv,
+        from: channel.pschnsnd,// Sender
+        subject: recv_obj.title,
+        html: recv_obj.content
+      }
+
+      let notAtt = [];
+      if (recv_obj.attachment.length > 0) {
+        let msgAttArr = [];
+        for (var i = 0; i < recv_obj.attachment.length; i++) {
+          let attObj = recv_obj.attachment[i];
+          notAtt.push(attObj.sysname)
+          msgAttArr.push({
+            filename: attObj.filename,
+            path: attObj.path
+          });
+        }
+
+        msg.attachments = msgAttArr;
+      }
+
+      transporter.sendMail(msg, async function (error, info) {
+        if (error) {
+          await psnotdvh.update({
+            psnotist: "FAL",
+            psnotdvd: new Date(),
+            psnotcmd: new Date(),
+            psnotfcn: receiver_count,
+            psnotscn: 0
+          }, {
+            where: {
+              psnothrf: pRef
+            }
+          });
+
+          // Write Error Body
+          await psnotdev.create({
+            psnotref: uuidv4(),
+            psnothrf: pRef,
+            psnottyp: type,
+            psnotttl: recv_obj.title,
+            psnotmsg: recv_obj.content,
+            psnotobj: recv_obj.object,
+            psnotchn: notChannel && notChannel != "" ? notChannel : "EML",
+            psnotist: "FAL",
+            psnotdvd: new Date(),
+            psnotcmd: new Date(),
+            psnotrcv: recv_obj.receivers.toString(),
+            psnotrcc: bulkInd ? "" : recv_obj.receivers.toString(),
+            psnotlng: recv_obj.language,
+            psnotcif: "",
+            psnotatt: notAtt.length > 0 ? notAtt.join(",") : ""
+          });
+        } else {
+          await psnotdvh.update({
+            psnotist: "CMP",
+            psnotdvd: new Date(),
+            psnotcmd: new Date(),
+            psnotfcn: 0,
+            psnotscn: receiver_count
+          }, {
+            where: {
+              psnothrf: pRef
+            }
+          });
+
+          // Write Success Body
+          await psnotdev.create({
+            psnotref: uuidv4(),
+            psnothrf: pRef,
+            psnottyp: type,
+            psnotttl: recv_obj.title,
+            psnotmsg: recv_obj.content,
+            psnotobj: recv_obj.object,
+            psnotchn: notChannel && notChannel != "" ? notChannel : "EML",
+            psnotist: "CMP",
+            psnotdvd: new Date(),
+            psnotcmd: new Date(),
+            psnotrcv: recv_obj.receivers.toString(),
+            psnotrcc: bulkInd ? "" : recv_obj.receivers.toString(),
+            psnotlng: recv_obj.language,
+            psnotcif: "",
+            psnotatt: notAtt.length > 0 ? notAtt.join(",") : ""
+          })
+        }
+
+        return resolve(true);
+      });
+    }
+  })
 }
 
 module.exports = {

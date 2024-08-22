@@ -48,40 +48,41 @@ function member_appointment(member_id, upcoming_ind) {
       psmbruid: member_id
     }
 
+    let order = [['createdAt', 'desc']]
     if (upcoming_ind) {
       option.psappsts = "B"
+      order = [['createdAt', 'asc']]
     }
 
     let appointment = await psmbrapp.findAll({
-      where: option, order: [['createdAt', 'desc']], raw: true
+      where: option, order: order, raw: true, limit: 1
+    });
+    if (appointment && appointment.length > 0) appointment = appointment[0];
+    else appointment = false;
+    if (!appointment) return resolve(false);
+
+    // Get Class Information
+    let cls = await pstrcpar.findAll({
+      where: {
+        pstrcref: appointment.pstrcref,
+        pstrcsts: "A"
+      }, raw: true, order: [['pstrcdat', 'ASC']], limit: 1
     });
 
-    for (var i = 0; i < appointment.length; i++) {
-      let obj = appointment[i];
+    if (cls.length > 0) cls = cls[0]
+    else cls = "";
 
-      // Get Class Information
-      let cls = await pstrcpar.findAll({
-        where: {
-          pstrcref: obj.pstrcref,
-          pstrcsts: "A"
-        }, raw: true, order: [['pstrcdat', 'ASC']], limit: 1
-      });
-
-      if (cls.length > 0) cls = cls[0]
-      else cls = "";
-
-      if (cls && !_.isEmpty('' + cls)) {
-        return resolve({
-          pstrcref: cls.pstrcref,
-          pstrccde: cls.pstrccde,
-          pstrcdat: cls.pstrcdat,
-          pstrcven: cls.pstrcven,
-          pstrcins: cls.pstrcins,
-          pstrcfrt: cls.pstrcfrt,
-          pstrctot: cls.pstrctot,
-        })
-      } else return resolve(false)
-    }
+    if (cls && !_.isEmpty('' + cls)) {
+      return resolve({
+        pstrcref: cls.pstrcref,
+        pstrccde: cls.pstrccde,
+        pstrcdat: cls.pstrcdat,
+        pstrcven: cls.pstrcven,
+        pstrcins: cls.pstrcins,
+        pstrcfrt: cls.pstrcfrt,
+        pstrctot: cls.pstrctot,
+      })
+    } else return resolve(false)
   })
 }
 
