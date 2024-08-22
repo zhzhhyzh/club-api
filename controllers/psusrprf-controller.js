@@ -1273,9 +1273,9 @@ exports.list = async (req, res) => {
         option.psusrsts = req.query.psusrsts;
     }
 
-    // if (req.query.psusrtyp && !_.isEmpty(req.query.psusrtyp)) {
-    //     option.psusrtyp = req.query.psusrtyp;
-    // }
+    if (req.query.psusrrol && !_.isEmpty(req.query.psusrrol)) {
+        option.psusrrol = req.query.psusrrol;
+    }
     option.psusrtyp = { [Op.ne]: "MBR" };
     const { count, rows } = await psusrprf.findAndCountAll({
         limit: parseInt(limit),
