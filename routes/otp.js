@@ -37,10 +37,10 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
         if (!requester || _.isEmpty(requester)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
         // Check User Exist
-        let psmbrphn = req.body.requester;
+        let psmbreml = req.body.requester;
         let member = await psmbrprf.findOne({
             where: {
-                psmbrphn: psmbrphn
+                psmbreml: psmbreml
             }, raw: true
         }).catch(err => console.log(err));
         // If Member Exist then No need Send OTP
@@ -54,7 +54,7 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
             }, raw: true
         });
 
-        requester = member.psmbrphn
+        requester = member.psmbreml
     }
 
     let veri_request = await pssysvrf.findOne({
@@ -82,7 +82,7 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
     }
 
     // Retrieve OTP Parameter
-    let otppar = await common.retrieveOTPParameter('SMS');
+    let otppar = await common.retrieveOTPParameter('EML');
     if (!otppar) return returnError(req, 500, "OTPPARNOTSETUP", res);
 
     // Check Today Requests
@@ -140,12 +140,22 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
     }).then(async (data) => {
         let created = data.get({ plain: true });
         if (otppar.psotpsts == 'Y') {
-            let template_name = "SMSOTP";
+            // return returnSuccess(200, { otp: new_otp }, res);
+
+            let template_name = "EMLOTP";
             if (type != "REG") template_name = "PURGEOTP";
-            let template = await common.formatTemplate(template_name, "SMS", 'MBR', 'SMS', { otp: new_otp });
-            console.log("Template", template.title);
-            if (template.msg) {
-                await general.sendSMSMovider(req, requester, template.title, template.msg, true, "").then(async () => {
+
+            let notipf = await notification_common.getTemplateInformation(template_name, "EML");
+            if (notipf) {
+                let receivers = await common.formatReceiver([requester], "EML");
+                let members_with_lang = receivers.members_lang;
+                if (members_with_lang.length > 0) {
+                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { otp: new_otp });
+                    await common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
+                        console.log("Send Email Error", err);
+                        return returnSuccess(200, { otp: otp }, res);
+                    });
+
                     await pssysotp.update({
                         psotpsid: "Y"
                     }, {
@@ -153,13 +163,10 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
                             id: created.id
                         }
                     });
-                    return returnSuccess(200, { otp: new_otp, popup: "N" }, res);
-                }).catch(err => {
-                    console.log("Send SMS Error", err);
-                    return returnError(req, 500, "FAILEDTOSENDSMS", res);
-                });
-            } else return returnSuccess(200, { otp: new_otp, popup: "Y" }, res);
-        } else return returnSuccess(200, { otp: new_otp, popup: "Y" }, res);
+                    return returnSuccessMessage(req, 200, "EMAILSENT", res);
+                }
+            }
+        } else return returnSuccess(200, { otp: new_otp }, res);
     }).catch(err => {
         console.log(err);
         return returnError(req, 500, "UNEXPECTEDERROR", res);
@@ -173,9 +180,9 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
 router.post("/verify_otp", async (req, res) => {
     let requester = req.body.requester;
     if (!requester || _.isEmpty(requester)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
-    let psotpkey = req.body.psotpkey
+    let psotpkey = req.body.otp
     if (!psotpkey || _.isEmpty('' + psotpkey)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
-    let psotptyp = req.body.psotptyp;
+    let psotptyp = req.body.request_type;
     if (!psotptyp || _.isEmpty(psotptyp)) psotptyp = "REG";
 
     // Check Verification Request
