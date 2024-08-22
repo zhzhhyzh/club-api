@@ -543,7 +543,7 @@ router.get("/productCat", async (req, res) => {
   await psprdcat
     .findAll({
       raw: true,
-      attributes: ["pscatcde", "pstypcde","pscatdsc"],
+      attributes: ["pscatcde", "pstypcde", "pscatdsc"],
       order: [["pscatcde", "ASC"]],
     })
     .then((carmdl) => {
@@ -555,3 +555,40 @@ router.get("/productCat", async (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 });
+
+// @route   GET api/ddl/fieldNames
+// @desc    Field names
+// @access  Private
+router.get("/fieldNames", authenticateRoute, async (req, res) => {
+  let fields = require("../constant/fieldNames");
+  if (req.query.search && !_.isEmpty('' + req.query.search)) fields = await match(fields, req.query.search);
+
+  // Format
+  let keys = Object.keys(fields);
+  let newData = [];
+  for (var i = 0; i < keys.length; i++) {
+    let key = keys[i];
+    newData.push({
+      field: key,
+      description: fields[key]
+    });
+  }
+
+  newData = newData.sort((a, b) => { return a.field.localeCompare(b.field) });
+  for (var i = 0; i < newData.length; i++) {
+    newData[i].id = (i + 1);
+  }
+
+  return returnSuccess(200, newData, res);
+});
+async function match(obj, val) {
+  return new Promise((resolve, reject) => {
+    let matched = {};
+
+    Object.keys(obj).forEach(key => {
+      obj[key].toString().toLowerCase().indexOf(val) >= 0 || key.toString().toLowerCase().indexOf(val) >= 0 ? matched[key] = obj[key] : ""
+    });
+
+    return resolve(matched);
+  });
+}

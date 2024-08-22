@@ -172,13 +172,29 @@ exports.update = async (req, res) => {
 
                 if (req.body.pscatcde && req.body.pscatcde != found.pscatcde) return returnError(req, 400, { pscatcde: 'NORECORDFOUND' }, res);
                 if (isNaN(new Date(req.body.updatedAt)) || (new Date(found.updatedAt).getTime() !== new Date(req.body.updatedAt).getTime())) return returnError(req, 500, "RECORDOUTOFSYNC", res)
+                const parsedPscatstd = new Date(found.pscatstd);
+                const today = new Date();
 
+                // Extract the day, month, and year from both dates
+                const pscatstdDay = parsedPscatstd.getDate();
+                const pscatstdMonth = parsedPscatstd.getMonth() + 1; // Adjust for 0-based months
+                const pscatstdYear = parsedPscatstd.getFullYear();
+
+                const todayDay = today.getDate();
+                const todayMonth = today.getMonth() + 1;
+                const todayYear = today.getFullYear();
+                var newDate = new Date();
+                
+                if (pscatstdDay === todayDay && pscatstdMonth === todayMonth && pscatstdYear === todayYear) {
+                    // If the dates are the same, keep the original pscatstd value
+                    newDate = found.pscatstd;
+                }
                 const new_found = {
                     pscatdsc: req.body.pscatdsc,
                     pscatlds: req.body.pscatlds,
                     pstypcde: req.body.pstypcde,
                     pscatsts: req.body.pscatsts ? req.body.pscatsts : 'Y',
-                    pscatstd: found.pscatsts === req.body.pscatsts ? found.pscatstd : new Date(),
+                    pscatstd: found.pscatsts === req.body.pscatsts ? found.pscatstd : newDate,
                     mntuser: req.user.psusrunm
                 }
 

@@ -136,13 +136,29 @@ exports.update = async (req, res) => {
     }).then(found => {
         if (found) {
             if (req.body.pstypcde && req.body.pstypcde != found.pstypcde) return returnError(req, 400, { pstypcde: 'NORECORDFOUND' }, res);
-            if(isNaN(new Date(req.body.updatedAt))||(new Date(found.updatedAt).getTime()!==new Date(req.body.updatedAt).getTime())) return returnError(req,500,"RECORDOUTOFSYNC",res)
+            // if(isNaN(new Date(req.body.updatedAt))||(new Date(found.updatedAt).getTime()!==new Date(req.body.updatedAt).getTime())) return returnError(req,500,"RECORDOUTOFSYNC",res)
+            const parsedpstypstd = new Date(found.pstypstd);
+            const today = new Date();
+            // Extract the day, month, and year from both dates
+            const pstypstdDay = parsedpstypstd.getDate();
+            const pstypstdMonth = parsedpstypstd.getMonth() + 1; // Adjust for 0-based months
+            const pstypstdYear = parsedpstypstd.getFullYear();
 
+            const todayDay = today.getDate();
+            const todayMonth = today.getMonth() + 1;
+            const todayYear = today.getFullYear();
+            var newDate = new Date();
+
+            // Check if the day, month, and year are the same for both dates
+            if (pstypstdDay === todayDay && pstypstdMonth === todayMonth && pstypstdYear === todayYear) {
+                // If the dates are the same, keep the original pstypstd value
+                newDate = found.pstypstd;
+            }
             const new_found = {
                 pstypdsc: req.body.pstypdsc,
                 pstyplds: req.body.pstyplds,
                 pstypsts: req.body.pstypsts,
-                pstypstd: found.pstypsts === req.body.pstypsts?found.pstypstd:new Date(),
+                pstypstd: found.pstypsts === req.body.pstypsts ? found.pstypstd : newDate,
                 mntuser: req.user.psusrunm
             }
 
@@ -165,7 +181,7 @@ exports.update = async (req, res) => {
 
 exports.delete = (req, res) => {
     const id = req.body.id;
-    if (!id) return returnError(req, 500, "RECORDIDISREQUIRED" , res);
+    if (!id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
     psprdtyp.findOne({
         where: {
             pstypcde: id
