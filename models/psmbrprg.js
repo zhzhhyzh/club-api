@@ -1,4 +1,4 @@
-// Member Transaction
+// Member Purge Request
 
 module.exports = (sequelize, Sequelize) => {
   const psmbrprg = sequelize.define("psmbrprg", {

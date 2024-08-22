@@ -3090,7 +3090,10 @@ async function bulkSendEmail(
         // await general.infoBipSendEmail(receiver_object, type, sender, "", chn).catch(err => {
         //   return reject(err);
         // })
-      } else return reject("CHANNELNOTSUPPORTED");
+      } else if (chn.pschntyp == "ALI") {
+        // KIV
+      }
+      else return reject("CHANNELNOTSUPPORTED");
     }
     return resolve(true);
   });
