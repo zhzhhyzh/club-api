@@ -19,6 +19,7 @@ const returnSuccessMessage = require("../common/successMessage");
 const common = require("../common/common");
 const returnError = require("../common/error")
 const general = require("../common/general");
+const notification_common = require("../common/notification_common");
 
 // -- Load Common Authentication -- //
 const authenticateRouteOptional = require('../common/authenticate_optional');
@@ -32,6 +33,7 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
     if (!type || _.isEmpty(type)) type = "REG";
     // type = "REG";
     // Validate Phone Number
+    let user_name = "";
 
     if (type == "REG") {
         if (!requester || _.isEmpty(requester)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
@@ -45,6 +47,8 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
         }).catch(err => console.log(err));
         // If Member Exist then No need Send OTP
         if (member) return returnSuccess(200, { existing_member: "Y" }, res);
+
+        user_name = req.body.requester;
     } else {
         if (!req.user || _.isEmpty(req.user.psmbruid)) return returnError(req, 408, "UNAUTHORIZED", res);
         // Purge Account
@@ -54,7 +58,8 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
             }, raw: true
         });
 
-        requester = member.psmbreml
+        requester = member.psmbreml;
+        user_name = member.psmbrnme;
     }
 
     let veri_request = await pssysvrf.findOne({
@@ -148,10 +153,11 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
             let notipf = await notification_common.getTemplateInformation(template_name, "EML");
             if (notipf) {
                 let receivers = await common.formatReceiver([requester], "EML");
-                let members_with_lang = receivers.members_lang;
+                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+
                 if (members_with_lang.length > 0) {
-                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { otp: new_otp });
-                    await common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
+                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
+                    await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
                         console.log("Send Email Error", err);
                         return returnSuccess(200, { otp: otp }, res);
                     });

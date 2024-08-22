@@ -3367,7 +3367,7 @@ async function formatReceiver(email, channel) {
               psmbreml: obj,
             },
             raw: true,
-            attributes: ["psmbrsid", "psmbreml", "psmbrpln", "psmbruid"],
+            attributes: ["psmbreml", "psmbrpln", "psmbruid"],
           });
           if (member) {
             members.push(channel == "PSH" ? member.psmbrsid : member.psmbreml);
@@ -3388,6 +3388,7 @@ async function formatReceiver(email, channel) {
           members_lang: member_pref_lang,
         });
       } else {
+        // Whatsapp
         for (var i = 0; i < email.length; i++) {
           let obj = email[i];
 
@@ -3396,7 +3397,7 @@ async function formatReceiver(email, channel) {
               psmbrphn: obj,
             },
             raw: true,
-            attributes: ["psmbrsid", "psmbreml", "psmbrpln", "psmbruid", "psmbrphn"],
+            attributes: ["psmbreml", "psmbrpln", "psmbruid", "psmbrphn"],
           });
           if (member) {
             members.push(member.psmbrphn);

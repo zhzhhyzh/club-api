@@ -162,7 +162,7 @@ exports.create = async (req, res) => {
                     ddlErrors.pstrnaf3 = 'INVALIDDATAVALUE';
                     err_ind = true;
                 }
-            }   x
+            } 
             let drcrcde = await common.retrieveSpecificGenCodes(req, 'TRNSDORC', req.body.pstrndrc);
             if (!drcrcde || !drcrcde.prgedesc) {
                 ddlErrors.pstrndrc = 'INVALIDDATAVALUE';
