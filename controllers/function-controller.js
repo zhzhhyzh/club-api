@@ -129,7 +129,7 @@ exports.list = async (req, res) => {
     else from = parseInt(req.query.page) * parseInt(limit);
 
     let option = {};
-    if (req.query.prfuncde) {
+    if (req.query.search) {
         option = {
             [Op.or]: [
                 { prfuncde: { [Op.like]: req.query.prfuncde + '%' } },
@@ -143,10 +143,15 @@ exports.list = async (req, res) => {
         }
     }
 
+    if(req.query.prfungrp){
+        option.prfungrp = req.query.prfungrp
+    }
+
     const { count, rows } = await prfuncde.findAndCountAll({
         limit: parseInt(limit),
         offset: from,
         where: option,
+        order:[["prfuncde","ASC"]],
         raw: true
     });
 
