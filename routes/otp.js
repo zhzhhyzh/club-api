@@ -33,6 +33,7 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
     if (!type || _.isEmpty(type)) type = "REG";
     // type = "REG";
     // Validate Phone Number
+    let user_name = "";
 
     if (type == "REG") {
         if (!requester || _.isEmpty(requester)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
@@ -46,6 +47,8 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
         }).catch(err => console.log(err));
         // If Member Exist then No need Send OTP
         if (member) return returnSuccess(200, { existing_member: "Y" }, res);
+
+        user_name = req.body.requester;
     } else {
         if (!req.user || _.isEmpty(req.user.psmbruid)) return returnError(req, 408, "UNAUTHORIZED", res);
         // Purge Account
@@ -55,7 +58,8 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
             }, raw: true
         });
 
-        requester = member.psmbreml
+        requester = member.psmbreml;
+        user_name = member.psmbrnme;
     }
 
     let veri_request = await pssysvrf.findOne({
