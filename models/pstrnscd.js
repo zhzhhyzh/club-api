@@ -31,7 +31,7 @@ module.exports = (sequelize, Sequelize) => {
       // Transaction Affect Code 3 ( General Code - AFTCDE, BL - Balance, FE - Fee, TX - Tax )
     },
     pstrndrc: {
-      type: Sequelize.STRING(1),
+      type: Sequelize.STRING(2),
       allowNull: false
       // Transaction Debit or Credit Code ( General Code - DRCRCDE, D- Debit, C - Credit )
     },
