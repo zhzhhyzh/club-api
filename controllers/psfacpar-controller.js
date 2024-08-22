@@ -35,6 +35,8 @@ exports.list = async (req, res) => {
     };
   }
 
+  if(req.query.psfaccde) option.psfaccde = req.query.psfaccde 
+
   const { count, rows } = await psfacpar.findAndCountAll({
     limit: parseInt(limit),
     offset: from,

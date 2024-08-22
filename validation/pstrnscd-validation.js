@@ -44,8 +44,8 @@ module.exports = function validatePstrnscdInput(data, type) {
   if (Validator.isEmpty(data.pstrndrc)) {
     errors.pstrndrc = "FIELDISREQUIRED";
   } else {
-    if (data.pstrndrc.length > 1)
-      errors.pstrndrc = "INVALIDVALUELENGTH&1";
+    if (data.pstrndrc.length > 2)
+      errors.pstrndrc = "INVALIDVALUELENGTH&2";
   }
 
   if (!Validator.isEmpty(data.pstrnrec)&data.pstrnrec.length > 25)
