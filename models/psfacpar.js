@@ -1,7 +1,9 @@
 // Facility Parameter
 
 module.exports = (sequelize, Sequelize) => {
-    const psenthis = sequelize.define("psfacpar", {
+  const psenthis = sequelize.define(
+    "psfacpar",
+    {
       psfaccde: {
         type: Sequelize.STRING(10),
         allowNull: false,
@@ -19,17 +21,17 @@ module.exports = (sequelize, Sequelize) => {
       },
       psfactyp: {
         type: Sequelize.STRING(10),
-        allowNull: false
+        allowNull: false,
         // Facility Type
       },
       psfacsts: {
         type: Sequelize.STRING(1),
-        defaultValue: "Y"
+        defaultValue: "Y",
         // Facility Status
       },
       psfacstd: {
         type: Sequelize.DATE,
-        defaultValue: "P"
+        defaultValue: new Date(),
         // Facility Status Date
       },
       psfacrsv: {
@@ -38,33 +40,43 @@ module.exports = (sequelize, Sequelize) => {
       },
       psfacrmk: {
         type: Sequelize.TEXT,
-        defaultValue: ""
+        defaultValue: "",
         // Facility Remarks
       },
       psfaccap: {
         type: Sequelize.INTEGER,
-        defaultValue: ""
+        allowNull: false,
         // Facility Maximum Capacity
       },
       psfacmsp: {
-        type: Sequelize.DECIMAL(15,2),
-        defaultValue: ""
+        type: Sequelize.DECIMAL(15, 2),
         // Facility Minimum Spending
       },
       psfacepy: {
         type: Sequelize.STRING(1),
-        defaultValue: ""
+        defaultValue: "",
         // Facility Payable by Wallet?
       },
-    }, { freezeTableName: true },
-      {
-        indexes: [
-          {
-            unique: true,
-            fields: ['psfaccde']
-          }
-        ]
-      });
-  
-    return psenthis;
-  };
+      
+      crtuser: {
+        type: Sequelize.STRING(255),
+        // Creation User
+      },
+      mntuser: {
+        type: Sequelize.STRING(255),
+        // Maintenance User
+      },
+    },
+    { freezeTableName: true },
+    {
+      indexes: [
+        {
+          unique: true,
+          fields: ["psfaccde"],
+        },
+      ],
+    }
+  );
+
+  return psenthis;
+};

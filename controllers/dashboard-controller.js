@@ -21,131 +21,131 @@ const common = require('../common/common');
 const db_query = require('../common/db').sequelize;
 
 exports.main = async (req, res) => {
-    // set if listing or detail
-    let type = req.query.type ? req.query.type : "L";
+    // // set if listing or detail
+    // let type = req.query.type ? req.query.type : "L";
 
-    // set date range
-    let today = new Date();
-    let today_start = new Date(today).setHours(0, 0, 0, 0);
-    let today_end = new Date(today);
-    today_end.setDate(today.getDate() + 1);
-    today_end.setHours(0, 0, 0, 0);
+    // // set date range
+    // let today = new Date();
+    // let today_start = new Date(today).setHours(0, 0, 0, 0);
+    // let today_end = new Date(today);
+    // today_end.setDate(today.getDate() + 1);
+    // today_end.setHours(0, 0, 0, 0);
 
-    let obj = {}
+    // let obj = {}
 
-    if (type == 'L') {
-        // 1. list all member tiers
+    // if (type == 'L') {
+    //     // 1. list all member tiers
 
-        let memberTiersArray = []
+    //     let memberTiersArray = []
 
-        let total = 0
-        let _new = 0
-        let tierSales = 0
+    //     let total = 0
+    //     let _new = 0
+    //     let tierSales = 0
 
-        let tiers = await pstiepar.findAll({ raw: true, attributes: ['pstiecde', 'pstiedsc', 'pscrdcde'] })
-        for (let i = 0; i < tiers.length; i++) {
-            const memberTiersResult = await listMemberTier(today, today, tiers[i].pstiecde, true);
-            // Get Tier Image
-            let tier_img = await pscrdpar.findOne({
-                where: {
-                    pscrdcde: tiers[i].pscrdcde
-                }, raw: true
-            });
+    //     let tiers = await pstiepar.findAll({ raw: true, attributes: ['pstiecde', 'pstiedsc', 'pscrdcde'] })
+    //     for (let i = 0; i < tiers.length; i++) {
+    //         const memberTiersResult = await listMemberTier(today, today, tiers[i].pstiecde, true);
+    //         // Get Tier Image
+    //         let tier_img = await pscrdpar.findOne({
+    //             where: {
+    //                 pscrdcde: tiers[i].pscrdcde
+    //             }, raw: true
+    //         });
 
-            memberTiersArray.push({ pstiecde: tiers[i].pstiecde, ...memberTiersResult, pstiedsc: tiers[i].pstiedsc, pscrdcde: tiers[i].pscrdcde, card_layout: tier_img ? tier_img.pscrdlyo : "" });
-            total += memberTiersResult.activeMemberCount
-            _new += memberTiersResult.newMemberCount
-            tierSales += parseFloat(memberTiersResult.totalSales)
-        }
+    //         memberTiersArray.push({ pstiecde: tiers[i].pstiecde, ...memberTiersResult, pstiedsc: tiers[i].pstiedsc, pscrdcde: tiers[i].pscrdcde, card_layout: tier_img ? tier_img.pscrdlyo : "" });
+    //         total += memberTiersResult.activeMemberCount
+    //         _new += memberTiersResult.newMemberCount
+    //         tierSales += parseFloat(memberTiersResult.totalSales)
+    //     }
 
-        // Get Tier Image
-        let tier_img = await pscrdpar.findOne({
-            where: {
-                pscrdcde: "ALL"
-            }, raw: true
-        });
-        memberTiersArray.push({ pstiecde: 'all_tier', activeMemberCount: total, newMemberCount: _new, totalSales: parseFloat(tierSales).toFixed(2), pstiedsc: 'All Members', pscrdcde: 'ALL', card_layout: tier_img ? tier_img.pscrdlyo : "" });
+    //     // Get Tier Image
+    //     let tier_img = await pscrdpar.findOne({
+    //         where: {
+    //             pscrdcde: "ALL"
+    //         }, raw: true
+    //     });
+    //     memberTiersArray.push({ pstiecde: 'all_tier', activeMemberCount: total, newMemberCount: _new, totalSales: parseFloat(tierSales).toFixed(2), pstiedsc: 'All Members', pscrdcde: 'ALL', card_layout: tier_img ? tier_img.pscrdlyo : "" });
 
-        obj.memberTiers = memberTiersArray
+    //     obj.memberTiers = memberTiersArray
 
-        // Sales & Voucher Value Redeemed Date 
-        let start = new Date(today);
-        let end = new Date(today);
-        // start.setDate(1);
-        // start.setMonth(today.getMonth());
-        start.setHours(0, 0, 0, 0);
-        end.setDate(0);
-        end.setMonth(today.getMonth() + 1);
-        end.setHours(23, 59, 59, 999);
+    //     // Sales & Voucher Value Redeemed Date 
+    //     let start = new Date(today);
+    //     let end = new Date(today);
+    //     // start.setDate(1);
+    //     // start.setMonth(today.getMonth());
+    //     start.setHours(0, 0, 0, 0);
+    //     end.setDate(0);
+    //     end.setMonth(today.getMonth() + 1);
+    //     end.setHours(23, 59, 59, 999);
 
-        let data = [];
-        let data2 = []
-        start.setDate(start.getDate() - 6)
-        let tempDate = new Date(start);
-        let tempDate2 = new Date(start);
-        for (var i = 0; i < 7; i++) {
-            tempDate.setDate(start.getDate() + i);
-            tempDate.setHours(0, 0, 0, 0);
-            tempDate2 = new Date(tempDate);
-            tempDate2.setHours(23, 59, 59, 999);
-            // 2. total sales
+    //     let data = [];
+    //     let data2 = []
+    //     start.setDate(start.getDate() - 6)
+    //     let tempDate = new Date(start);
+    //     let tempDate2 = new Date(start);
+    //     for (var i = 0; i < 7; i++) {
+    //         tempDate.setDate(start.getDate() + i);
+    //         tempDate.setHours(0, 0, 0, 0);
+    //         tempDate2 = new Date(tempDate);
+    //         tempDate2.setHours(23, 59, 59, 999);
+    //         // 2. total sales
 
-            let sales = await totalSales(tempDate, tempDate2, false)
-            data.push({
-                unit: _.padStart(tempDate.getDate(), 2, '0') + "/" + _.padStart(tempDate.getMonth() + 1, 2, '0'),//await formatDay(tempDate.getDay()),
-                label: "Date",
-                totalSales: sales,
-            });
-
-
-            // 3. total voucher value redeemed
-            let tvv = await totalVoucherValue(tempDate, tempDate2, false);
-            data2.push({
-                unit: _.padStart(tempDate.getDate(), 2, '0') + "/" + _.padStart(tempDate.getMonth() + 1, 2, '0'),//await formatDay(tempDate.getDay()),
-                label: "Date",
-                totalVoucherValue: tvv,
-            });
-        }
-        obj.totalSales = data
-        obj.totalVoucherValue = data2
-
-        // let voucherValue = await totalVoucherValue(start, end, false)
-        // obj.totalVoucherValue = voucherValue
-
-        // 4. top 10 spending customers
-        let top_10_spending = await top10Spending(req, today, today, true)
-        obj.top10Spending = top_10_spending
-
-        // 5. top 10 visiting customers
-        let top_10_visiting = await top10Visiting(req, today, today, true)
-        obj.top10Visiting = top_10_visiting
-
-    } else if (type == "D") {
-
-        // 1. list all member tiers
-
-        let memberTiersArray = []
-
-        let tiers = await pstiepar.findAll({ raw: true, attributes: ['pstiecde', 'pstiedsc', 'pscrdcde'] })
-        for (let i = 0; i < tiers.length; i++) {
-            const memberTiersResult = await listMemberTier(today_start, today_end, tiers[i].pstiecde, false)
-            memberTiersArray.push({ pstiecde: tiers[i].pstiecde, ...memberTiersResult, pstiedsc: tiers[i].pstiedsc, pscrdcde: tiers[i].pscrdcde })
-        }
-
-        obj.memberTiers = memberTiersArray
-
-        // 2. total sales
-        let sales = await totalSales(today_start, today_end, false)
-        obj.totalSales = sales
-
-        // 3. total voucher value redeemed
-        let voucherValue = await totalVoucherValue(today_start, today_end, false)
-        obj.totalVoucherValue = voucherValue
+    //         let sales = await totalSales(tempDate, tempDate2, false)
+    //         data.push({
+    //             unit: _.padStart(tempDate.getDate(), 2, '0') + "/" + _.padStart(tempDate.getMonth() + 1, 2, '0'),//await formatDay(tempDate.getDay()),
+    //             label: "Date",
+    //             totalSales: sales,
+    //         });
 
 
-    }
+    //         // 3. total voucher value redeemed
+    //         let tvv = await totalVoucherValue(tempDate, tempDate2, false);
+    //         data2.push({
+    //             unit: _.padStart(tempDate.getDate(), 2, '0') + "/" + _.padStart(tempDate.getMonth() + 1, 2, '0'),//await formatDay(tempDate.getDay()),
+    //             label: "Date",
+    //             totalVoucherValue: tvv,
+    //         });
+    //     }
+    //     obj.totalSales = data
+    //     obj.totalVoucherValue = data2
 
-    return returnSuccess(200, obj, res)
+    //     // let voucherValue = await totalVoucherValue(start, end, false)
+    //     // obj.totalVoucherValue = voucherValue
+
+    //     // 4. top 10 spending customers
+    //     let top_10_spending = await top10Spending(req, today, today, true)
+    //     obj.top10Spending = top_10_spending
+
+    //     // 5. top 10 visiting customers
+    //     let top_10_visiting = await top10Visiting(req, today, today, true)
+    //     obj.top10Visiting = top_10_visiting
+
+    // } else if (type == "D") {
+
+    //     // 1. list all member tiers
+
+    //     let memberTiersArray = []
+
+    //     let tiers = await pstiepar.findAll({ raw: true, attributes: ['pstiecde', 'pstiedsc', 'pscrdcde'] })
+    //     for (let i = 0; i < tiers.length; i++) {
+    //         const memberTiersResult = await listMemberTier(today_start, today_end, tiers[i].pstiecde, false)
+    //         memberTiersArray.push({ pstiecde: tiers[i].pstiecde, ...memberTiersResult, pstiedsc: tiers[i].pstiedsc, pscrdcde: tiers[i].pscrdcde })
+    //     }
+
+    //     obj.memberTiers = memberTiersArray
+
+    //     // 2. total sales
+    //     let sales = await totalSales(today_start, today_end, false)
+    //     obj.totalSales = sales
+
+    //     // 3. total voucher value redeemed
+    //     let voucherValue = await totalVoucherValue(today_start, today_end, false)
+    //     obj.totalVoucherValue = voucherValue
+
+
+    // }
+
+    return returnSuccess(200, {}, res)
 
 }
 

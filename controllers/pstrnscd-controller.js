@@ -65,20 +65,20 @@ exports.list = async (req, res) => {
         let obj = rows[i];
 
         if (!_.isEmpty(obj.pstrnaft)) {
-            let description = await common.retrieveSpecificGenCodes(req, 'AFTCDE', obj.pstrnaft);
+            let description = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', obj.pstrnaft);
             obj.pstrnaftdsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
         }
         if (!_.isEmpty(obj.pstrnaf2)) {
-            let description = await common.retrieveSpecificGenCodes(req, 'AFTCDE', obj.pstrnaf2);
+            let description = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', obj.pstrnaf2);
             obj.pstrnaf2dsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
         }
         if (!_.isEmpty(obj.pstrnaf3)) {
-            let description = await common.retrieveSpecificGenCodes(req, 'AFTCDE', obj.pstrnaf3);
+            let description = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', obj.pstrnaf3);
             obj.pstrnaf3dsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
         }
 
         if (!_.isEmpty(obj.pstrndrc)) {
-            let description = await common.retrieveSpecificGenCodes(req, 'DRCRCDE', obj.pstrndrc);
+            let description = await common.retrieveSpecificGenCodes(req, 'TRNSDORC', obj.pstrndrc);
             obj.pstrndrcdsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
         }
 
@@ -96,19 +96,19 @@ exports.detail = async (req, res) => {
     pstrnscd.findOne({ where: { pstrnscd: id }, raw: true }).then(async trnscd => {
         if (trnscd) {
             if (!_.isEmpty(trnscd.pstrnaft)) {
-                let description = await common.retrieveSpecificGenCodes(req, 'AFTCDE', trnscd.pstrnaft);
+                let description = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', trnscd.pstrnaft);
                 trnscd.pstrnaftdsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
             }
             if (!_.isEmpty(trnscd.pstrnaf2)) {
-                let description = await common.retrieveSpecificGenCodes(req, 'AFTCDE', trnscd.pstrnaf2);
+                let description = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', trnscd.pstrnaf2);
                 trnscd.pstrnaf2dsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
             }
             if (!_.isEmpty(trnscd.pstrnaf3)) {
-                let description = await common.retrieveSpecificGenCodes(req, 'AFTCDE', trnscd.pstrnaf3);
+                let description = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', trnscd.pstrnaf3);
                 trnscd.pstrnaf3dsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
             }
             if (!_.isEmpty(trnscd.pstrndrc)) {
-                let description = await common.retrieveSpecificGenCodes(req, 'DRCRCDE', trnscd.pstrndrc);
+                let description = await common.retrieveSpecificGenCodes(req, 'TRNSDORC', trnscd.pstrndrc);
                 trnscd.pstrndrcdsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
             }
 
@@ -144,26 +144,26 @@ exports.create = async (req, res) => {
         else {
             let ddlErrors = {}
             let err_ind = false;
-            let bl1 = await common.retrieveSpecificGenCodes(req, 'AFTCDE', req.body.pstrnaft);
+            let bl1 = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', req.body.pstrnaft);
             if (!bl1 || !bl1.prgedesc) {
                 ddlErrors.pstrnaft = 'INVALIDDATAVALUE';
                 err_ind = true;
             }
             if (!_.isEmpty(req.body.pstrnaf2)) {
-                let bl2 = await common.retrieveSpecificGenCodes(req, 'AFTCDE', req.body.pstrnaf2);
+                let bl2 = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', req.body.pstrnaf2);
                 if (!bl2 || !bl2.prgedesc) {
                     ddlErrors.pstrnaf2 = 'INVALIDDATAVALUE';
                     err_ind = true;
                 }
             }
             if (!_.isEmpty(req.body.pstrnaf3)) {
-                let bl3 = await common.retrieveSpecificGenCodes(req, 'AFTCDE', req.body.pstrnaf3);
+                let bl3 = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', req.body.pstrnaf3);
                 if (!bl3 || !bl3.prgedesc) {
                     ddlErrors.pstrnaf3 = 'INVALIDDATAVALUE';
                     err_ind = true;
                 }
-            }
-            let drcrcde = await common.retrieveSpecificGenCodes(req, 'DRCRCDE', req.body.pstrndrc);
+            }   x
+            let drcrcde = await common.retrieveSpecificGenCodes(req, 'TRNSDORC', req.body.pstrndrc);
             if (!drcrcde || !drcrcde.prgedesc) {
                 ddlErrors.pstrndrc = 'INVALIDDATAVALUE';
                 err_ind = true;
@@ -229,19 +229,19 @@ exports.update = async (req, res) => {
 
             let ddlErrors = {}
 
-            let bl1 = await common.retrieveSpecificGenCodes(req, 'AFTCDE', req.body.pstrnaft);
+            let bl1 = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', req.body.pstrnaft);
             if (!bl1 || !bl1.prgedesc) ddlErrors.pstrnaft = 'INVALIDDATAVALUE';
 
             if (!_.isEmpty(req.body.pstrnaf2)) {
-                let bl2 = await common.retrieveSpecificGenCodes(req, 'AFTCDE', req.body.pstrnaf2);
+                let bl2 = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', req.body.pstrnaf2);
                 if (!bl2 || !bl2.prgedesc) ddlErrors.pstrnaf2 = 'INVALIDDATAVALUE';
             }
             if (!_.isEmpty(req.body.pstrnaf3)) {
-                let bl3 = await common.retrieveSpecificGenCodes(req, 'AFTCDE', req.body.pstrnaf3);
+                let bl3 = await common.retrieveSpecificGenCodes(req, 'TRNSAFFCD', req.body.pstrnaf3);
                 if (!bl3 || !bl3.prgedesc) ddlErrors.pstrnaf3 = 'INVALIDDATAVALUE';
             }
 
-            let drcrcde = await common.retrieveSpecificGenCodes(req, 'DRCRCDE', req.body.pstrndrc);
+            let drcrcde = await common.retrieveSpecificGenCodes(req, 'TRNSDORC', req.body.pstrndrc);
             if (!drcrcde || !drcrcde.prgedesc) ddlErrors.pstrndrc = 'INVALIDDATAVALUE';
 
             if (!_.isEmpty(ddlErrors)) return returnError(req, 400, ddlErrors, res);

@@ -51,6 +51,7 @@ const psrstpar = require("./routes/psrstpar");
 const psresvwl = require("./routes/psresvwl");
 const application = require("./routes/application");
 const psfacpar = require("./routes/psfacpar");
+const psfcspar = require("./routes/psfcspar");
 const pswalpar = require("./routes/pswalpar");
 const psmbrwlt = require("./routes/psmbrwlt");
 const sales = require("./routes/sales");
@@ -141,6 +142,7 @@ app.use('/api/psresvwl', psresvwl);
 app.use('/api/psprdpar', psprdpar)
 app.use('/api/application', application);
 app.use('/api/psfacpar', psfacpar);
+app.use('/api/psfcspar', psfcspar);
 app.use('/api/pswalpar', pswalpar);
 app.use('/api/psmbrwlt', psmbrwlt);
 app.use('/api/sales', sales);
