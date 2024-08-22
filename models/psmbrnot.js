@@ -7,6 +7,16 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false,
       // Member ID
     },
+    psmntref: {
+      type: Sequelize.STRING(100),
+      allowNull: false
+      // Member Notification Reference Number
+    },
+    psnotref: {
+      type: Sequelize.STRING(100),
+      allowNull: false
+      // Notification Reference Number
+    },
     psnotttl: {
       type: Sequelize.STRING,
       allowNull: false
@@ -28,20 +38,49 @@ module.exports = (sequelize, Sequelize) => {
     },
     psnottyp: {
       type: Sequelize.STRING(10),
-      defaultValue: "SYS"
-      // Notification Type (MBRNTP: SYS - System Auto Generated Message, ANN - Announcement)
+      defaultValue: "ACTVTY"
+      // Notification Type (MBRNTP: ACTVTY - Activity, ACTION - Action)
+    },
+    psnotstp: {
+      type: Sequelize.STRING(10),
+      defaultValue: ""
+      // Notification Sub Type (MBRNSTP: BOOKTC - Book Training Class)
+    },
+    psnotacc: {
+      type: Sequelize.STRING(10),
+      defaultValue: "N"
+      // Action Completed? (YESORNO)
+    },
+    psnotacr: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Action History Value
+    },
+    psnotedm: {
+      type: Sequelize.JSON
+      // Notification Extra Data
     },
     psnotann: {
       type: Sequelize.STRING(50),
       defaultValue: ""
       // Notification Announcement Code
+    },
+    psnoturl: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Notification URL
+    },
+    psnotimg: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Notification Image Path
     }
   }, { freezeTableName: true },
     {
       indexes: [
         {
           unique: true,
-          fields: ['psmbruid', 'psnotsts']
+          fields: ['psmbruid', 'psnotsts', 'psmntref', 'psnotref']
         }
       ]
     });

@@ -20,7 +20,7 @@ module.exports = (sequelize, Sequelize) => {
     psmbrphn: {
       type: Sequelize.STRING(30),
       allowNull: false
-      // Phone Number (RAW)
+      // Phone Number - Raw
     },
     psmbrctc: {
       type: Sequelize.STRING(5),

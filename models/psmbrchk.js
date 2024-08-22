@@ -1,4 +1,4 @@
-// Member Order
+// Member Check in 
 
 module.exports = (sequelize, Sequelize) => {
   const psmbrchk = sequelize.define("psmbrchk", {
