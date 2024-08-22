@@ -18,12 +18,12 @@ module.exports = (sequelize, Sequelize) => {
             defaultValue: ''
             // Tier Code Local Description
         },
-      
+
         pstiesqn: {
             type: Sequelize.INTEGER,
             allowNull: false,
             //Tier Sequence Number
-            },
+        },
         pstievfq: {
             type: Sequelize.INTEGER,
             // Tier Validity Frequency
@@ -33,7 +33,7 @@ module.exports = (sequelize, Sequelize) => {
             // Tier Validity Term
         },
         pstiembf: {
-            type: Sequelize.DECIMAL(15,2),
+            type: Sequelize.DECIMAL(15, 2),
             // Tier Membership Fee
         },
         pstiembt: {
@@ -44,7 +44,7 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.DECIMAL(15, 2),
             // Tier Renewal Fee
         },
-        
+
         pstierft: {
             type: Sequelize.STRING(10),
             // Tier Renewal Fee Type
@@ -52,6 +52,20 @@ module.exports = (sequelize, Sequelize) => {
         pscrdfce: {
             type: Sequelize.STRING(255),
             // Card face
+        },
+        pstieacc: {
+            type: Sequelize.DECIMAL(15, 2),
+            // Tier up Spending Amount
+        },
+        pstiests: {
+            type: Sequelize.STRING(10),
+            defaultValue: "Y"
+            // Tier Status (YESORNO)
+        },
+        pstiestd: {
+            type: Sequelize.DATE,
+            defaultValue: new Date()
+            // Tier Status Date
         },
         crtuser: {
             type: Sequelize.STRING(255)
@@ -61,15 +75,15 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.STRING(255)
             // Maintenance User
         }
-        }, { freezeTableName: true },
+    }, { freezeTableName: true },
         {
             indexes: [
-              {
-                unique: true,
-                fields: ['psvchcde']
-              }
+                {
+                    unique: true,
+                    fields: ['psvchcde']
+                }
             ]
-          });
-  
+        });
+
     return pstiepar;
-  };
+};

@@ -402,7 +402,7 @@ exports.register = async (req, res) => {
               psusreml: req.body.psmbreml,
               psusrpwd: hash,
               psusrsts: "A",
-              psusrtyp: "MBR",
+              psusrtyp: "R",
               psusrphn: phn,
               psusrrol: "MBR",
             },
@@ -411,7 +411,7 @@ exports.register = async (req, res) => {
               // Write Member Tier History
               await psmbrths.create({
                 psmbruid: member_uid,
-                psmbrtie: "BNZ",
+                psmbrtie: "R",
                 psmbrind: "N",
                 pstieacm: 0,
               },
@@ -1020,8 +1020,11 @@ exports.tier_history = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
-  if (!req.query.psmbruid && _.isEmpty(req.query.psmbruid))
-    return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  if (!req.user.psmbruid || _.isEmpty(req.user.psmbruid)) {
+    if (!req.query.psmbruid && _.isEmpty(req.query.psmbruid))
+      return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  } else req.query.psmbruid = req.user.psmbruid;
+
 
   let options = {};
   let createdAt = null;
@@ -1082,10 +1085,10 @@ exports.tier_history = async (req, res) => {
     if (!_.isEmpty(obj.psmbruid)) {
       let member = await psmbrprf.findOne({
         where: { psmbruid: obj.psmbruid },
-        attributes: ["psmbrnam"],
+        attributes: ["psmbrnme"],
       });
       if (member) {
-        obj.psmbrnam = member.psmbrnam ? member.psmbrnam : "";
+        obj.psmbrnme = member.psmbrnme ? member.psmbrnme : "";
       }
     }
 
@@ -1154,14 +1157,6 @@ exports.my_tier = async (req, res) => {
     expiry = expiry_mm + "/" + expiry_yy;
   } else expiry = "-";
 
-  // Find Card
-  let card = await pscrdpar.findOne({
-    where: {
-      pscrdcde: tier.pscrdcde,
-    },
-    rwa: true,
-  });
-
   let obj = {
     pstiecde: tier.pstiecde,
     pstiedsc: tier.pstiedsc,
@@ -1176,7 +1171,7 @@ exports.my_tier = async (req, res) => {
     spending_progress: parseInt(spending_progress),
     spending_accumulated: mbr.psmbrcac,
     expiry: expiry,
-    pscrdlyo: card ? card.pscrdlyo : "",
+    pscrdfce: tier.pscrdfce,
     psmbruid: mbr.psmbruid,
   };
 
