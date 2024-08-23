@@ -13,6 +13,8 @@ module.exports = function validateTierCodeInput(data, type) {
   data.pstiernf = !isEmpty(''+data.pstiernf) ? data.pstiernf : '';
   data.pstierft = !isEmpty(data.pstierft) ? data.pstierft : 0;
   data.pscrdfce = !isEmpty(data.pscrdfce) ? data.pscrdfce : '';
+  data.pstieacc = !isEmpty(data.pstieacc) ? data.pstieacc : 0;
+  data.pstiests = !isEmpty(data.pstiests) ? data.pstiests : '';
 
   if (Validator.isEmpty(data.pstiecde) && type == 'A') {
     errors.pstiecde = "FIELDISREQUIRED";
@@ -64,6 +66,16 @@ module.exports = function validateTierCodeInput(data, type) {
     // errors.pstields = "FIELDISREQUIRED";
   } else {
     if (data.pscrdfce.length > 255 ) errors.pscrdfce = 'INVALIDVALUELENGTH&255';
+  }
+  if (Validator.isEmpty(""+data.pstieacc) ) {
+    // errors.pstields = "FIELDISREQUIRED";
+  } else {
+    if (isNaN(parseFloat(data.pstieacc)) ) errors.pstieacc = 'INVALIDDATAVALUE';
+  }
+  if (Validator.isEmpty(data.pstiests)&& type=="C" ) {
+    // errors.pstields = "FIELDISREQUIRED";
+  } else {
+    if (data.pstiests.length>1 ) errors.pstiests = 'INVALIDVALUELENGTH&1';
   }
   return {
     errors,
