@@ -1273,9 +1273,9 @@ exports.list = async (req, res) => {
         option.psusrsts = req.query.psusrsts;
     }
 
-    // if (req.query.psusrtyp && !_.isEmpty(req.query.psusrtyp)) {
-    //     option.psusrtyp = req.query.psusrtyp;
-    // }
+    if (req.query.psusrrol && !_.isEmpty(req.query.psusrrol)) {
+        option.psusrrol = req.query.psusrrol;
+    }
     option.psusrtyp = { [Op.ne]: "MBR" };
     const { count, rows } = await psusrprf.findAndCountAll({
         limit: parseInt(limit),
@@ -1353,7 +1353,18 @@ exports.update = async (req, res) => {
         raw: true, attributes: { exclude: ['createdAt', 'updatedAt', 'crtuser', 'mntuser'] }
     }).then(async user => {
         if (!user) return returnError(req, 400, { psusrunm: "USERNOTFOUND" }, res);
+        // if(isNaN(new Date(req.body.updatedAt))||(new Date(user.updatedAt).getTime()!==new Date(req.body.updatedAt).getTime())) return returnError(req,500,"RECORDOUTOFSYNC",res)
 
+            if (user.psusreml !== req.body.psusreml) {
+                let validateUser = await psusrprf.findOne({
+                    where: {
+                        psusreml: req.body.psusreml
+                    },
+                    raw: true, attributes: ['psusreml']
+                })
+    
+                if(validateUser) return returnError(req, 400, { psusreml: "EMAILEXIST" }, res);
+            }
         let obj = req.body;
 
         if (obj.psusrsts && obj.psusrsts != user.psusrsts) obj.psstsdt8 = new Date();
@@ -1407,7 +1418,7 @@ exports.update = async (req, res) => {
                 //     console.log(err);
                 //     return returnError(req, 500, "UNEXPECTEDERROR", res);
                 // });
-                common.writeMntLog('psusrprf', update, await psusrprf.findOne({ where: { psusrunm: user.psusrunm }, raw: true }), user.psusrunm, 'C', user.psusrunm);
+                common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: obj.id }, raw: true }), user.psusrunm, 'C', user.psusrunm,"User Profile",user.psusrunm);
                 return returnSuccessMessage(req, 200, "USERUPDATED", res);
             }).catch(err => {
                 console.log(err);
@@ -1432,7 +1443,7 @@ exports.delete = async (req, res) => {
             psusrunm: id,
         }, raw: true
     }).then(user => {
-        if (user.psusrtyp != ' ADM')
+        if (user.psusrtyp != 'ADM')
             return returnError(req, 500, "USERACCOUNTCANTDELETE", res);
         if (user) {
             psusrprf.destroy({
@@ -1636,6 +1647,43 @@ exports.subscribe = async (req, res) => {
             })
         }
     } else return returnError(req, 500, "UNEXPECTEDERROR", res);
+}
+
+exports.change_admin_pwd = async (req, res) => {
+    //Validation
+    const { errors, isValid } = prResetPassValidation(req.body, "S");
+    if (!isValid) return returnError(req, 400, errors, res);
+
+    let user = await psusrprf.findOne({
+        where: {
+            psusrunm: req.body.username
+        }, raw: true
+    });
+
+    if (!user) return returnError(req, 500, "NORECORDFOUND", res);
+    else {
+        bcrypt.genSalt(10, (err, salt) => {
+            if (err) throw err;
+            bcrypt.hash(req.body.newpassword, salt, (err, hash) => {
+                if (err) throw err;
+                psusrprf.update({
+                    psusrpwd: hash,
+                    mntuser: user.psusrunm,
+                    pschgpwd: true
+                }, {
+                    where: {
+                        id: user.id
+                    }
+                }).then(async () => {
+                    common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: user.psusrunm }, raw: true }), user.psusrunm, 'C', user.psusrunm,"User Profile",user.psusrunm);
+                    return returnSuccessMessage(req, 200, "PASSWORDCHANGED", res);
+                }).catch(err => {
+                    console.log(err);
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                });
+            });
+        });
+    }
 }
 
 // Internal Function
