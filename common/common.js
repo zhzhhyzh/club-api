@@ -55,6 +55,7 @@ const prwrkusr = db.prwrkusr;
 const psusrprf = db.psusrprf;
 const pspshpar = db.pspshpar;
 const psmbrpms = db.psmbrpms;
+const pssyspar = db.pssyspar;
 
 // Constant
 const constant = require("../constant/generalConfig");
@@ -1384,31 +1385,6 @@ async function generatePassword(length) {
   });
 }
 
-/*async function lockPDF(filename, filename2, password) {
-  return new Promise(async (resolve, reject) => {
-    try {
-      // Find File
-      let exist = fs.existsSync(constant.documentTempPath + filename);
-
-      if (exist) {
-        const pdfDoc = new HummusRecipe(constant.documentTempPath + filename, constant.documentTempPath + filename2);
-        pdfDoc
-          .encrypt({
-            userPassword: password,
-            ownerPassword: password,
-            userProtectionFlag: 4,
-          })
-          .endPDF();
-        return resolve({ indicator: true, error: "" });
-      } else {
-        return resolve({ indicator: false, error: "FILENOTFOUND" });
-      }
-    } catch (err) {
-      return reject(err);
-    }
-  });
-}*/
-
 async function generateRandomLetterNum(length, type) {
   return new Promise((resolve, reject) => {
     try {
@@ -2274,153 +2250,6 @@ async function retrieveRecipientsBySegmentRules(segmentCode) {
   });
 }
 
-// async function send_push(
-//   players,
-//   name,
-//   content,
-//   heading,
-//   bulk,
-//   type,
-//   template,
-//   priorityInd,
-//   caller,
-//   msgType,
-//   keyBody,
-//   ref,
-//   notiType
-// ) {
-//   return new Promise(async (resolve, reject) => {
-//     try {
-//       // Format API Key
-//       const appId = process.env.ONE_SIGNAL_APP_ID;
-//       const restApiKey = process.env.ONE_SIGNAL_APP_KEY;
-
-//       const notificationContent = {
-//         en: content,
-//       };
-
-//       const notificationHeading = {
-//         en: heading,
-//       };
-
-//       const apiUrl = "https://onesignal.com/api/v1/notifications";
-
-//       const headers = {
-//         "Content-Type": "application/json",
-//         Authorization: `Basic ${restApiKey}`,
-//       };
-
-//       // Format Data
-//       let postData = {
-//         app_id: appId,
-//         target_channel: "push",
-//         // include_aliases: { subscription_id: players.sid },
-//         include_subscription_ids: players.sid,
-//         contents: notificationContent,
-//         headings: notificationHeading,
-//       };
-
-//       let extraData = {};
-//       if (msgType && msgType == "ACTION" && keyBody && !_.isEmpty(keyBody)) {
-//         extraData.type = notiType;
-//         extraData.body = keyBody;
-//         postData.data = extraData;
-//       }
-
-//       if (priorityInd) {
-//         postData.priority = 10;
-//         postData.android_channel_id = "f5951d68-320c-4a6a-ab86-45d3baa4359d";
-//       }
-
-//       // Trigger OneSignal
-//       axios
-//         .post(apiUrl, postData, { headers })
-//         .then(async (response) => {
-//           console.log("Notification sent successfully:", response.data);
-//           // Write Header Log
-//           let pRef = uuidv4();
-//           await psnotdvh.create({
-//             psnothrf: pRef,
-//             psnotcde: template,
-//             psnotchn: "PSH",
-//             psnotext: response.data.id,
-//             psnotpic: caller,
-//           });
-
-//           // Write Body
-//           ref = !ref || _.isEmpty(ref) ? uuidv4() : ref;
-//           await psnotdev.create({
-//             psnotref: ref,
-//             psnotext: response.data.id,
-//             psnottyp: type && !_.isEmpty(type) ? type : "ADH",
-//             psnotttl: heading,
-//             psnotmsg: content,
-//             psnotchn: "PSH",
-//             psnotrcv: JSON.stringify(players.uid),
-//             psnotcif: "",
-//           });
-
-//           // let warning_user = "";
-//           // let warning_msg = "";
-//           // if (response.data.warnings && !_.isEmpty(response.data.warnings.invalid_external_user_ids)) {
-//           //   let warning = response.data.warnings.invalid_external_user_ids.split(":");
-//           //   warning_user = warning[1];
-//           //   warning_user = JSON.parse(warning_user);
-//           //   warning_msg = warning[0];
-//           // }
-//           let error_push = false;
-//           if (response.data.errors && response.data.errors.length > 0)
-//             error_push = true;
-//           if (!error_push) {
-//             for (var i = 0; i < players.uid.length; i++) {
-//               let obj = players.uid[i];
-//               // Write psmbrnot
-//               await psmbrnot.create({
-//                 psmbruid: obj,
-//                 psmntref: uuidv4(),
-//                 psnotref: ref,
-//                 psnotttl: heading,
-//                 psnotbdy: content,
-//                 psnottyp: msgType,
-//                 psnotexd:
-//                   msgType == "ACTION" && extraData && !_.isEmpty(extraData)
-//                     ? JSON.stringify(extraData)
-//                     : "",
-//                 psnotann: template,
-//                 psnotstp: msgType == "ACTION" ? notiType : "",
-//                 psnotedm: msgType == "ACTION" ? keyBody : {},
-//               });
-//             }
-//           }
-
-//           await psnotdvh.update(
-//             {
-//               psnotscn: players.uid.length, // - warning_user.length,
-//               psnotfcn: 0, //warning_user.length,
-//               psnotist: "CMP",
-//               psnotdvd: new Date(),
-//             },
-//             {
-//               where: {
-//                 psnothrf: pRef,
-//               },
-//             }
-//           );
-
-//           return resolve(true);
-//         })
-//         .catch((error) => {
-//           // console.error('Error sending notification:', error && error.response ? error.response.data ? error.response.data : error.response : error);
-//           // return resolve(false);
-//           return reject(error);
-//         });
-//     } catch (error) {
-//       // console.error("Error Executing Push Notification", error && error.response ? error.response.data ? error.response.data : error.response : error);
-//       return resolve(false);
-//     }
-//   });
-// }
-
 async function writeImage(from, to, filename /*, org_filename*/, user, type) {
   return new Promise(async (resolve, reject) => {
     try {
@@ -2510,53 +2339,6 @@ async function removeBeginningZero(phoneNumber) {
       }
       return resolve(number);
     } else {
-      return resolve("");
-    }
-  });
-}
-
-async function createDamoovAccount(member) {
-  return new Promise(async (resolve, reject) => {
-    const postData = {
-      UserFields: { ClientId: member.psmbrpid },
-      FirstName: "",
-      LastName: "",
-      Nickname: member.psmbrnme,
-      Phone: member.psmbrphn,
-      Email: member.psmbreml,
-    };
-
-    const headers = {
-      "Content-Type": "application/json",
-      instanceId: process.env.TM_API_ID,
-      instanceKey: process.env.TM_API_KEY,
-    };
-
-    let telematic_response = await postAPI(
-      telematicConfig.tm_base_URL + telematicConfig.tm_reg_URL,
-      postData,
-      headers,
-      member.psmbruid,
-      "C"
-    ).catch((err) => {
-      console.log("Telematic Error", err);
-      return "";
-    });
-
-    if (
-      telematic_response &&
-      !_.isEmpty(telematic_response) &&
-      telematic_response.Status === 200
-    ) {
-      psmbrdid =
-        telematic_response &&
-          telematic_response.Result &&
-          telematic_response.Result.DeviceToken
-          ? telematic_response.Result.DeviceToken
-          : "";
-      return resolve(psmbrdid);
-    } else {
-      console.log("Create Telematic Account Error", telematic_response.Result);
       return resolve("");
     }
   });
@@ -3099,256 +2881,6 @@ async function bulkSendEmail(
   });
 }
 
-// async function osSendPush(
-//   receiver_object,
-//   unknown_receiver,
-//   template_code,
-//   priorityInd,
-//   caller,
-//   ref,
-//   segmentCode,
-//   pushNotType,
-//   pushNotSubType,
-//   pushNotkeyBody,
-//   notCategory,
-//   type
-// ) {
-//   return new Promise(async (resolve, reject) => {
-//     try {
-//       let receiverObj = receiver_object;
-//       let filteredReceiverObj = [];
-//       filteredReceiverObj = await filterByNotificationPermission(receiverObj, notCategory);
-//       if (filteredReceiverObj.length < 1) {
-//         console.log("No Recipient Found");
-//         return resolve(true);
-//       }
-
-//       // Get Channel
-//       let getChannelCode = await pschnncp.findOne({
-//         where: {
-//           psncpcde: notCategory
-//         }, raw: true,
-//         attributes: ["pschncde"]
-//       });
-//       if (!getChannelCode) return reject("CHANNELNOTFOUND");
-
-//       let channel = await pschnpar.findOne({
-//         where: {
-//           pschncde: getChannelCode.pschncde
-//         }, raw: true
-//       });
-//       if (!channel) return reject("CHANNELNOTFOUND");
-
-//       // Format API Key
-//       const appId = channel.pschnapk;//process.env.ONE_SIGNAL_APP_ID;
-//       const restApiKey = channel.pschnsrt;//process.env.ONE_SIGNAL_APP_KEY;
-//       //const apiUrl = "https://onesignal.com/api/v1/notifications";
-//       const apiUrl = "https://" + channel.pschnenp + "/api/v1/notifications";
-
-//       const headers = {
-//         "Content-Type": "application/json",
-//         Authorization: `Basic ${restApiKey}`,
-//       };
-
-//       // Write Header Log
-//       let pRef = uuidv4();
-//       await psnotdvh.create({
-//         psnothrf: pRef,
-//         psnotcde: template_code,
-//         psnotchn: "PSH",
-//         psnotpic: caller,
-//         pssegcde: segmentCode,
-//         psmsptyp: pushNotType,
-//         psmspstp: pushNotSubType,
-//         pskeybdy: pushNotkeyBody,
-//         psnotcat: notCategory,
-//       });
-
-//       // Calculate Receivers Count
-//       let sent = 0;
-//       let not_sending = unknown_receiver.length;
-//       let total = not_sending;
-//       let failed = not_sending;
-
-//       for (var i = 0; i < filteredReceiverObj.length; i++) {
-//         let recv = filteredReceiverObj[i];
-
-//         let notificationContent = {};
-//         let notificationHeading = {};
-//         // if (recv.language == "1") {
-//         notificationContent.en = recv.content;
-//         notificationHeading.en = recv.title;
-//         // } else if (recv.language == "2") {
-//         //   notificationContent.ms = recv.content;
-//         //   notificationHeading.ms = recv.title;
-//         // } else if (recv.language == "3") {
-//         //   notificationContent['zh-Hans'] = recv.content;
-//         //   notificationHeading['zh-Hans'] = recv.title;
-//         // }
-
-//         // Format Data
-//         let postData = {
-//           app_id: appId,
-//           target_channel: "push",
-//           include_subscription_ids: recv.receivers,
-//           contents: notificationContent,
-//           headings: notificationHeading,
-//           // ios_attachments: {id:"https://i.postimg.cc/1Xc2f667/white-wagon.png"},
-//           // big_picture: "http://localhost:5040/api/document/detail?type=3&ts=1709003978033&document=9f2a28ed-e35c-4530-ba0b-f7b709961fff.png"//"https://i.postimg.cc/1Xc2f667/white-wagon.png"
-//         };
-
-//         // Format Params -- Redirection Purpose
-//         if (recv.type == "ACTION") {
-//           postData.data = recv.payload;
-//         }
-
-//         if (priorityInd) {
-//           let getActionActivePeriod = await pspshpar.findOne({
-//             raw: true, attributes: ['id', 'psactaps', 'psactape']
-//           });
-//           if (getActionActivePeriod) {
-//             let today = new Date();
-//             let activePeriodStart = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactaps);
-//             let activePeriodEnd = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactape);
-
-//             if (today >= activePeriodStart && today <= activePeriodEnd) {
-//               // Priority -- Alert User Purpose
-//               postData.priority = 10;
-//               postData.android_channel_id = process.env.ONE_SIGNAL_CHANNEL_HIGH;//"f5951d68-320c-4a6a-ab86-45d3baa4359d";
-//               postData.ios_interruption_level = "active";
-//             } else {
-//               postData.priority = 1;
-//               postData.android_channel_id = process.env.ONE_SIGNAL_CHANNEL_LOW;//"bc8feca6-7642-4ad4-9ce4-d67fa7600561";
-//               postData.ios_interruption_level = "passive";
-//             }
-//           } else {
-//             // Priority -- Alert User Purpose
-//             postData.priority = 10;
-//             postData.android_channel_id = process.env.ONE_SIGNAL_CHANNEL_HIGH;//"f5951d68-320c-4a6a-ab86-45d3baa4359d";
-//             postData.ios_interruption_level = "active";
-//           }
-//         } else {
-//           let getActivityActivePeriod = await pspshpar.findOne({
-//             raw: true, attributes: ['psatyaps', 'psatyape']
-//           });
-
-//           if (getActivityActivePeriod) {
-//             let today = new Date();
-//             let activePeriodStart = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyaps);
-//             let activePeriodEnd = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyape);
-
-//             if (today >= activePeriodStart && today <= activePeriodEnd) {
-//               postData.priority = 10;
-//               postData.android_channel_id = process.env.ONE_SIGNAL_CHANNEL_HIGH;//"f5951d68-320c-4a6a-ab86-45d3baa4359d";
-//               postData.ios_interruption_level = "active";
-//             } else {
-//               postData.priority = 1;
-//               postData.android_channel_id = process.env.ONE_SIGNAL_CHANNEL_LOW;//"bc8feca6-7642-4ad4-9ce4-d67fa7600561";
-//               postData.ios_interruption_level = "passive";
-//             }
-//           } else {
-//             postData.priority = 1;
-//             postData.android_channel_id = process.env.ONE_SIGNAL_CHANNEL_LOW;//"bc8feca6-7642-4ad4-9ce4-d67fa7600561";
-//             postData.ios_interruption_level = "passive";
-//           }
-//         }
-
-//         let notAtt = [];
-//         let imagePath = "";
-//         if (recv.attachment.length > 0) {
-//           for (var i = 0; i < recv.attachment.length; i++) {
-//             let attObj = recv.attachment[i];
-//             notAtt.push(attObj.sysname)
-//             imagePath = attObj.sysname;
-//           }
-//         }
-
-//         // Trigger OneSignal
-//         await axios
-//           .post(apiUrl, postData, { headers })
-//           .then(async (response) => {
-//             // console.log('Notification sent successfully:', response.data);
-//             total = total + sent;
-//             // Write Body
-//             ref = !ref || _.isEmpty(ref) ? uuidv4() : ref;
-//             await psnotdev.create({
-//               psnotref: ref,
-//               psnothrf: pRef,
-//               psnotext: response.data.id,
-//               psnottyp: type && type != "" ? type : "ADH",
-//               psnotttl: recv.title,
-//               psnotmsg: recv.content,
-//               psnotchn: "PSH",
-//               psnotist: "CMP",
-//               psnotrcv: recv.receivers_uid.toString(),
-//               psnotcif: "",
-//               psnoturl: recv.msgUrl,
-//               psnotlng: recv.language,
-//               psnotatt: notAtt.length > 0 ? notAtt.join(",") : ""
-//             });
-
-//             let error_push = false;
-//             if (response.data.errors && response.data.errors.length > 0)
-//               error_push = true;
-//             if (!error_push) {
-//               sent = sent + recv.receivers_uid.length;
-//               for (var i = 0; i < recv.receivers_uid.length; i++) {
-//                 let obj = recv.receivers_uid[i];
-//                 // Write psmbrnot
-//                 await psmbrnot.create({
-//                   psmbruid: obj,
-//                   psmntref: uuidv4(),
-//                   psnotref: ref,
-//                   psnotttl: recv.title,
-//                   psnotbdy: recv.content,
-//                   psnottyp: recv.type,
-//                   psnotexd:
-//                     recv.type == "ACTION" &&
-//                       recv.payload &&
-//                       !_.isEmpty(recv.payload)
-//                       ? JSON.stringify(recv.payload)
-//                       : "",
-//                   psnotann: template_code,
-//                   psnotstp: recv.type == "ACTION" ? pushNotSubType : "",
-//                   psnotedm: recv.type == "ACTION" ? recv.payload.body : {},
-//                   psnoturl: recv.msgUrl,
-//                   psnotimg: imagePath
-//                 });
-//               }
-//             } else {
-//               failed = failed + recv.receivers_uid.length;
-//             }
-//           })
-//           .catch((error) => {
-//             console.log(error.response.data.errors)
-//             //return reject(error);
-//           });
-//       }
-
-//       await psnotdvh.update(
-//         {
-//           psnotscn: sent, // - warning_user.length,
-//           psnotfcn: failed, //warning_user.length,
-//           psnotist: "CMP",
-//           psnotext: "",
-//           psnotdvd: new Date(),
-//           psnotcmd: new Date(),
-//         },
-//         {
-//           where: {
-//             psnothrf: pRef,
-//           },
-//         }
-//       );
-
-//       return resolve(true);
-//     } catch (error) {
-//       // console.error("Error Executing Push Notification", error && error.response ? error.response.data ? error.response.data : error.response : error);
-//       return resolve(false);
-//     }
-//   });
-// }
-
 async function formatReceiver(email, channel) {
   return new Promise(async (resolve, reject) => {
     try {
@@ -3758,159 +3290,6 @@ async function retrieveTrncde(req, trncde) {
   });
 }
 
-async function infoBipWhatsapp(receiver_object, template, type, sender, channel) {
-  return new Promise(async (resolve, reject) => {
-    //let url = channel.pschnenp + "/whatsapp/1/message/template";
-    let url = "https://" + channel.pschnenp + "/whatsapp/1/message/template";
-    let headers = {
-      "Authorization": "App " + channel.pschnapk,
-      "Content-Type": "application/json",
-      "Accept": "application/json"
-    }
-
-    // Write Header
-    let pRef = uuidv4();
-    await psnotdvh.create({
-      psnothrf: pRef,
-      psnotcde: template.psnotcde ? template.psnotcde : "",
-      psnotchn: "WAP",
-      psnotpic: sender
-    });
-
-    // Calculate Receivers Count
-    let sent = 0;
-    let failed = 0;
-
-    for (var i = 0; i < receiver_object.length; i++) {
-      let recv = receiver_object[i];
-      // Check Receiver Preferred Language
-      let recipient = recv.receivers;
-      for (var z = 0; z < recipient.length; z++) {
-        let to = recipient[z];
-        let body = {
-          messages: [{
-            "from": channel.pschnunm,
-            "to": to,
-            "messageId": pRef,
-            "content": {
-              "templateName": recv.externalTemplateName,
-              "templateData": {
-                "body": {
-                  "placeholders": recv.metadata
-                }
-              },
-              "language": recv.language == "1" ? "en" : recv.language == "2" ? "ms" : "zh_CN"
-            }
-          }
-          ]
-        }
-
-        await postAPI(url, body, headers, sender, "").then(async (resp) => {
-          console.log("Resp", resp);
-          sent++;
-          // await psnotdvh.update({
-          //   psnotist: "CMP",
-          //   psnotdvd: new Date(),
-          //   psnotcmd: new Date(),
-          //   psnotfcn: 0,
-          //   psnotscn: 1
-          // }, {
-          //   where: {
-          //     psnothrf: pRef
-          //   }
-          // });
-
-          // // Write Success Body
-          await psnotdev.create({
-            psnotref: uuidv4(),
-            psnothrf: pRef,
-            psnottyp: type,
-            psnotttl: recv.externalTemplateName,
-            psnotmsg: recv.content,
-            psnotobj: "",
-            psnotchn: "WAP",
-            psnotist: "CMP",
-            psnotdvd: new Date(),
-            psnotcmd: new Date(),
-            psnotrcv: to,
-            psnotrcc: "",
-            psnotcif: "",
-            psnotlng: recv.language,
-            // psnotext: resp.id
-          })
-        }).catch(err => {
-          failed++;
-          console.log("Send Whatsapp Template Error: ", err.response && err.response.data ? err.response.data.requestError : err.response);
-          //return reject(err);
-        });
-      }
-    }
-
-    await psnotdvh.update(
-      {
-        psnotscn: sent, // - warning_user.length,
-        psnotfcn: failed, //warning_user.length,
-        psnotist: "CMP",
-        psnotext: "",
-        psnotdvd: new Date(),
-        psnotcmd: new Date(),
-      },
-      {
-        where: {
-          psnothrf: pRef,
-        },
-      }
-    );
-
-    return resolve(true);
-  });
-}
-
-function getInfobipWhatsappTemplate(notificationCategory, templateID, sender) {
-  return new Promise(async (resolve, reject) => {
-    // Get Channel
-    await pschnncp.findOne({
-      where: {
-        psncpcde: notificationCategory
-      }, raw: true,
-      attributes: ["pschncde"]
-    }).then(async (chnncp) => {
-      if (chnncp) {
-        await pschnpar.findOne({
-          where: {
-            pschncde: chnncp.pschncde
-          }, raw: true
-        }).then(async (chnpar) => {
-          if (chnpar) {
-            let url = "https://" + chnpar.pschnenp + "/whatsapp/2/senders/" + chnpar.pschnunm + "/templates/" + templateID;
-            let headers = {
-              "Authorization": "App " + chnpar.pschnapk,
-              "Content-Type": "application/json",
-              "Accept": "application/json"
-            }
-
-            let whatsappTemplateDetail = await getAPI(url, {}, headers, sender, "O", true).catch(err => {
-              console.log("Get Whatsapp Templates Error: ", err && err.response ? err.response.data ? err.response.data : err.response : err);
-              return {};
-            });
-            return resolve(whatsappTemplateDetail);
-          } else {
-            return reject({ err: "Channel Not Found" });
-          }
-        }).catch((err) => {
-          console.log(err);
-          return reject({ err: err });
-        });
-      } else {
-        return reject({ err: "Category Not Found" });
-      }
-    }).catch((err) => {
-      console.log(err);
-      return reject({ err: err });
-    });
-  });
-}
-
 function csvParse(filename) {
   return new Promise(async (resolve, reject) => {
     let rows = [];
@@ -4041,6 +3420,14 @@ async function filterByNotificationPermission(toSend, notCat) {
   });
 }
 
+async function getSysPar() {
+  return new Promise(async (resolve, reject) => {
+    let syspar = await pssyspar.findOne({ raw: true });
+    if (!syspar) return resolve(false);
+    else return resolve(syspar);
+  });
+}
+
 module.exports = {
   retrieveGenCodes,
   retrieveSpecificGenCodes,
@@ -4070,7 +3457,6 @@ module.exports = {
   getAPI,
   postAPI,
   generatePassword,
-  // lockPDF,
   generateRandomLetterNum,
   generateRandomText,
   formatDecimal,
@@ -4080,11 +3466,9 @@ module.exports = {
   request_otp,
   verify_otp,
   retrieveRecipientsBySegmentRules,
-  // send_push,
   writeImage,
   validateEmailFormat,
   removeBeginningZero,
-  createDamoovAccount,
   writeRequestToMember,
   authorizeRequest,
   sendEmail,
@@ -4092,7 +3476,6 @@ module.exports = {
   formatEmailRecvContent,
   formatPushRecvContent,
   bulkSendEmail,
-  // osSendPush,
   formatReceiver,
   getTemplateChannel,
   countPromoCodeUsage,
@@ -4100,12 +3483,10 @@ module.exports = {
   generateRequest,
   retrieveTrncde,
   formatOtherContent,
-  // shortenURL,
-  infoBipWhatsapp,
   formatWhatsappRecvContent,
-  getInfobipWhatsappTemplate,
   csvParse,
   getTemplateInformation,
   filterByNotificationPermission,
-  writeResponseLog
+  writeResponseLog,
+  getSysPar
 };
