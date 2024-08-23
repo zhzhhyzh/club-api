@@ -10,7 +10,7 @@ const pstrnscd = require("../controllers/pstrnscd-controller");
 // @route   GET api/pstrnscd/find-one
 // @desc    Find Transaction Parameter
 // @access  Private
-router.get("/detail", authenticateRoute, pstrnscd.detail);
+router.get("/detail", authenticateRoute, pstrnscd.findOne);
 
 // @route   GET api/pstrnscd/list
 // @desc    List Transaction Parameter
