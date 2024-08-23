@@ -62,9 +62,17 @@ exports.list = async (req, res) => {
       "pstiedsc",
       "pscrdcde",
       "pstields",
+      "pstiesqn",
+      "pstievfq",
+      "pstievtm",
+      "pstiembf",
+      "pstiembt",
+      "pstiernf",
+      "pstierft",
+      "pscrdfce",
+      "pstieacc",
       "pstiests",
-      "pstiemfc",
-      "pstieefc",
+      "pstiestd",
     ],
   });
 
@@ -78,6 +86,14 @@ exports.list = async (req, res) => {
         obj.pstievfq
       );
       obj.pstievfqdsc = frq.prgedesc ? frq.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.pstiests)) {
+      let sts = await common.retrieveSpecificGenCodes(
+        req,
+        "YESORNO",
+        obj.pstiests
+      );
+      obj.pstiestsdsc = sts.prgedesc ? sts.prgedesc : "";
     }
 
     newRows.push(obj);
@@ -109,6 +125,22 @@ exports.findOne = (req, res) => {
       })
       .then(async (data) => {
         if (data) {
+          if (!_.isEmpty(data.pstievfq)) {
+            let frq = await common.retrieveSpecificGenCodes(
+              req,
+              "FREQ",
+              data.pstievfq
+            );
+            data.pstievfqdsc = frq.prgedesc ? frq.prgedesc : "";
+          }
+          if (!_.isEmpty(data.pstiests)) {
+            let sts = await common.retrieveSpecificGenCodes(
+              req,
+              "YESORNO",
+              data.pstiests
+            );
+            data.pstiestsdsc = sts.prgedesc ? sts.prgedesc : "";
+          }
           return returnSuccess(200, data, res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
       })
@@ -156,6 +188,9 @@ exports.create = async (req, res) => {
           pstiernf: req.body.pstiernf,
           pstierft: req.body.pstierft,
           pscrdfce: req.body.pscrdfce,
+          pstieacc: req.body.pstieacc,
+          pstiests: req.body.pstiests,
+          pstieacc: new Date(),
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         };
@@ -282,6 +317,9 @@ exports.update = async (req, res) => {
           pstiernf: req.body.pstiernf,
           pstierft: req.body.pstierft,
           pscrdfce: req.body.pscrdfce,
+          pstieacc: req.body.pstieacc,
+          pstiests: req.body.pstiests,
+          pstieacc: req.body.pstiests===tiecde.pstiests?tiecde.pstiests:new Date(),
           mntuser: req.user.psusrunm,
         };
 

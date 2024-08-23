@@ -161,8 +161,8 @@ async function writeMntLog(
             prmntfile: file,
             prmntkey: mntKey,
             prfieldnme: key,
-            prfldolddta: oldData[key] ? "" + oldData[key] : "",
-            prfldnewdta: newData[key] ? "" + newData[key] : "",
+            prfldolddta: oldData[key] || oldData[key]===0 ? "" + oldData[key] : "",
+            prfldnewdta: newData[key] || newData[key]===0? "" + newData[key] : "",
             praction: action,
             prmntusr: user,
           };
