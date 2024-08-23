@@ -81,3 +81,80 @@ exports.list_upcoming = async (req, res) => {
 
     return returnSuccess(200, newRows, res);
 }
+
+exports.book_class = async (req, res) => {
+    let class_ref = req.body.pstrcref ? req.body.pstrcref : "";
+    if (!class_ref || _.isEmpty('' + class_ref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+    let training_class = await pstrcpar.findOne({
+        where: {
+            pstrcref: class_ref
+        }, raw: true
+    });
+
+    if (training_class) {
+        // Check Participant Capacity
+        // Get Participants
+        let participants = await pstrcpcr.count({
+            where: {
+                pstrcref: training_class.pstrcref
+            }
+        });
+
+        let isFull = "N";
+        if (participants && participants > 0 && participants > cls.pstrccap) isFull = "Y"
+        else isFull = "N"
+
+        if (isFull) return returnError(req, 500, "CLASSFULLYBOOKED", res);
+        else {
+            await pstrcpcr.create({
+                pstrcref: training_class.pstrcref,
+                psmbruid: req.user.psmbruid,
+            })
+
+            // Push Notification??
+
+            return returnSuccessMessage(req, 200, "BOOKINGSUCCESS", res);
+        }
+    } else return returnError(req, 500, "NORECORDFOUND", res);
+}
+
+exports.cancel_class = async (req, res) => {
+    let class_ref = req.body.pstrcref ? req.body.pstrcref : "";
+    if (!class_ref || _.isEmpty('' + class_ref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+    let training_class = await pstrcpar.findOne({
+        where: {
+            pstrcref: class_ref
+        }, raw: true
+    });
+
+    if (training_class) {
+        // Check Class Status
+        if (training_class.pstrcsts != 'A' || training_class.pstrcsts != 'R') {
+            return returnError(req, 500, "INVALIDSTATUSTOCANCEL", res);
+        }
+
+        // Any Other Requirements????
+
+        let participation = await pstrcpcr.findOne({
+            where: {
+                pstrcref: class_ref,
+                psmbruid: req.user.psmbruid,
+            }, raw: true
+        });
+        if (!participation) return returnError(req, 500, "CLASSNOTBOOKED", res);
+        else {
+            await pstrcpcr.destroy({
+                where: {
+                    id: participation.id
+                }
+            });
+
+            // Push Notification??
+
+            return returnSuccessMessage(req, 200, 'CLASSCANCELLED', res);
+        }
+
+    } else return returnError(req, 500, "NORECORDFOUND", res);
+}
