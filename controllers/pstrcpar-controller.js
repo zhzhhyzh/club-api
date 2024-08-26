@@ -69,12 +69,32 @@ exports.list_upcoming = async (req, res) => {
         let class_status = await common.retrieveSpecificGenCodes(req, "TRCSTS", cls.pstrcsts);
         if (class_status && !_.isEmpty(class_status.prgedesc)) class_status = class_status.prgedesc;
         else class_status = cls.pstrcsts;
-
         cls.pstrcstsdsc = class_status;
 
         // Calculate Capacity in Percentage
         let percentage = (participants / cls.pstrccap) * 100;
         cls.remaining_capacity_perc = percentage;
+
+        // Check Booking Status
+        let booking = await pstrcpcr.findOne({
+            where: {
+                pstrcref: cls.pstrcref,
+                psmbruid: req.user.psmbruid
+            }, raw: true
+        });
+
+        if (booking) {
+            cls.booking_status = "B"
+            cls.booking_status_description = "Booked"
+        } else {
+            if (percentage == 100) {
+                cls.booking_status = "F"
+                cls.booking_status_description = "Fulled"
+            } else {
+                cls.booking_status = "A"
+                cls.booking_status_description = "Available"
+            }
+        }
 
         newRows.push(cls);
     }
