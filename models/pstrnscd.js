@@ -7,7 +7,6 @@ module.exports = (sequelize, Sequelize) => {
       pstrnscd: {
         type: Sequelize.STRING(25),
         allowNull: false,
-        unique: "unique_key",
         // Transaction Code
       },
       pstrndsc: {
@@ -56,15 +55,10 @@ module.exports = (sequelize, Sequelize) => {
     },
     { freezeTableName: true },
     {
-      uniqueKeys: {
-        unique_key: {
-          fields: ["prtrnscod"],
-        },
-      },
       indexes: [
         {
           unique: true,
-          fields: ["prtrnscd"],
+          fields: ["pstrnscd"],
         },
       ],
     }
