@@ -55,6 +55,14 @@ const prfunl07 = "Action Label 07";
 const prfunl08 = "Action Label 08";
 const prfunl09 = "Action Label 09";
 const prfunl10 = "Action Label 10";
+//pscmkpar
+const pscmkcde = "Checker Maker Code";
+const pscmkdsc = "Checker Maker Description";
+const pscmklds = "Checker Maker Local Description";
+const pscmkgrp = "User Group";
+const pscmkaac = "Approve Action";
+const pscmkrac = "Reject Action";
+const pscmkred = "Content URL";
 //prfunacs
 const pracsfun = "Accessable Function";
 const pracsrol = "Accessable Role";
@@ -887,4 +895,13 @@ module.exports = {
   pstrndrc,
   pstrnrec,
   pstrnarb,
+    //pscmkpar
+    pscmkcde: pscmkcde,
+    pscmkdsc: pscmkdsc,
+    pscmklds: pscmklds,
+    pscmkgrp: pscmkgrp,
+    pscmkaac: pscmkaac,
+    pscmkrac: pscmkrac,
+    pscmkred: pscmkred,
+  
 };
