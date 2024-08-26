@@ -18,6 +18,7 @@ const igcifmas = db.igcifmas;
 const pschnpar = db.pschnpar;
 const psprdtyp = db.psprdtyp;
 const psprdcat = db.psprdcat;
+const pscmkpar = db.pscmkpar;
 
 const Op = db.Sequelize.Op;
 
@@ -580,6 +581,34 @@ router.get("/fieldNames", authenticateRoute, async (req, res) => {
   }
 
   return returnSuccess(200, newData, res);
+});
+
+// @route   POST api/ddl/pscmkpar
+// @desc    Checker Maker Parameter
+// @access  Private
+router.get("/pscmkpar", authenticateRoute, async (req, res) => {
+  let option = {};
+  let usergroup = await prwrkusr.findOne({
+    where: { prwrkusr: req.user.psusrunm },
+    raw: true,
+    attributes: ["prwrkcde"],
+  });
+  if (usergroup) option.pscmkgrp = usergroup.prwrkcde;
+  else return returnSuccess(200, { data: [] }, res);
+  pscmkpar
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["pscmkcde", "pscmkdsc"],
+    })
+    .then((mbr) => {
+      if (mbr) return returnSuccess(200, { data: mbr }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
 });
 async function match(obj, val) {
   return new Promise((resolve, reject) => {
