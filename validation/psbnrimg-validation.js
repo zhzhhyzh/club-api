@@ -4,7 +4,7 @@ const isEmpty = require('./is-empty');
 module.exports = function validateBnrImgInput(data, type) {
   if (!type) type = '';
   let errors = {};
-  data.id = !isEmpty(data.id) ? data.id : '';
+  data.id = !isEmpty(data.id) ? data.id : 0;
   data.psbnrdsc = !isEmpty(data.psbnrdsc) ? data.psbnrdsc : '';
   data.psbnrimg = !isEmpty(data.psbnrimg) ? data.psbnrimg : '';
   data.psbnrrdr = !isEmpty(data.psbnrrdr) ? data.psbnrrdr : '';
@@ -19,7 +19,7 @@ module.exports = function validateBnrImgInput(data, type) {
     else if (data.psbnrimg.length > 255) errors.psbnrimg = "INVALIDVALUELENGTH&255";
     
   } else {
-    if (Validator.isEmpty(data.id)) errors.id = "FIELDISREQUIRED";
+    if (parseInt(data.id) == 0) errors.id = "FIELDISREQUIRED";
     
     if (Validator.isEmpty('' + data.psbnrsqn) || data.psbnrsqn < 0) errors.psbnrsqn = "INVALIDDATAVALUE";
 

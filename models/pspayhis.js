@@ -3,7 +3,7 @@
 module.exports = (sequelize, Sequelize) => {
   const pspayhis = sequelize.define("pspayhis", {
     psmbruid: {
-      type: Sequelize.STRING(25),
+      type: Sequelize.STRING(255),
       allowNull: false,
       // Member UID
     },

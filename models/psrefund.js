@@ -3,7 +3,7 @@
 module.exports = (sequelize, Sequelize) => {
   const psrefund = sequelize.define("psrefund", {
     psrefrfn: {
-      type: Sequelize.STRING(50),
+      type: Sequelize.STRING(255),
       allowNull: false,
       // Refund Reference Number - Auto Generate (UUIDV4)
     },

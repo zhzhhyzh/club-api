@@ -132,8 +132,8 @@ exports.list = async (req, res) => {
     if (req.query.search) {
         option = {
             [Op.or]: [
-                { prfuncde: { [Op.like]: req.query.prfuncde + '%' } },
-                { prfuncde: req.query.prfuncde }
+                { prfuncde: { [Op.like]: req.query.search + '%' } },
+                { prfuncde: req.query.search }
             ]
         }
         // from = 0;

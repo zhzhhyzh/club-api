@@ -3,7 +3,7 @@
 module.exports = (sequelize, Sequelize) => {
   const psresvwl = sequelize.define("psresvwl", {
     pswtlrfn: {
-      type: Sequelize.STRING(50),
+      type: Sequelize.STRING(255),
       allowNull: false,
       // Waiting List Reference Number - Auto Generate (UUIDV4)
     },
