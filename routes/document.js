@@ -28,4 +28,9 @@ router.post("/remove", document.remove);
 // @access  Private
 router.post("/bulk_upload", document.bulk_upload);
 
+// @route   POST api/document/download
+// @desc    Download Document
+// @access  Private
+router.post("/download", document.download);
+
 module.exports = router;

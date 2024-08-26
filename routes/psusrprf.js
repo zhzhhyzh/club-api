@@ -114,6 +114,12 @@ router.get("/home", authenticateRoute, psusrprf.home);
 // @access  Private
 router.post('/subscribe', authenticateRoute, psusrprf.subscribe);
 
+// @route   POST api/psusrprf/change_admin_pwd
+// @desc    Admin Change Password
+// @access  Public
+router.post('/change_admin_pwd', psusrprf.change_admin_pwd);
+
+
 // @route   POST api/psusrprf/request_reset
 // @desc    Request Reset Password
 // @access  Public

@@ -16,4 +16,10 @@ router.get("/detail", authenticateRoute, mntlogpf.findOne);
 // @access  Private
 router.get("/list", authenticateRoute, mntlogpf.list);
 
+// @route   GET api/mntlog/sub_list
+// @desc    List Sub Maintenance Log
+// @access  Private
+router.get("/sub_list", authenticateRoute, mntlogpf.sub_list);
+
+
 module.exports = router;
