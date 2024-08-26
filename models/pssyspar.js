@@ -12,25 +12,10 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: ""
       // Company ID Number
     },
-    psvchmax: {
-      type: Sequelize.INTEGER,
-      defaultValue: 3
-      // Maximum Saved Vehicle
-    },
-    psdrvmax: {
-      type: Sequelize.INTEGER,
-      defaultValue: 3
-      // Maximum Saved Driver
-    },
-    pstrknod: {
-      type: Sequelize.INTEGER,
-      defaultValue: 1
-      // Minimum Day of turning off tracking
-    },
-    pstrkxod: {
-      type: Sequelize.INTEGER,
-      defaultValue: 30
-      // Maximum Day of turning off Tracking
+    prpwdpol: {
+      type: Sequelize.STRING(1),
+      defaultValue: "N"
+      // Password Policy Indicator (YESORNO)
     },
     pslotime: {
       type: Sequelize.INTEGER,

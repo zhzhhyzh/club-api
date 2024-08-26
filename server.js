@@ -63,6 +63,7 @@ const psnotgrp = require("./routes/psnotgrp");
 const psnotgrd = require("./routes/psnotgrd");
 const pschnpar = require("./routes/pschnpar");
 const pschnncp = require("./routes/pschnncp");
+const pstrcpar = require("./routes/pstrcpar");
 
 // MISC Routes
 const document = require('./routes/document');
@@ -154,6 +155,7 @@ app.use('/api/psnotgrp', psnotgrp);
 app.use('/api/psnotgrd', psnotgrd);
 app.use('/api/pschnpar', pschnpar);
 app.use('/api/pschnncp', pschnncp);
+app.use('/api/pstrcpar', pstrcpar);
 
 // MISC Routes
 app.use('/api/document', document);

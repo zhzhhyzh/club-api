@@ -32,6 +32,8 @@ const VALIDUSER = "Valid User";
 const VOUCHERVOIDED = "Voucher Voided";
 const OTPSENT = "An OTP already send to your contact number";
 const ADDEDTOWAITINGLIST = "Name Added to Waiting List";
+const BOOKINGSUCCESS = "Booking Success";
+const CLASSCANCELLED = "Class Cancelled Successfully";
 
 module.exports = {
     USERCREATED: USERCREATED,
@@ -67,5 +69,7 @@ module.exports = {
     VALIDUSER: VALIDUSER,
     VOUCHERVOIDED: VOUCHERVOIDED,
     OTPSENT: OTPSENT,
-    ADDEDTOWAITINGLIST: ADDEDTOWAITINGLIST
+    ADDEDTOWAITINGLIST: ADDEDTOWAITINGLIST,
+    BOOKINGSUCCESS: BOOKINGSUCCESS,
+    CLASSCANCELLED: CLASSCANCELLED
 }

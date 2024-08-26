@@ -15,7 +15,8 @@ const prfuncde = db.prfuncde;
 const prfunacs = db.prfunacs;
 const psusrscb = db.psusrscb;
 const psmbrprf = db.psmbrprf;
-const mcmchpic = db.mcmchpic;
+const prpwdpol = db.prpwdpol;
+const pssyspar = db.pssyspar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -683,11 +684,11 @@ exports.request_reset = async (req, res) => {
 
     // Find Member
     let member = await psmbrprf.findOne({
-        where:{
+        where: {
             psmbrphn: username
-        },raw:true
+        }, raw: true
     });
-    if(!member) return returnError(req, 500, 'USERNOTFOUND', res);
+    if (!member) return returnError(req, 500, 'USERNOTFOUND', res);
 
     let uid = uuidv4();
     req.user = { psusrunm: username };
@@ -974,6 +975,17 @@ exports.change_password = async (req, res) => {
     //Validation
     const { errors, isValid } = prResetPassValidation(req.body);
     if (!isValid) return returnError(req, 400, errors, res);
+
+
+    let flag = await validatePassword(newpassword);
+    if (!flag.flag) {
+        let messages = '';
+        for (var i = 0; i < flag.error.length; i++) {
+            let obj = flag.error[i];
+            messages += '<p>' + obj + '</p>';
+        }
+        return res.status(400).json({ message: { 'newpassword': messages } });
+    }
 
     psusrprf.findOne({
         where: {
@@ -1812,8 +1824,8 @@ async function formatAction(item, selected) {
 async function validatePassword(password) {
     return new Promise(async (resolve, reject) => {
         try {
-            // let syspar = await common.checkSysPar();
-            let syspar = null;
+            let syspar = await common.getSysPar();
+            // let syspar = null;
             if (syspar && syspar.prpwdpol == 'Y') {
                 let pwdpols = await prpwdpol.findOne({
                     where: {
