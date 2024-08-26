@@ -26,7 +26,7 @@ exports.list_upcoming = async (req, res) => {
     if (_.isNaN(date.getTime())) return returnError(req, 400, { start_date: "INVALIDDATAVALUE" }, res);
 
     // Format Start Time
-    let currentTimeHH = date.getHour();
+    let currentTimeHH = date.getHours();
     let currentTimeMM = date.getMinutes();
     let formattedTime = currentTimeHH + "" + currentTimeMM;
     formattedTime = parseInt(formattedTime);
