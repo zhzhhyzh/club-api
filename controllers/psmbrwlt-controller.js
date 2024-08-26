@@ -1,6 +1,7 @@
 // Import
 const db = require("../models");
 const _ = require("lodash");
+const qrcode = require("qrcode");
 
 // Table File
 const psmbrprf = db.psmbrprf;
@@ -24,7 +25,7 @@ exports.my_balance = async (req, res) => {
 
     // Retrieve Wallet Latest Transaction
     let wallets = [];
-    let record_number = req.query.record_number ? req.query.record_number : "5"
+    let record_number = req.query.record_number ? req.query.record_number : 5
     for (var i = 0; i < wallet_balance.length; i++) {
         let wallet = wallet_balance[i];
 
@@ -36,8 +37,8 @@ exports.my_balance = async (req, res) => {
             }, raw: true, order: [['createdAt', 'desc']], limit: record_number
         });
 
-        for (var i = 0; i < transactions.length; i++) {
-            let trx = transactions[i];
+        for (var j = 0; j < transactions.length; j++) {
+            let trx = transactions[j];
 
             // Check Debit & Credit
             let trns = await get_transaction_code(trx.pstrnscd);
@@ -419,6 +420,22 @@ exports.manual_transaction = async (req, res) => {
             return returnError(req, 500, "UNEXPECTEDERROR", res);
         }
     });
+}
+
+exports.wallet_qr = async (req, res) => {
+    // Find Wallet
+    let wallet = await psmbrwlt.findOne({
+        where: {
+            psmbruid: req.user.psmbruid
+        }, raw: true
+    });
+    if (!wallet) return returnError(req, 500, "NORECORDFOUND", res);
+    else {
+        // Generate QR Code
+        qrcode.toDataURL(wallet.pswltref, (err, qr) => {
+            return returnSuccess(200, { qr: qr }, res);
+        });
+    }
 }
 
 function get_transaction_code(trns_code) {

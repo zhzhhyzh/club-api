@@ -10,7 +10,7 @@ module.exports = (sequelize, Sequelize) => {
     },
     pstrndsc: {
       type: Sequelize.STRING(255),
-      allowNull:false,
+      allowNull: false,
       // Transaction Description
     },
     pstrnlds: {
@@ -19,7 +19,7 @@ module.exports = (sequelize, Sequelize) => {
     },
     pstrnaft: {
       type: Sequelize.STRING(10),
-      allowNull:false,
+      allowNull: false,
       // Transaction Affect Code ( General Code - AFTCDE, BL - Balance, FE - Fee, TX - Tax )
     },
     pstrnaf2: {
@@ -49,17 +49,10 @@ module.exports = (sequelize, Sequelize) => {
     }
   }, { freezeTableName: true },
     {
-      uniqueKeys: {
-        unique_key: {
-          fields: [
-            'prtrnscod'
-          ]
-        }
-      },
       indexes: [
         {
           unique: true,
-          fields: ['prtrnscd']
+          fields: ['pstrnscd']
         }
       ]
     });

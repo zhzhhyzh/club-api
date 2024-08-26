@@ -21,6 +21,11 @@ router.get("/my_balance", authenticateRoute, psmbrwlt.my_balance);
 // @access  Private
 router.get("/wallet_history", authenticateRoute, psmbrwlt.wallet_history);
 
+// @route   GET api/psmbrwlt/wallet_qr
+// @desc    Show My Wallet QR Code
+// @access  Private
+router.get("/wallet_qr", authenticateRoute, psmbrwlt.wallet_qr);
+
 // @route   POST api/psmbrwlt/topup_wallet
 // @desc    Topup Member Wallet (Admin)
 // @access  Private
