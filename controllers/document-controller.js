@@ -288,7 +288,7 @@ exports.upload = async (req, res) => {
                     }
                     let sysfnm = prdmainfilename;
                     newRows = { sysfnm: sysfnm, orgfnm: orgfnm, ext: ext.toString().toLowerCase() }
-                    await psdocmas.create({ psdocfnm: sysfnm, psdoconm:orgfnm,psdocudt: new Date(), psdocext:ext.toString().toLowerCase()})
+                    await psdocmas.create({ psdocfnm: sysfnm, psdoconm: orgfnm, psdocudt: new Date(), psdocext: ext.toString().toLowerCase() })
                     console.log("Image is successfully uploaded")
                     return returnSuccess(200, { document: newRows }, res);
                 } else return returnError(req, 500, "UNEXPECTEDERROR", res);
@@ -408,7 +408,7 @@ exports.bulk_upload = async (req, res) => {
                 console.log(err)
                 return returnError(req, 500, "UNEXPECTEDERROR", res);
             }
-            
+
             console.log("Req.Files", req.files);
             if (req.files.length < 1) return returnError(req, 500, "DOCUMENTISREQUIRED", res);
 
@@ -516,7 +516,7 @@ exports.bulk_upload = async (req, res) => {
                     newRows = { sysfnm: sysfnm, orgfnm: orgfnm, ext: ext.toString().toLowerCase() }
                     console.log("File Uploaded -- <" + (i + 1) + ">", newRows);
                     successUploaded.push(newRows);
-                    await psdocmas.create({ psdocfnm: sysfnm, psdoconm:orgfnm,psdocudt: new Date(), psdocext:ext.toString().toLowerCase()})
+                    await psdocmas.create({ psdocfnm: sysfnm, psdoconm: orgfnm, psdocudt: new Date(), psdocext: ext.toString().toLowerCase() })
 
                     // return returnSuccess(200, { document: newRows }, res);
                 } else {
@@ -538,4 +538,92 @@ exports.bulk_upload = async (req, res) => {
         console.log("Upload Image Error", err);
         return returnError(req, 500, "UNEXPECTEDERROR", res);
     }
+}
+
+exports.download = async (req, res) => {
+    let filename = req.body.filename ? req.body.filename : "";
+    if (!filename || filename == "")
+        return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+    // Find File
+    psdocmas.findOne({
+        where: {
+            psdocfnm: filename
+        }, raw: true
+    }).then((file) => {
+        if (file) {
+            let DIR = get_document_path(file.psdoctyp);
+
+            // if (file.psdoctyp == "1") DIR = constant.documentTempPath;
+            // else if (file.psdoctyp == "2") DIR = constant.storeFrontImagePath;
+            // else if (file.psdoctyp == "3") DIR = constant.storeProfilePictureImagePath;
+            // else if (file.psdoctyp == "4") DIR = constant.ssmImagePath;
+            // else if (file.psdoctyp == "5") DIR = constant.csvPath;
+
+            if (!fs.existsSync(DIR + filename)) return returnError(req, 500, "DOCUMENTNOTFOUND", res);
+            else {
+                let phyFile = `${DIR}${filename}`;
+                let filetype = filename.substring(filename.lastIndexOf(".") + 1, filename.length);
+                switch (filetype) {
+                    case "jpg":
+                    case "jpeg":
+                        res.set('Content-Type', 'image/jpeg');
+                        break;
+                    case "png":
+                        res.set('Content-Type', 'image/png');
+                        break;
+                    case "pdf":
+                        res.set('Content-Type', 'application/pdf');
+                        break;
+                    case "csv":
+                        res.set('Content-Type', 'text/csv');
+                        break;
+                    case "xls":
+                        res.set('Content-Type', 'application/vnd.ms-excel');
+                        break;
+                    case "xlsx":
+                        res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                        break;
+                    case "ppt":
+                        res.set('Content-Type', 'application/vnd.ms-powerpoint');
+                        break;
+                    case "pptx":
+                        res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+                        break;
+                    case "txt":
+                        res.set('Content-Type', 'text/plain');
+                        break;
+                    case "doc":
+                        res.set('Content-Type', 'application/msword');
+                        break;
+                    case "docx":
+                        res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+                        break;
+                    default:
+                        break;
+                }
+
+                res.download(phyFile, file.psdoconm);
+            }
+        } else return returnError(req, 500, "DOCUMENTNOTFOUND", res);
+    })
+};
+
+function get_document_path(type) {
+    return new Promise((resolve, reject) => {
+        let DIR = "";
+        if (type == 1) DIR = constant.documentTempPath;
+        else if (type == 2) DIR = constant.catalogueItemPath;
+        else if (type == 3) DIR = constant.voucherImagePath;
+        else if (type == 4) DIR = constant.cardLayoutPath;
+        else if (type == 5) DIR = constant.bannerImagePath;
+        else if (type == 6) DIR = constant.privilegeImagePath;
+        else if (type == 7) DIR = constant.RoomImagePath;
+        else if (type == 8) DIR = constant.firearmImagePath;
+        else if (type == 9) DIR = constant.applicantImage;
+        else if (type == 10) DIR = constant.applicationDocument;
+        else if (type == 11) DIR = constant.paymentDocument;
+
+        return resolve(DIR);
+    })
 }
