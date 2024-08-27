@@ -969,13 +969,12 @@ exports.profile = async (req, res) => {
 }
 
 exports.change_password = async (req, res) => {
-    const oldpassword = req.body.oldpassword
-    const newpassword = req.body.newpassword
+    const oldpassword = req.body.oldpassword;
+    const newpassword = req.body.newpassword;
+    // const conpassword = req.body.conpassword;
 
-    //Validation
     const { errors, isValid } = prResetPassValidation(req.body);
     if (!isValid) return returnError(req, 400, errors, res);
-
 
     let flag = await validatePassword(newpassword);
     if (!flag.flag) {
@@ -1011,7 +1010,7 @@ exports.change_password = async (req, res) => {
                             }
                         }).then(async () => {
                             common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: user.psusrunm }, raw: true }), user.psusrunm, 'C', user.psusrunm);
-                            return returnSuccessMessage(req, 200, "PASSWORDRESET", res);
+                            return returnSuccessMessage(req, 200, "PASSWORDCHANGED", res);
                         }).catch(err => {
                             console.log(err);
                             return returnError(req, 500, "UNEXPECTEDERROR", res);
@@ -1367,16 +1366,16 @@ exports.update = async (req, res) => {
         if (!user) return returnError(req, 400, { psusrunm: "USERNOTFOUND" }, res);
         // if(isNaN(new Date(req.body.updatedAt))||(new Date(user.updatedAt).getTime()!==new Date(req.body.updatedAt).getTime())) return returnError(req,500,"RECORDOUTOFSYNC",res)
 
-            if (user.psusreml !== req.body.psusreml) {
-                let validateUser = await psusrprf.findOne({
-                    where: {
-                        psusreml: req.body.psusreml
-                    },
-                    raw: true, attributes: ['psusreml']
-                })
-    
-                if(validateUser) return returnError(req, 400, { psusreml: "EMAILEXIST" }, res);
-            }
+        if (user.psusreml !== req.body.psusreml) {
+            let validateUser = await psusrprf.findOne({
+                where: {
+                    psusreml: req.body.psusreml
+                },
+                raw: true, attributes: ['psusreml']
+            })
+
+            if (validateUser) return returnError(req, 400, { psusreml: "EMAILEXIST" }, res);
+        }
         let obj = req.body;
 
         if (obj.psusrsts && obj.psusrsts != user.psusrsts) obj.psstsdt8 = new Date();
@@ -1430,7 +1429,7 @@ exports.update = async (req, res) => {
                 //     console.log(err);
                 //     return returnError(req, 500, "UNEXPECTEDERROR", res);
                 // });
-                common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: obj.id }, raw: true }), user.psusrunm, 'C', user.psusrunm,"User Profile",user.psusrunm);
+                common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: obj.id }, raw: true }), user.psusrunm, 'C', user.psusrunm, "User Profile", user.psusrunm);
                 return returnSuccessMessage(req, 200, "USERUPDATED", res);
             }).catch(err => {
                 console.log(err);
@@ -1687,7 +1686,7 @@ exports.change_admin_pwd = async (req, res) => {
                         id: user.id
                     }
                 }).then(async () => {
-                    common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: user.psusrunm }, raw: true }), user.psusrunm, 'C', user.psusrunm,"User Profile",user.psusrunm);
+                    common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: user.psusrunm }, raw: true }), user.psusrunm, 'C', user.psusrunm, "User Profile", user.psusrunm);
                     return returnSuccessMessage(req, 200, "PASSWORDCHANGED", res);
                 }).catch(err => {
                     console.log(err);
