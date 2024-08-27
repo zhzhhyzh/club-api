@@ -169,7 +169,8 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
                             id: created.id
                         }
                     });
-                    return returnSuccessMessage(req, 200, "EMAILSENT", res);
+                    return returnSuccess(200, { otp: new_otp }, res);
+                    // return returnSuccessMessage(req, 200, "EMAILSENT", res);
                 }
             }
         } else return returnSuccess(200, { otp: new_otp }, res);

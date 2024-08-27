@@ -4,13 +4,13 @@ const isEmpty = require('./is-empty');
 module.exports = function prResetPassValidation(data) {
   let errors = {};
 
-  // data.oldpassword = !isEmpty(data.oldpassword) ? data.oldpassword : '';
+  data.oldpassword = !isEmpty(data.oldpassword) ? data.oldpassword : '';
   data.newpassword = !isEmpty(data.newpassword) ? data.newpassword : '';
   data.conpassword = !isEmpty(data.conpassword) ? data.conpassword : '';
 
-  // if (Validator.isEmpty(data.oldpassword)) {
-  //   errors.oldpassword = "FIELDISREQUIRED";
-  // }
+  if (Validator.isEmpty(data.oldpassword)) {
+    errors.oldpassword = "FIELDISREQUIRED";
+  }
   if (Validator.isEmpty(data.newpassword)) {
     errors.newpassword = "FIELDISREQUIRED";
   } else {

@@ -22,6 +22,8 @@ const psmbrtrx = db.psmbrtrx;
 const pstrnscd = db.pstrnscd;
 const psmbrprg = db.psmbrprg;
 const psmbrrqt = db.psmbrrqt;
+const psmbrpem = db.psmbrpem;
+const psmbrnpm = db.psmbrnpm;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -348,23 +350,6 @@ exports.register = async (req, res) => {
     else mbt = "FREE";
 
     let pref_lang = "";
-    // let lang = await common.retrieveSpecificGenCodes(
-    //   req,
-    //   "LANG",
-    //   req.body.locale
-    // );
-
-    // if (!lang || _.isEmpty(lang.prgedesc)) {
-    //   let mbr_lang = await common.retrieveSpecificGenCodes(
-    //     req,
-    //     "MBR",
-    //     "PREFLANG"
-    //   );
-    //   if (mbr_lang && !_.isEmpty(lang.prgedesc)) pref_lang = lang.prgedesc;
-    // } else {
-    //   pref_lang = req.body.locale;
-    // }
-
     if (!pref_lang || pref_lang === "") pref_lang = "1";
 
     const t = await connection.sequelize.transaction();
@@ -380,7 +365,8 @@ exports.register = async (req, res) => {
           psmbrraw: req.body.psmbrphn,
           psmbreml: req.body.psmbreml,
           psmbrtyp: mbt,
-          psmbrpln: pref_lang
+          psmbrpln: pref_lang,
+          psmbrdob: req.body.psmbrdob
         },
         { transaction: t }
       ).then(async () => {
@@ -398,7 +384,6 @@ exports.register = async (req, res) => {
             await psusrprf.create({
               psusrunm: req.body.psmbreml,
               psusrnam: req.body.psmbrnme,
-              psmbrdob: req.body.psmbrdob,
               psusreml: req.body.psmbreml,
               psusrpwd: hash,
               psusrsts: "A",
@@ -485,28 +470,63 @@ exports.update_profile = async (req, res) => {
   });
 
   if (member) {
-    const t = await connection.sequelize.transaction();
+    // const t = await connection.sequelize.transaction();
 
     let err = {};
-    if (!req.body.psmbrnam || req.body.psmbrnam == "")
-      err.psmbrnam = "FIELDISREQUIRED";
-    if (!req.body.psmbreml || req.body.psmbreml == "")
-      err.psmbreml = "FIELDISREQUIRED";
-    if (!req.body.psmbrdob || req.body.psmbrdob == "")
-      err.psmbrdob = "FIELDISREQUIRED";
-    else if (isNaN(new Date(req.body.psmbrdob).getTime()))
-      err.psmbrdob = "INVALIDDATAVALUE";
+    let err_ind = false;
+    if (!req.body.psmbrnme || req.body.psmbrnme == "") {
+      err_ind = true;
+      err.psmbrnme = "FIELDISREQUIRED";
+    }
 
-    if (!_.isEmpty(err)) return returnError(req, 400, err, res);
+    if (!req.body.psmbrdob || req.body.psmbrdob == "") {
+      err_ind = true;
+      err.psmbrdob = "FIELDISREQUIRED";
+    }
+    else if (isNaN(new Date(req.body.psmbrdob).getTime())) {
+      err_ind = true;
+      err.psmbrdob = "INVALIDDATAVALUE";
+    }
+
+    if (!req.body.psmbrctc || req.body.psmbrctc == "") {
+      err_ind = true;
+      err.psmbrctc = "FIELDISREQUIRED"
+    } else {
+      // Check Country Code if Exist
+      let ctc_description = await common.retrieveSpecificGenCodes(req, "PHNPRE", req.body.psmbrctc);
+      if (!ctc_description || _.isEmpty('' + ctc_description.prgedesc)) {
+        err_ind = true;
+        err.psmbrctc = "INVALIDDATAVALUE"
+      }
+    }
+
+    if (!req.body.psmbrraw || req.body.psmbrraw == "") {
+      err_ind = true;
+      err.psmbrraw = "FIELDISREQUIRED"
+    }
+
+    if (err_ind) return returnError(req, 400, err, res);
+
+    let psmbrphn = member.psmbrphn
+    if (member.psmbrraw != req.body.psmbrraw) {
+      let prefix = req.body.psmbrctc;
+      prefix = prefix.replace("+", "");
+      psmbrphn = prefix + req.body.psmbrraw;
+    }
+
+    let update_payload = {
+      psmbrphn: psmbrphn,
+      psmbrctc: req.body.psmbrctc,
+      psmbrraw: req.body.psmbrraw
+    }
+
+    if (member.psmbrnme != req.body.psmbrnme) update_payload.psmbrnme = req.body.psmbrnme;
+    if (member.psmbrdob != req.body.psmbrdob) update_payload.psmbrdob = req.body.psmbrdob;
 
     psmbrprf
       .update(
-        {
-          psmbrnam: req.body.psmbrnam,
-          psmbreml: req.body.psmbreml,
-          psmbrdob: await common.formatDate(new Date(req.body.psmbrdob), "-"),
-        },
-        { where: { psmbruid: member.psmbruid }, transaction: t }
+        update_payload,
+        { where: { psmbruid: member.psmbruid } }
       )
       .then(async () => {
         psusrprf
@@ -569,7 +589,7 @@ exports.update_profile = async (req, res) => {
 };
 
 exports.profile = async (req, res) => {
-  if (req.user.psusrtyp != "MBR")
+  if (req.user.psusrrol != "MBR")
     return returnError(req, 500, "INVALIDAUTHORITY", res);
   else {
     psmbrprf
@@ -583,14 +603,6 @@ exports.profile = async (req, res) => {
         if (mbr) {
           mbr.id = mbr.psmbruid;
 
-          if (!_.isEmpty(mbr.psmbrchk)) {
-            let gencode = await common.retrieveSpecificGenCodes(
-              req,
-              "YESORNO",
-              mbr.psmbrchk
-            );
-            mbr.psmbrchkdsc = gencode.prgedesc ? gencode.prgedesc : "";
-          }
           if (!_.isEmpty(mbr.psmbrtyp)) {
             let tier = await pstiepar.findOne({
               where: { pstiecde: mbr.psmbrtyp },
@@ -1868,4 +1880,125 @@ exports.verify_email = async (req, res) => {
 
 exports.my_activities = async (req, res) => {
 
+}
+
+exports.user_permission = async (req, res) => {
+  let user_permission = await psmbrpem.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
+  if (user_permission) return returnSuccess(200, user_permission, res);
+  else {
+    return returnSuccess(200, {
+      psmbruid: req.user.psmbruid,
+      pspemnot: "N",
+      pspemloc: "N"
+    }, res);
+  }
+}
+
+exports.update_permission = async (req, res) => {
+  let user_permission = await psmbrpem.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
+  if (user_permission) {
+    // Update
+    await psmbrpem.update({
+      pspemnot: req.body.pspemnot,
+      pspemloc: req.body.pspemloc
+    }, {
+      where: {
+        id: user_permission.id
+      }
+    });
+  } else {
+    // Create
+    await psmbrpem.create({
+      psmbruid: req.user.psmbruid,
+      pspemnot: req.body.pspemnot,
+      pspemloc: req.body.pspemloc
+    });
+  }
+  return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+}
+
+exports.notification_permission = async (req, res) => {
+  let notification_permission = await psmbrnpm.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
+  if (notification_permission) {
+    return returnSuccess(200, notification_permission, res);
+  } else {
+    return returnSuccess(200, {
+      psmbruid: req.user.psmbruid,
+      psnpmmkt: "N",
+      psnpmgen: "N",
+      psnpmnew: "N"
+    }, res);
+  }
+}
+
+exports.update_notification_permission = async (req, res) => {
+  let notification_permission = await psmbrnpm.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
+  if (notification_permission) {
+    // Update
+    await psmbrnpm.update({
+      psnpmmkt: req.body.psnpmmkt,
+      psnpmgen: req.body.psnpmgen,
+      psnpmnew: req.body.psnpmnew
+    }, {
+      where: {
+        id: notification_permission.id
+      }
+    })
+  } else {
+    // Create
+    await psmbrnpm.create({
+      psmbruid: req.user.psmbruid,
+      psnpmmkt: req.body.psnpmmkt,
+      psnpmgen: req.body.psnpmgen,
+      psnpmnew: req.body.psnpmnew
+    })
+  }
+  return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+}
+
+exports.update_app_language = async (req, res) => {
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
+  if (!req.body.psmbrpln || _.isEmpty('' + req.body.psmbrpln)) return returnError(req, 400, { psmbrpln: "FIELDISREQUIRED" }, res);
+  else {
+    let lang_description = await common.retrieveSpecificGenCodes(req, "LANG", req.body.psmbrpln);
+    if (!lang_description || _.isEmpty('' + lang_description.prgedesc)) return returnError(req, 400, { psmbrpln: "INVALIDDATAVALUE" }, res);
+  }
+  
+  if (!member) return returnError(req, 500, "UNEXPECTEDERROR", res);
+  else {
+    await psmbrprf.update({
+      psmbrpln: req.body.psmbrpln
+    }, {
+      where: {
+        id: member.id
+      }
+    });
+
+    return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+  }
 }
