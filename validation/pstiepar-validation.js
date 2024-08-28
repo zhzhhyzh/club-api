@@ -10,11 +10,12 @@ module.exports = function validateTierCodeInput(data, type) {
   data.pstievtm = !isEmpty(data.pstievtm) ? data.pstievtm : '';
   data.pstiembf = !isEmpty('' + data.pstiembf) ? data.pstiembf : 0;
   data.pstiembt = !isEmpty(data.pstiembt) ? data.pstiembt : '';
-  data.pstiernf = !isEmpty(''+data.pstiernf) ? data.pstiernf : '';
-  data.pstierft = !isEmpty(data.pstierft) ? data.pstierft : 0;
+  data.pstiernf = !isEmpty(''+data.pstiernf) ? data.pstiernf : 0;
+  data.pstierft = !isEmpty(data.pstierft) ? data.pstierft : '';
   data.pscrdfce = !isEmpty(data.pscrdfce) ? data.pscrdfce : '';
   data.pstieacc = !isEmpty(data.pstieacc) ? data.pstieacc : 0;
   data.pstiests = !isEmpty(data.pstiests) ? data.pstiests : '';
+  data.pstiefew = !isEmpty(data.pstiefew) ? data.pstiefew : 0;
 
   if (Validator.isEmpty(data.pstiecde) && type == 'A') {
     errors.pstiecde = "FIELDISREQUIRED";
