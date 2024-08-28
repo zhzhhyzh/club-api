@@ -38,6 +38,8 @@ exports.list = async (req, res) => {
         }
     }
 
+    if(req.query.pscmkgrp) option.pscmkgrp = req.query.pscmkgrp
+
     const { count, rows } = await pscmkpar.findAndCountAll({
         limit: parseInt(limit),
         offset: from,

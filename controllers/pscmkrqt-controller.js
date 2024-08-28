@@ -22,7 +22,7 @@ const returnSuccessMessage = require("../common/successMessage");
 const common = require("../common/common");
 const general = require("../common/general");
 const connection = require("../common/db");
-const rewards_common = require("../common/rewards-common");
+// const rewards_common = require("../common/rewards-common");
 
 // Input Validation
 // const validatePsrwdtrxInput = require("../validation/psrwdtrx-validation");
@@ -360,13 +360,13 @@ exports.approve = async (req, res) => {
           mntuser: req.user.psusrunm,
         };
 
-        if(req.body.psrqtsts==="APV"&&rqt.pscmkcde==="CTRX"){
-            let psrwaccn = JSON.parse(rqt.psrqtbdy).psrwaccn
-            let pstrxtcd = JSON.parse(rqt.psrqtbdy).pstrxtcd
-            let trans = await pstrnscd.findOne({where:{pstrnscd:pstrxtcd},raw:true})
-            let balance = (await rewards_common.account_balance_inquiry(psrwaccn)).earned
-            if(trans&&trans.pstrndcr==="DR"&&balance<parseFloat((JSON.parse(rqt.psrqtbdy)).pstrxamt)) return returnError(req,500,"INSUFFICIENTBALANCE",res)
-        }
+        // if(req.body.psrqtsts==="APV"&&rqt.pscmkcde==="CTRX"){
+        //     let psrwaccn = JSON.parse(rqt.psrqtbdy).psrwaccn
+        //     let pstrxtcd = JSON.parse(rqt.psrqtbdy).pstrxtcd
+        //     let trans = await pstrnscd.findOne({where:{pstrnscd:pstrxtcd},raw:true})
+        //     let balance = (await rewards_common.account_balance_inquiry(psrwaccn)).earned
+        //     if(trans&&trans.pstrndcr==="DR"&&balance<parseFloat((JSON.parse(rqt.psrqtbdy)).pstrxamt)) return returnError(req,500,"INSUFFICIENTBALANCE",res)
+        // }
 
         const t = await connection.sequelize.transaction();
 
