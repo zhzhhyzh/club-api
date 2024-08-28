@@ -73,6 +73,7 @@ exports.list = async (req, res) => {
       "pstieacc",
       "pstiests",
       "pstiestd",
+      "pstiefew",
     ],
   });
 
@@ -181,6 +182,7 @@ exports.create = async (req, res) => {
           pstiedsc: req.body.pstiedsc,
           pstields: req.body.pstields,
           pstiesqn: req.body.pstiesqn,
+          pstiefew: req.body.pstiefew,
           pstievfq: req.body.pstievfq,
           pstievtm: req.body.pstievtm,
           pstiembf: req.body.pstiembf,
@@ -319,6 +321,7 @@ exports.update = async (req, res) => {
           pscrdfce: req.body.pscrdfce,
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
+          pstiefew: req.body.pstiefew,
           pstieacc: req.body.pstiests===tiecde.pstiests?tiecde.pstiests:new Date(),
           mntuser: req.user.psusrunm,
         };

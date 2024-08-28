@@ -49,6 +49,10 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.STRING(10),
             // Tier Renewal Fee Type
         },
+        pstiefew: {
+            type: Sequelize.DECIMAL(15,2),
+            // Fee % to eWallet
+        },
         pscrdfce: {
             type: Sequelize.STRING(255),
             // Card face

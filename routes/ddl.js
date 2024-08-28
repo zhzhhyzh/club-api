@@ -19,6 +19,7 @@ const pschnpar = db.pschnpar;
 const psprdtyp = db.psprdtyp;
 const psprdcat = db.psprdcat;
 const pscmkpar = db.pscmkpar;
+const prawrkgp = db.prawrkgp;
 
 const Op = db.Sequelize.Op;
 
@@ -216,6 +217,22 @@ router.get("/item", async (req, res) => {
     });
 });
 
+// @route   GET api/ddl/workgroup
+// @desc    Workgroup
+// @access  Private
+router.get("/workgroup", async (req, res) => {
+  prawrkgp
+    .findAll({ raw: true, attributes: ["prwrkcde", "prwrkdsc"] })
+    .then((workgroups) => {
+      if (workgroups)
+        return returnSuccess(
+          200,
+          { total: workgroups.length, data: workgroups },
+          res
+        );
+      else return returnSuccess(200, [], res);
+    });
+});
 // @route   POST api/ddl/month
 // @desc    Get Month
 // @access  Public
