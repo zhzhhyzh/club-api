@@ -60,7 +60,6 @@ exports.list = async (req, res) => {
       ["pstiecde", "id"],
       "pstiecde",
       "pstiedsc",
-      "pscrdcde",
       "pstields",
       "pstiesqn",
       "pstievfq",
@@ -181,7 +180,6 @@ exports.create = async (req, res) => {
           pstiecde: req.body.pstiecde,
           pstiedsc: req.body.pstiedsc,
           pstields: req.body.pstields,
-          pstiesqn: req.body.pstiesqn,
           pstiefew: req.body.pstiefew,
           pstievfq: req.body.pstievfq,
           pstievtm: req.body.pstievtm,
@@ -192,7 +190,7 @@ exports.create = async (req, res) => {
           pscrdfce: req.body.pscrdfce,
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
-          pstieacc: new Date(),
+          pstiestd: new Date(),
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         };
@@ -201,7 +199,7 @@ exports.create = async (req, res) => {
           .create(new_pstiepar)
           .then(async (data) => {
             if (
-              fs.existsSync(generalConfig.documentTempPath + req.body.pscrdfce)
+              fs.existsSync(generalConfig.documentTempPath + req.body.pscrdfce) && req.body.pscrdfce
             )
               await common.writeImage(
                 generalConfig.documentTempPath,
@@ -322,7 +320,7 @@ exports.update = async (req, res) => {
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
           pstiefew: req.body.pstiefew,
-          pstieacc: req.body.pstiests===tiecde.pstiests?tiecde.pstiests:new Date(),
+          pstiestd: req.body.pstiests===tiecde.pstiests?tiecde.pstiests:new Date(),
           mntuser: req.user.psusrunm,
         };
 

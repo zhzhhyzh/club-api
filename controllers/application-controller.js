@@ -35,14 +35,36 @@ exports.list = async (req, res) => {
   else from = parseInt(req.query.page) * parseInt(limit);
 
   let option = {};
+
+  let orArr = []
   if (req.query.search) {
-    option = {
+    orArr = [
+      { psaplref: { [Op.like]: "%" + req.query.search + "%" } },
+      { psaplref: req.query.search },
+      { psaplnme: { [Op.like]: "%" + req.query.search + "%" } },
+      { psaplnme: req.query.search },
+      { psaplidn: { [Op.like]: "%" + req.query.search + "%" } },
+      { psaplidn: req.query.search },
+    ]
+    let members = await psmbrprf.findAll({where:{
       [Op.or]: [
-        { psaplref: { [Op.like]: "%" + req.query.search + "%" } },
-        { psaplref: req.query.search },
+        { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
+        { psmbrphn: req.query.search },
       ],
+    }, raw:true})
+
+    let arr = []
+    for(var i =0;i<members.length;i++){
+      arr.push(members.psmbruid)
+    }
+
+    orArr.push({psmbruid:arr})
+    option = {
+      [Op.or]: orArr,
     };
+
   }
+
 
   if (req.query.psaplsts) option.psaplsts = req.query.psaplsts;
 
@@ -1604,8 +1626,8 @@ exports.list_documents = async (req, res) => {
   if (!_.isEmpty(req.query.search)) {
     option = {
       [Op.or]: [
-        { psaplref: { [Op.like]: "%" + req.query.search + "%" } },
-        { psaplref: req.query.search },
+        { psdocnme: { [Op.like]: "%" + req.query.search + "%" } },
+        { psdocnme: req.query.search },
       ],
     };
   }
