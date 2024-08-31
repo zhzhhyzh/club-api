@@ -11,6 +11,7 @@ const psmbrfap = db.psmbrfap;
 const psapldoc = db.psapldoc;
 const prgencde = db.prgencde;
 const psaplckl = db.psaplckl;
+const psmbrprf = db.psmbrprf;
 
 // Common Function
 const Op = db.Sequelize.Op;
