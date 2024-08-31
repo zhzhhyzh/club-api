@@ -20,6 +20,7 @@ const psprdtyp = db.psprdtyp;
 const psprdcat = db.psprdcat;
 const pscmkpar = db.pscmkpar;
 const prawrkgp = db.prawrkgp;
+const pstiepar = db.pstiepar;
 
 const Op = db.Sequelize.Op;
 
@@ -620,6 +621,28 @@ router.get("/pscmkpar", authenticateRoute, async (req, res) => {
     })
     .then((mbr) => {
       if (mbr) return returnSuccess(200, { data: mbr }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
+});
+
+// @route   POST api/ddl/pstiepar
+// @desc    Tier Parameter
+// @access  Private
+router.get("/pstiepar", authenticateRoute, async (req, res) => {
+
+  let option = {pstiests:"Y"}
+  pstiepar
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["pstiecde", "pstiedsc"],
+    })
+    .then((tiers) => {
+      if (tiers) return returnSuccess(200, { data: tiers }, res);
       else return returnSuccess(200, { data: [] }, res);
     })
     .catch((err) => {
