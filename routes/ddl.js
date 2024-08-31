@@ -8,7 +8,6 @@ const logging = require("../common/logging");
 const prnotmda = db.prnotmda;
 const psmbrprf = db.psmbrprf;
 const pscrdpar = db.pscrdpar;
-const pstiepar = db.pstiepar;
 const mcmercat = db.mcmercat;
 const psrompar = db.psrompar;
 const pstblpar = db.pstblpar;
@@ -629,27 +628,7 @@ router.get("/pscmkpar", authenticateRoute, async (req, res) => {
     });
 });
 
-// @route   POST api/ddl/pstiepar
-// @desc    Tier Parameter
-// @access  Private
-router.get("/pstiepar", authenticateRoute, async (req, res) => {
 
-  let option = {pstiests:"Y"}
-  pstiepar
-    .findAll({
-      where: option,
-      raw: true,
-      attributes: ["pstiecde", "pstiedsc"],
-    })
-    .then((tiers) => {
-      if (tiers) return returnSuccess(200, { data: tiers }, res);
-      else return returnSuccess(200, { data: [] }, res);
-    })
-    .catch((err) => {
-      console.log(err);
-      return returnError(req, 400, "UNEXPECTEDERROR", res);
-    });
-});
 async function match(obj, val) {
   return new Promise((resolve, reject) => {
     let matched = {};
