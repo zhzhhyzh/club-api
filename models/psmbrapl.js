@@ -70,7 +70,7 @@ module.exports = (sequelize, Sequelize) => {
       },
       psaplsal: {
         type: Sequelize.STRING(255),
-        // Applicaant Salutation (Gencode - SALTN)
+        // Applicant Salutation (Gencode - SALTN)
       },
       psaplpic: {
         type: Sequelize.STRING(255),

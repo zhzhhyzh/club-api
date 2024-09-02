@@ -444,6 +444,25 @@ const pspymlds = "Local Description";
 const pspymmin = "Minimum Spent";
 const pspymchg = "Service Charge";
 const pspymrcp = "Proof of Payment Required";
+//psmbrapl
+const psaplref = "Application Reference";
+const psaplnme = "Full Name";
+const psaplidn = "ID No.";
+const psaplidt = "ID Type";
+const psapldat = "Application Date";
+const psapltyp = "Class of Membership";
+const psaplsts = "Status";
+const psaplstd = "Status Date";
+const psaplapv = "Approver";
+const psaplrmk = "Remarks";
+// const psmbruid = "Applicant Member ID";
+const psaplsps = "Spouse Information";
+const psaplcom = "Company Information";
+const psaplsal = "Title";
+const psaplpic = "Picture";
+const psaplgen = "Gender";
+const psapldob = "Date of Birth";
+const psaplnat = "Nationality";
 
 module.exports = {
   //common
@@ -895,13 +914,30 @@ module.exports = {
   pstrndrc,
   pstrnrec,
   pstrnarb,
-    //pscmkpar
-    pscmkcde: pscmkcde,
-    pscmkdsc: pscmkdsc,
-    pscmklds: pscmklds,
-    pscmkgrp: pscmkgrp,
-    pscmkaac: pscmkaac,
-    pscmkrac: pscmkrac,
-    pscmkred: pscmkred,
-  
+  //pscmkpar
+  pscmkcde: pscmkcde,
+  pscmkdsc: pscmkdsc,
+  pscmklds: pscmklds,
+  pscmkgrp: pscmkgrp,
+  pscmkaac: pscmkaac,
+  pscmkrac: pscmkrac,
+  pscmkred: pscmkred,
+  //psmbrapl
+  psaplref,
+  psaplnme,
+  psaplidn,
+  psaplidt,
+  psapldat,
+  psapltyp,
+  psaplsts,
+  psaplstd,
+  psaplapv,
+  psaplrmk,
+  psaplsps,
+  psaplcom,
+  psaplsal,
+  psaplpic,
+  psaplgen,
+  psapldob,
+  psaplnat,
 };
