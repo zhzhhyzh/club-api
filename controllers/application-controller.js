@@ -465,11 +465,8 @@ exports.create = async (req, res) => {
                           "Member Address Information",
                           created.psaplref + created5.psadrtyp
                         );
-                        return returnSuccessMessage(
-                          req,
-                          200,
-                          "RECORDCREATED",
-                          res
+                        return returnSuccess(
+                        200, {psaplref},res
                         );
                       })
                       .catch(async (err) => {
