@@ -12,6 +12,7 @@ const psapldoc = db.psapldoc;
 const prgencde = db.prgencde;
 const psaplckl = db.psaplckl;
 const psmbrprf = db.psmbrprf;
+const pstiepar = db.pstiepar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -37,7 +38,7 @@ exports.list = async (req, res) => {
 
   let option = {};
 
-  let orArr = []
+  let orArr = [];
   if (req.query.search) {
     orArr = [
       { psaplref: { [Op.like]: "%" + req.query.search + "%" } },
@@ -46,26 +47,27 @@ exports.list = async (req, res) => {
       { psaplnme: req.query.search },
       { psaplidn: { [Op.like]: "%" + req.query.search + "%" } },
       { psaplidn: req.query.search },
-    ]
-    let members = await psmbrprf.findAll({where:{
-      [Op.or]: [
-        { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
-        { psmbrphn: req.query.search },
-      ],
-    }, raw:true})
+    ];
+    let members = await psmbrprf.findAll({
+      where: {
+        [Op.or]: [
+          { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
+          { psmbrphn: req.query.search },
+        ],
+      },
+      raw: true,
+    });
 
-    let arr = []
-    for(var i =0;i<members.length;i++){
-      arr.push(members.psmbruid)
+    let arr = [];
+    for (var i = 0; i < members.length; i++) {
+      arr.push(members.psmbruid);
     }
 
-    orArr.push({psmbruid:arr})
+    orArr.push({ psmbruid: arr });
     option = {
       [Op.or]: orArr,
     };
-
   }
-
 
   if (req.query.psaplsts) option.psaplsts = req.query.psaplsts;
 
@@ -79,7 +81,9 @@ exports.list = async (req, res) => {
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
-
+    let tier = await pstiepar.findOne({ where: { pstiecde: obj.psapltyp } });
+    if (tier) obj.psapltypdsc = tier.pstiedsc;
+    else obj.psapltypdsc = "";
     newRows.push(obj);
   }
 
@@ -465,9 +469,7 @@ exports.create = async (req, res) => {
                           "Member Address Information",
                           created.psaplref + created5.psadrtyp
                         );
-                        return returnSuccess(
-                        200, {psaplref},res
-                        );
+                        return returnSuccess(200, { psaplref }, res);
                       })
                       .catch(async (err) => {
                         await t.rollback();
@@ -1189,294 +1191,290 @@ exports.delete = (req, res) => {
                 raw: true,
               })
               .then((spo) => {
-                if (spo) {
-                  psmbrspo
-                    .destroy({
-                      where: { id: spo.id },
-                    })
-                    .then(() => {
-                      psmbrcom
-                        .findOne({
-                          where: {
-                            psaplref: id,
-                          },
-                          raw: true,
-                        })
-                        .then((com) => {
-                          if (com) {
-                            psmbrcom
-                              .destroy({
-                                where: { id: com.id },
+                // if (spo) {
+                psmbrspo
+                  .destroy({
+                    where: { psaplref: apl.psaplref },
+                  })
+                  .then(() => {
+                    psmbrcom
+                      .findOne({
+                        where: {
+                          psaplref: id,
+                        },
+                        raw: true,
+                      })
+                      .then((com) => {
+                        // if (com) {
+                        psmbrcom
+                          .destroy({
+                            where: { psaplref: apl.psaplref },
+                          })
+                          .then(() => {
+                            psmbradr
+                              .findAll({
+                                where: {
+                                  psaplref: id,
+                                },
+                                raw: true,
                               })
-                              .then(() => {
+                              .then((adr) => {
+                                // if (adr) {
                                 psmbradr
-                                  .findOne({
-                                    where: {
-                                      psaplref: id,
-                                    },
-                                    raw: true,
+                                  .destroy({
+                                    where: { id: adr.map((item) => item.id) },
                                   })
-                                  .then((adr) => {
-                                    if (adr) {
-                                      psmbradr
-                                        .destroy({
-                                          where: { id: adr.id },
-                                        })
-                                        .then(() => {
-                                          psmbrfap
-                                            .findAll({
-                                              where: {
-                                                psaplref: id,
-                                              },
-                                              raw: true,
-                                            })
-                                            .then((fap) => {
-                                              // if (fap.length>0) {
-                                              psmbrfap
-                                                .destroy({
-                                                  where: {
-                                                    id: fap.map(
-                                                      (item) => item.id
-                                                    ),
-                                                  },
-                                                })
-                                                .then(() => {
-                                                  psapldoc
-                                                    .findAll({
-                                                      where: {
-                                                        psaplref: id,
-                                                      },
-                                                      raw: true,
-                                                    })
-                                                    .then((docs) => {
-                                                      // if (fap.length>0) {
-                                                      psapldoc
-                                                        .destroy({
-                                                          where: {
-                                                            id: docs.map(
-                                                              (item) => item.id
-                                                            ),
-                                                          },
-                                                        })
-                                                        .then(() => {
-                                                          psaplckl
-                                                            .findAll({
-                                                              where: {
-                                                                psaplref: id,
-                                                              },
-                                                              raw: true,
-                                                            })
-                                                            .then((ckls) => {
-                                                              // if (fap.length>0) {
-                                                              psmbrfap
-                                                                .destroy({
-                                                                  where: {
-                                                                    id: ckls.map(
-                                                                      (item) =>
-                                                                        item.id
-                                                                    ),
-                                                                  },
-                                                                })
-                                                                .then(() => {
-                                                                  common.writeMntLog(
-                                                                    "psmbrapl",
-                                                                    null,
-                                                                    null,
-                                                                    apl.psaplref,
-                                                                    "D",
-                                                                    req.user
-                                                                      .psusrunm
-                                                                  );
-                                                                  fs.unlinkSync(generalConfig.applicantImage+apl.psaplpic)
+                                  .then(() => {
+                                    psmbrfap
+                                      .findAll({
+                                        where: {
+                                          psaplref: id,
+                                        },
+                                        raw: true,
+                                      })
+                                      .then((fap) => {
+                                        // if (fap.length>0) {
+                                        psmbrfap
+                                          .destroy({
+                                            where: {
+                                              id: fap.map((item) => item.id),
+                                            },
+                                          })
+                                          .then(() => {
+                                            psapldoc
+                                              .findAll({
+                                                where: {
+                                                  psaplref: id,
+                                                },
+                                                raw: true,
+                                              })
+                                              .then((docs) => {
+                                                // if (fap.length>0) {
+                                                psapldoc
+                                                  .destroy({
+                                                    where: {
+                                                      id: docs.map(
+                                                        (item) => item.id
+                                                      ),
+                                                    },
+                                                  })
+                                                  .then(() => {
+                                                    psaplckl
+                                                      .findAll({
+                                                        where: {
+                                                          psaplref: id,
+                                                        },
+                                                        raw: true,
+                                                      })
+                                                      .then((ckls) => {
+                                                        // if (fap.length>0) {
+                                                        psmbrfap
+                                                          .destroy({
+                                                            where: {
+                                                              id: ckls.map(
+                                                                (item) =>
+                                                                  item.id
+                                                              ),
+                                                            },
+                                                          })
+                                                          .then(() => {
+                                                            common.writeMntLog(
+                                                              "psmbrapl",
+                                                              null,
+                                                              null,
+                                                              apl.psaplref,
+                                                              "D",
+                                                              req.user.psusrunm
+                                                            );
+                                                            fs.unlinkSync(
+                                                              generalConfig.applicantImage +
+                                                                apl.psaplpic
+                                                            );
 
-                                                                  common.writeMntLog(
-                                                                    "psmbrspo",
-                                                                    null,
-                                                                    null,
-                                                                    spo.psaplref,
-                                                                    "D",
-                                                                    req.user
-                                                                      .psusrunm
-                                                                  );
-                                                                  common.writeMntLog(
-                                                                    "psmbrcom",
-                                                                    null,
-                                                                    null,
-                                                                    com.psaplref,
-                                                                    "D",
-                                                                    req.user
-                                                                      .psusrunm
-                                                                  );
-                                                                  common.writeMntLog(
-                                                                    "psmbradr",
-                                                                    null,
-                                                                    null,
-                                                                    adr.psaplref,
-                                                                    "D",
-                                                                    req.user
-                                                                      .psusrunm
-                                                                  );
-                                                                  for (
-                                                                    var i = 0;
-                                                                    i <
-                                                                    fap.length;
-                                                                    i++
-                                                                  ) {
-                                                                    fs.unlinkSync(generalConfig.firearmImagePath+fap.psdocfnm)
-
-                                                                    common.writeMntLog(
-                                                                      "psmbrfap",
-                                                                      null,
-                                                                      null,
-                                                                      fap[i]
-                                                                        .psfapsnm,
-                                                                      "D",
-                                                                      req.user
-                                                                        .psusrunm
-                                                                    );
-                                                                  }
-                                                                  for (
-                                                                    var i = 0;
-                                                                    i <
-                                                                    ckls.length;
-                                                                    i++
-                                                                  ) {
-                                                                    common.writeMntLog(
-                                                                      "psmbrfap",
-                                                                      null,
-                                                                      null,
-                                                                      ckls[i]
-                                                                        .psaplref +
-                                                                        "-" +
-                                                                        ckls[i]
-                                                                          .pschkcde,
-                                                                      "D",
-                                                                      req.user
-                                                                        .psusrunm
-                                                                    );
-                                                                  }
-                                                                  for (
-                                                                    var i = 0;
-                                                                    i <
-                                                                    docs.length;
-                                                                    i++
-                                                                  ) {
-                                                                    fs.unlinkSync(generalConfig.applicationDocument+docs.psdocfnm)
-                                                                    common.writeMntLog(
-                                                                      "psapldoc",
-                                                                      null,
-                                                                      null,
-                                                                      docs[i]
-                                                                        .psdocfnm,
-                                                                      "D",
-                                                                      req.user
-                                                                        .psusrunm
-                                                                    );
-                                                                  }
-
-                                                                  return returnSuccessMessage(req,200,"RECORDDELETED",res)
-                                                                })
-                                                                .catch(
-                                                                  (err) => {
-                                                                    console.log(
-                                                                      err
-                                                                    );
-                                                                    return returnError(
-                                                                      req,
-                                                                      500,
-                                                                      "UNEXPECTEDERROR",
-                                                                      res
-                                                                    );
-                                                                  }
-                                                                );
-                                                              // } else
-                                                              //   return returnError(
-                                                              //     req,
-                                                              //     500,
-                                                              //     "NORECORDFOUND",
-                                                              //     res
-                                                              //   );
-                                                            })
-                                                            .catch((err) => {
-                                                              console.log(err);
-                                                              return returnError(
-                                                                req,
-                                                                500,
-                                                                "UNEXPECTEDERROR",
-                                                                res
+                                                            if (spo)
+                                                              common.writeMntLog(
+                                                                "psmbrspo",
+                                                                null,
+                                                                null,
+                                                                spo.psaplref,
+                                                                "D",
+                                                                req.user
+                                                                  .psusrunm
                                                               );
-                                                            });
-                                                        })
-                                                        .catch((err) => {
-                                                          console.log(err);
-                                                          return returnError(
-                                                            req,
-                                                            500,
-                                                            "UNEXPECTEDERROR",
-                                                            res
-                                                          );
-                                                        });
-                                                      // } else
-                                                      //   return returnError(
-                                                      //     req,
-                                                      //     500,
-                                                      //     "NORECORDFOUND",
-                                                      //     res
-                                                      //   );
-                                                    })
-                                                    .catch((err) => {
-                                                      console.log(err);
-                                                      return returnError(
-                                                        req,
-                                                        500,
-                                                        "UNEXPECTEDERROR",
-                                                        res
-                                                      );
-                                                    });
-                                                })
-                                                .catch((err) => {
-                                                  console.log(err);
-                                                  return returnError(
-                                                    req,
-                                                    500,
-                                                    "UNEXPECTEDERROR",
-                                                    res
-                                                  );
-                                                });
-                                              // } else
-                                              //   return returnError(
-                                              //     req,
-                                              //     500,
-                                              //     "NORECORDFOUND",
-                                              //     res
-                                              //   );
-                                            })
-                                            .catch((err) => {
-                                              console.log(err);
-                                              return returnError(
-                                                req,
-                                                500,
-                                                "UNEXPECTEDERROR",
-                                                res
-                                              );
-                                            });
-                                        })
-                                        .catch((err) => {
-                                          console.log(err);
-                                          return returnError(
-                                            req,
-                                            500,
-                                            "UNEXPECTEDERROR",
-                                            res
-                                          );
-                                        });
-                                    } else
-                                      return returnError(
-                                        req,
-                                        500,
-                                        "NORECORDFOUND",
-                                        res
-                                      );
+                                                            if (com)
+                                                              common.writeMntLog(
+                                                                "psmbrcom",
+                                                                null,
+                                                                null,
+                                                                com.psaplref,
+                                                                "D",
+                                                                req.user
+                                                                  .psusrunm
+                                                              );
+                                                              for (
+                                                                var i = 0;
+                                                                i < adr.length;
+                                                                i++
+                                                              ) {
+                                                               
+  
+                                                                common.writeMntLog(
+                                                                  "psmbradr",
+                                                                  null,
+                                                                  null,
+                                                                  id+ adr[i].psadrtyp,
+                                                                  "D",
+                                                                  req.user
+                                                                    .psusrunm
+                                                                );
+                                                              }
+                                                            for (
+                                                              var i = 0;
+                                                              i < fap.length;
+                                                              i++
+                                                            ) {
+                                                              fs.unlinkSync(
+                                                                generalConfig.firearmImagePath +
+                                                                  fap.psdocfnm
+                                                              );
+
+                                                              common.writeMntLog(
+                                                                "psmbrfap",
+                                                                null,
+                                                                null,
+                                                                fap[i].psfapsnm,
+                                                                "D",
+                                                                req.user
+                                                                  .psusrunm
+                                                              );
+                                                            }
+                                                            for (
+                                                              var i = 0;
+                                                              i < ckls.length;
+                                                              i++
+                                                            ) {
+                                                              common.writeMntLog(
+                                                                "psmbrfap",
+                                                                null,
+                                                                null,
+                                                                ckls[i]
+                                                                  .psaplref +
+                                                                  "-" +
+                                                                  ckls[i]
+                                                                    .pschkcde,
+                                                                "D",
+                                                                req.user
+                                                                  .psusrunm
+                                                              );
+                                                            }
+                                                            for (
+                                                              var i = 0;
+                                                              i < docs.length;
+                                                              i++
+                                                            ) {
+                                                              fs.unlinkSync(
+                                                                generalConfig.applicationDocument +
+                                                                  docs.psdocfnm
+                                                              );
+                                                              common.writeMntLog(
+                                                                "psapldoc",
+                                                                null,
+                                                                null,
+                                                                docs[i]
+                                                                  .psdocfnm,
+                                                                "D",
+                                                                req.user
+                                                                  .psusrunm
+                                                              );
+                                                            }
+
+                                                            return returnSuccessMessage(
+                                                              req,
+                                                              200,
+                                                              "RECORDDELETED",
+                                                              res
+                                                            );
+                                                          })
+                                                          .catch((err) => {
+                                                            console.log(err);
+                                                            return returnError(
+                                                              req,
+                                                              500,
+                                                              "UNEXPECTEDERROR",
+                                                              res
+                                                            );
+                                                          });
+                                                        // } else
+                                                        //   return returnError(
+                                                        //     req,
+                                                        //     500,
+                                                        //     "NORECORDFOUND",
+                                                        //     res
+                                                        //   );
+                                                      })
+                                                      .catch((err) => {
+                                                        console.log(err);
+                                                        return returnError(
+                                                          req,
+                                                          500,
+                                                          "UNEXPECTEDERROR",
+                                                          res
+                                                        );
+                                                      });
+                                                  })
+                                                  .catch((err) => {
+                                                    console.log(err);
+                                                    return returnError(
+                                                      req,
+                                                      500,
+                                                      "UNEXPECTEDERROR",
+                                                      res
+                                                    );
+                                                  });
+                                                // } else
+                                                //   return returnError(
+                                                //     req,
+                                                //     500,
+                                                //     "NORECORDFOUND",
+                                                //     res
+                                                //   );
+                                              })
+                                              .catch((err) => {
+                                                console.log(err);
+                                                return returnError(
+                                                  req,
+                                                  500,
+                                                  "UNEXPECTEDERROR",
+                                                  res
+                                                );
+                                              });
+                                          })
+                                          .catch((err) => {
+                                            console.log(err);
+                                            return returnError(
+                                              req,
+                                              500,
+                                              "UNEXPECTEDERROR",
+                                              res
+                                            );
+                                          });
+                                        // } else
+                                        //   return returnError(
+                                        //     req,
+                                        //     500,
+                                        //     "NORECORDFOUND",
+                                        //     res
+                                        //   );
+                                      })
+                                      .catch((err) => {
+                                        console.log(err);
+                                        return returnError(
+                                          req,
+                                          500,
+                                          "UNEXPECTEDERROR",
+                                          res
+                                        );
+                                      });
                                   })
                                   .catch((err) => {
                                     console.log(err);
@@ -1487,6 +1485,14 @@ exports.delete = (req, res) => {
                                       res
                                     );
                                   });
+                                // }
+                                // else
+                                //   return returnError(
+                                //     req,
+                                //     500,
+                                //     "NORECORDFOUND",
+                                //     res
+                                //   );
                               })
                               .catch((err) => {
                                 console.log(err);
@@ -1497,19 +1503,29 @@ exports.delete = (req, res) => {
                                   res
                                 );
                               });
-                          } else
-                            return returnError(req, 500, "NORECORDFOUND", res);
-                        })
-                        .catch((err) => {
-                          console.log(err);
-                          return returnError(req, 500, "UNEXPECTEDERROR", res);
-                        });
-                    })
-                    .catch((err) => {
-                      console.log(err);
-                      return returnError(req, 500, "UNEXPECTEDERROR", res);
-                    });
-                } else return returnError(req, 500, "NORECORDFOUND", res);
+                          })
+                          .catch((err) => {
+                            console.log(err);
+                            return returnError(
+                              req,
+                              500,
+                              "UNEXPECTEDERROR",
+                              res
+                            );
+                          });
+                        // } else
+                        //   return returnError(req, 500, "NORECORDFOUND", res);
+                      })
+                      .catch((err) => {
+                        console.log(err);
+                        return returnError(req, 500, "UNEXPECTEDERROR", res);
+                      });
+                  })
+                  .catch((err) => {
+                    console.log(err);
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                  });
+                // } else return returnError(req, 500, "NORECORDFOUND", res);
               })
               .catch((err) => {
                 console.log(err);
@@ -1529,7 +1545,7 @@ exports.delete = (req, res) => {
 };
 
 exports.upload_document = async (req, res) => {
-  if (!req.body.psdocfnm)
+  if (!req.body.psdocnme)
     return returnError(req, 400, { psdocnme: "FIELDISREQUIRED" }, res);
   // if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
   const t = await connection.sequelize.transaction();
@@ -1621,7 +1637,7 @@ exports.list_documents = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
-  let option = {  }
+  let option = {};
   if (!_.isEmpty(req.query.search)) {
     option = {
       [Op.or]: [
@@ -1653,7 +1669,7 @@ exports.list_documents = async (req, res) => {
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
-    obj.createdAt = await common.formatDate(obj.createdAt,"-");
+    obj.createdAt = await common.formatDate(obj.createdAt, "-");
     newRows.push(obj);
   }
 
