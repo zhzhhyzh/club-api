@@ -1530,7 +1530,7 @@ exports.delete = (req, res) => {
 
 exports.upload_document = async (req, res) => {
   if (!req.body.psdocfnm)
-    return returnError(req, 400, { psdocfnm: "FIELDISREQUIRED" }, res);
+    return returnError(req, 400, { psdocnme: "FIELDISREQUIRED" }, res);
   // if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
   const t = await connection.sequelize.transaction();
 
@@ -1544,7 +1544,7 @@ exports.upload_document = async (req, res) => {
         psdocsqn: String(all.length + 1),
         psdoctyp: "",
         psaplref: req.body.psaplref,
-        psdocfnm: req.body.psdocfnm,
+        psdocnme: req.body.psdocnme,
         psdocdsc: req.body.psdocdsc,
         crtuser: req.user.psusrunm,
         mntuser: req.user.psusrunm,
@@ -1558,8 +1558,8 @@ exports.upload_document = async (req, res) => {
         await common.writeImage(
           generalConfig.documentTempPath,
           generalConfig.applicationDocument,
-          req.body.psdocfnm,
-          req.body.psdocfnm,
+          req.body.psdocnme,
+          req.body.psdocnme,
           req.user.psusrunm,
           "10"
         );
@@ -1577,11 +1577,11 @@ exports.upload_document = async (req, res) => {
         "psapldoc",
         null,
         null,
-        created.psaplref + "-" + created.psdocfnm,
+        created.psaplref + "-" + created.psdocnme,
         "A",
         req.user.psusrunm,
         "Application Document",
-        created.psaplref + "-" + created.psdocfnm
+        created.psaplref + "-" + created.psdocnme
       );
 
       return returnSuccessMessage(req, 200, "RECORDCREATED", res);
@@ -1599,7 +1599,7 @@ exports.document_detail = async (req, res) => {
   psapldoc
     .findOne({
       where: {
-        psdocfnm: id,
+        psdocnme: id,
       },
       raw: true,
     })
@@ -1621,6 +1621,7 @@ exports.list_documents = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
+  let option = {  }
   if (!_.isEmpty(req.query.search)) {
     option = {
       [Op.or]: [
@@ -1652,7 +1653,7 @@ exports.list_documents = async (req, res) => {
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
-    obj.createdAt = await common.formatDate(createdAt);
+    obj.createdAt = await common.formatDate(obj.createdAt,"-");
     newRows.push(obj);
   }
 
@@ -1677,7 +1678,7 @@ exports.update_document = async (req, res) => {
   await psapldoc
     .findOne({
       where: {
-        psdocfnm: req.body.id,
+        psdocnme: req.body.id,
       },
       raw: true,
       attributes: { exclude: ["mntuser", "createdAt"] },
@@ -1696,7 +1697,7 @@ exports.update_document = async (req, res) => {
 
         const new_doc = {
           psdocdsc: req.body.psdocdsc,
-          psdocfnm: req.body.psdocfnm,
+          psdocnme: req.body.psdocnme,
           mntuser: req.user.psusrunm,
         };
 
@@ -1710,12 +1711,12 @@ exports.update_document = async (req, res) => {
             plain: true,
           })
           .then(async () => {
-            if (doc.psdocfnm !== req.body.psdocfnm) {
+            if (doc.psdocnme !== req.body.psdocnme) {
               if (
-                fs.existsSync(generalConfig.applicationDocument + doc.psdocfnm)
+                fs.existsSync(generalConfig.applicationDocument + doc.psdocnme)
               ) {
                 fs.unlink(
-                  generalConfig.applicationDocument + doc.psdocfnm,
+                  generalConfig.applicationDocument + doc.psdocnme,
                   (err) => {
                     if (err) {
                       console.log(err);
@@ -1729,8 +1730,8 @@ exports.update_document = async (req, res) => {
                 await common.writeImage(
                   generalConfig.documentTempPath,
                   generalConfig.applicationDocument,
-                  req.body.psdocfnm,
-                  req.body.psdocfnm,
+                  req.body.psdocnme,
+                  req.body.psdocnme,
                   req.user.psusurnm,
                   "10"
                 );
@@ -1745,11 +1746,11 @@ exports.update_document = async (req, res) => {
               "psapldoc",
               doc,
               await psapldoc.findByPk(doc.id, { raw: true }),
-              doc.psdocfnm,
+              doc.psdocnme,
               "C",
               req.user.psusrunm,
               "Loan Application Document",
-              doc.psdocfnm
+              doc.psdocnme
             );
             return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
           })
@@ -1768,7 +1769,7 @@ exports.delete_document = (req, res) => {
   psapldoc
     .findOne({
       where: {
-        psdocfnm: id,
+        psdocnme: id,
       },
       raw: true,
     })
@@ -1780,10 +1781,10 @@ exports.delete_document = (req, res) => {
           })
           .then(() => {
             if (
-              fs.existsSync(generalConfig.applicationDocument + obj.psdocfnm)
+              fs.existsSync(generalConfig.applicationDocument + obj.psdocnme)
             ) {
               fs.unlinkSync(
-                generalConfig.applicationDocument + obj.psdocfnm,
+                generalConfig.applicationDocument + obj.psdocnme,
                 (err) => {
                   if (err) {
                     console.log(err);
@@ -1796,11 +1797,11 @@ exports.delete_document = (req, res) => {
               "psapldoc",
               null,
               null,
-              obj.psdocfnm,
+              obj.psdocnme,
               "D",
               req.user.psusrunm,
-              "Queue Code",
-              queue.prquecod
+              "Application Document",
+              obj.psdocnme
             );
             return returnSuccessMessage(req, 200, "RECORDDELETED", res);
           })
