@@ -1335,7 +1335,7 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.firearmImagePath +
-                                                                  fap.psdocfnm
+                                                                  fap[i].psdocfnm
                                                               );
 
                                                               common.writeMntLog(
@@ -1374,7 +1374,7 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.applicationDocument +
-                                                                  docs.psdocfnm
+                                                                  docs[i].psdocnme
                                                               );
                                                               common.writeMntLog(
                                                                 "psapldoc",
