@@ -84,6 +84,38 @@ exports.list = async (req, res) => {
     let tier = await pstiepar.findOne({ where: { pstiecde: obj.psapltyp } });
     if (tier) obj.psapltypdsc = tier.pstiedsc;
     else obj.psapltypdsc = "";
+    if (!_.isEmpty(obj.psaplidt)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "IDTYPE",
+        obj.psaplidt
+      );
+      obj.psaplidtdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psaplsts)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "APRV",
+        obj.psaplsts
+      );
+      obj.psaplstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psaplsps)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "YESORNO",
+        obj.psaplsps
+      );
+      obj.psaplspsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psaplcom)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "YESORNO",
+        obj.psaplcom
+      );
+      obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
     newRows.push(obj);
   }
 
@@ -1311,23 +1343,23 @@ exports.delete = (req, res) => {
                                                                 req.user
                                                                   .psusrunm
                                                               );
-                                                              for (
-                                                                var i = 0;
-                                                                i < adr.length;
-                                                                i++
-                                                              ) {
-                                                               
-  
-                                                                common.writeMntLog(
-                                                                  "psmbradr",
-                                                                  null,
-                                                                  null,
-                                                                  id+ adr[i].psadrtyp,
-                                                                  "D",
-                                                                  req.user
-                                                                    .psusrunm
-                                                                );
-                                                              }
+                                                            for (
+                                                              var i = 0;
+                                                              i < adr.length;
+                                                              i++
+                                                            ) {
+                                                              common.writeMntLog(
+                                                                "psmbradr",
+                                                                null,
+                                                                null,
+                                                                id +
+                                                                  adr[i]
+                                                                    .psadrtyp,
+                                                                "D",
+                                                                req.user
+                                                                  .psusrunm
+                                                              );
+                                                            }
                                                             for (
                                                               var i = 0;
                                                               i < fap.length;
@@ -1335,7 +1367,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.firearmImagePath +
-                                                                  fap[i].psdocfnm
+                                                                  fap[i]
+                                                                    .psdocfnm
                                                               );
 
                                                               common.writeMntLog(
@@ -1374,7 +1407,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.applicationDocument +
-                                                                  docs[i].psdocnme
+                                                                  docs[i]
+                                                                    .psdocnme
                                                               );
                                                               common.writeMntLog(
                                                                 "psapldoc",
