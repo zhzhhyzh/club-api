@@ -127,4 +127,29 @@ router.post("/change_language", authenticateRoute, psmbrprf.change_language);
 // @access  Private
 router.get("/get_header_information", authenticateRoute, psmbrprf.get_header_information);
 
+// @route   POST api/psmbrprf/user_permission
+// @desc    Get User Current Permission
+// @access  Private
+router.get("/user_permission", authenticateRoute, psmbrprf.user_permission);
+
+// @route   POST api/psmbrprf/update_permission
+// @desc    Update User Permission
+// @access  Private
+router.post("/update_permission", authenticateRoute, psmbrprf.update_permission);
+
+// @route   POST api/psmbrprf/notification_permission
+// @desc    Get Notification Permission
+// @access  Private
+router.get("/notification_permission", authenticateRoute, psmbrprf.notification_permission);
+
+// @route   POST api/psmbrprf/update_notification_permission
+// @desc    Update Notification Permission
+// @access  Private
+router.post("/update_notification_permission", authenticateRoute, psmbrprf.update_notification_permission);
+
+// @route   POST api/psmbrprf/update_app_language
+// @desc    Update App Language
+// @access  Private
+router.post("/update_app_language", authenticateRoute, psmbrprf.update_app_language);
+
 module.exports = router;

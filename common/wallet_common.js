@@ -157,6 +157,7 @@ function wallet_balance(member_id, pref_lang) {
         pswltbal: obj.pswltbal
       })
     }
+    return resolve(wallet_balance);
   })
 }
 

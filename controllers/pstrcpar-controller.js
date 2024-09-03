@@ -121,9 +121,9 @@ exports.book_class = async (req, res) => {
             }
         });
 
-        let isFull = "N";
-        if (participants && participants > 0 && participants > cls.pstrccap) isFull = "Y"
-        else isFull = "N"
+        let isFull = false;
+        if (participants && participants > 0 && participants > training_class.pstrccap) isFull = true
+        else isFull = false
 
         if (isFull) return returnError(req, 500, "CLASSFULLYBOOKED", res);
         else {
@@ -151,7 +151,7 @@ exports.cancel_class = async (req, res) => {
 
     if (training_class) {
         // Check Class Status
-        if (training_class.pstrcsts != 'A' || training_class.pstrcsts != 'R') {
+        if (training_class.pstrcsts != 'A' && training_class.pstrcsts != 'R') {
             return returnError(req, 500, "INVALIDSTATUSTOCANCEL", res);
         }
 

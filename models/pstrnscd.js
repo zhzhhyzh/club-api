@@ -3,8 +3,9 @@
 module.exports = (sequelize, Sequelize) => {
   const pstrnscd = sequelize.define("pstrnscd", {
       pstrnscd: {
-          type: Sequelize.STRING(10),
-          // Transaction Code
+        type: Sequelize.STRING(25),
+        allowNull: false,
+        // Transaction Code
       },
       pstrndsc: {
           type: Sequelize.STRING(255),
@@ -66,20 +67,20 @@ module.exports = (sequelize, Sequelize) => {
           // Creation User
       },
       mntuser: {
-          type: Sequelize.STRING(255)
-          // Maintenance User
-      }
-  }, { freezeTableName: true },
-      {
-          indexes: [
-              {
-                  unique: true,
-                  fields: [
-                      'pstrnscd'
-                  ]
-              }
-          ]
-      });
+        type: Sequelize.STRING(255),
+        // Last Maint User
+      },
+    },
+    { freezeTableName: true },
+    {
+      indexes: [
+        {
+          unique: true,
+          fields: ["pstrnscd"],
+        },
+      ],
+    }
+  );
 
   return pstrnscd;
 };
