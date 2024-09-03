@@ -33,14 +33,11 @@ exports.list = async (req, res) => {
   if (req.query.search) {
     option = {
       [Op.or]: [
-        { pstiecde: { [Op.like]: req.query.search + "%" } },
+        { pstiecde: { [Op.like]: "%" + req.query.search + "%" } },
+        { pstiedsc: { [Op.like]: "%" + req.query.search + "%" } },
         { pstiecde: req.query.search },
-        {
-          pstiedsc: {
-            [Op.like]: req.query.search ? "%" + req.query.search + "%" : "%%",
-          },
-        },
-        { pstiedsc: req.query.search ? req.query.search : "" },
+        
+        { pstiedsc: req.query.search },
       ],
     };
     // from = 0;

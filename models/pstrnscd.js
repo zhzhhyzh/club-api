@@ -1,74 +1,85 @@
-// Transaction code Parameter
+// Transaction Code File
 
 module.exports = (sequelize, Sequelize) => {
-  const pstrnscd = sequelize.define(
-    "pstrnscd",
-    {
+  const pstrnscd = sequelize.define("pstrnscd", {
       pstrnscd: {
-        type: Sequelize.STRING(25),
-        allowNull: false,
-        unique: "unique_key",
-        // Transaction Code
+          type: Sequelize.STRING(10),
+          // Transaction Code
       },
       pstrndsc: {
-        type: Sequelize.STRING(255),
-        allowNull: false,
-        // Transaction Description
+          type: Sequelize.STRING(255),
+          allowNull: false
+          // Transaction Code Description
       },
       pstrnlds: {
-        type: Sequelize.STRING(255),
-        // Transaction Local Description
+          type: Sequelize.STRING(255),
+          // Transaction Code Local Description
+      },
+      pstrndcr: {
+          type: Sequelize.STRING(2),
+          allowNull: false,
+          // Debit or Credit Indicator (GENCODE-TRNSDORC)
       },
       pstrnaf1: {
-        type: Sequelize.STRING(10),
-        allowNull: false,
-        // Transaction Affect Code ( General Code - AFTCDE, BL - Balance, FE - Fee, TX - Tax )
-      },
+          type: Sequelize.STRING(10),
+          allowNull: false,
 
-      pstrndrc: {
-        type: Sequelize.STRING(2),
-        allowNull: false,
-        // Transaction Debit or Credit Code ( General Code - DRCRCDE, D- Debit, C - Credit )
+          // Affect Code 1 
       },
+      // pstrnaf2: {
+      //     type: Sequelize.STRING(10)
+      //     // Affect Code 2
+      // },
+      // pstrnaf3: {
+      //     type: Sequelize.STRING(10)
+      //     // Affect Code 3
+      // },
+      pstrntyp: {
+          type: Sequelize.STRING(10),
+          allowNull: false,
+
+          // Transaction Type (GENCODE - TRNSTYPE)
+      },
+      pstrnrev: {
+          type: Sequelize.STRING(10)
+          // Transaction Reversal Code
+      },
+      // pstrnpsq: {
+      //     type: Sequelize.INTEGER,
+      //     // allowNull: false,
+
+      //     // Posting Sequence
+      // },
       pstrnarb: {
-        type: Sequelize.STRING(1),
-        defaultValue: "Y",
-        // Exclude From Statement (GENCODE - YESORNO)
+          type: Sequelize.STRING(1),
+          defaultValue:'Y',
+          // Exclude From Statement (GENCODE - YESORNO)
       },
       pstrnect: {
-        type: Sequelize.STRING(1),
-        defaultValue: "Y",
+          type: Sequelize.STRING(1),
+          defaultValue:'Y',
 
-        // Error Correction TC (GENCODE - YESORNO)
-      },
-      pstrnrec: {
-        type: Sequelize.STRING(25),
-        // Transaction Reversal Code
+          // Error Correction TC (GENCODE - YESORNO)
       },
       crtuser: {
-        type: Sequelize.STRING(255),
-        // Creation User
+          type: Sequelize.STRING(255)
+          // Creation User
       },
       mntuser: {
-        type: Sequelize.STRING(255),
-        // Last Maint User
-      },
-    },
-    { freezeTableName: true },
-    {
-      uniqueKeys: {
-        unique_key: {
-          fields: ["prtrnscod"],
-        },
-      },
-      indexes: [
-        {
-          unique: true,
-          fields: ["prtrnscd"],
-        },
-      ],
-    }
-  );
+          type: Sequelize.STRING(255)
+          // Maintenance User
+      }
+  }, { freezeTableName: true },
+      {
+          indexes: [
+              {
+                  unique: true,
+                  fields: [
+                      'pstrnscd'
+                  ]
+              }
+          ]
+      });
 
   return pstrnscd;
 };
