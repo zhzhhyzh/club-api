@@ -344,17 +344,21 @@ const pscrdext = "Card Expiry Type";
 const pscrdexv = "Card Expiry Value";
 //pstiepar
 // const pstiecde = "Tier Code"
-const pstiedsc = "Tier Description";
-const pstields = "Tier Local Description";
+const pstiedsc = "Description";
+const pstields = "Local Description";
 // const pscrdcde = "Tier Card"
-const pstieacc = "Tier Accumulate Spending";
-const pstiepac = "Tier Protection Spending";
-const pstiests = "Tier Status";
-const pstiemfc = "Tier Maintain Term";
-const pstiemfv = "Tier Maintain Frequency";
-const pstiemra = "Tier Protection Spending";
-const pstieefc = "Tier Entitlement Term";
-const pstieefv = "Tier Entitlement Frequency";
+const pstiesqn = "Sequence";
+const pstievfq = "Validity Frequency";
+const pstievtm = "Validity Term";
+const pstiembf = "Membership Fee";
+const pstiembt = "Membership Fee Type";
+const pstiernf = "Renewal Fee";
+const pstierft = "Renewal Fee Type";
+const pstiefew = "Fee % to eWallet";
+const pscrdfce = "Card Face";
+const pstieacc = "Tier Up Spending Amount";
+const pstiests = "Status";
+const pstiestd = "Status Date";
 //psotppar
 const psotptyp = "OTP Type";
 const psotpdsc = "OTP Description";
@@ -790,18 +794,22 @@ module.exports = {
   pscrdext,
   pscrdexv,
   //pstiepar
-  // pstiecde,
+  // const pstiecde = "Tier Code"
   pstiedsc,
   pstields,
-  // pscrdcde,
+  // const pscrdcde = "Tier Card"
+  pstiesqn,
+  pstievfq,
+  pstievtm,
+  pstiembf,
+  pstiembt,
+  pstiernf,
+  pstierft,
+  pstiefew,
+  pscrdfce,
   pstieacc,
-  pstiepac,
   pstiests,
-  pstiemfc,
-  pstiemfv,
-  pstiemra,
-  pstieefc,
-  pstieefv,
+  pstiestd,
   //psotppar
   psotptyp,
   psotpdsc,
