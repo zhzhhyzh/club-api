@@ -308,6 +308,8 @@ exports.create = async (req, res) => {
           psmbruid: req.body.psmbruid,
           psaplsps: req.body.psaplsps,
           psaplcom: req.body.psaplcom,
+          psaplphn: req.body.psaplphn,
+          psapleml: req.body.psapleml,
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         },
@@ -660,6 +662,8 @@ exports.update = async (req, res) => {
             psaplgen: req.body.psaplgen,
             psaplpic: req.body.psaplpic,
             psaplnat: req.body.psaplnat,
+            psaplphn: req.body.psaplphn,
+            psapleml: req.body.psapleml,
             // crtuser: req.user.psusrunm,
             mntuser: req.user.psusrunm,
           };
@@ -1151,7 +1155,7 @@ exports.update = async (req, res) => {
     });
     if (req.body.psaplsts !== application.psaplsts) {
       await psmbrapl
-        .update({ where: { psaplsts: req.body.psaplsts } })
+        .update({psaplsts: req.body.psaplsts },{where:{id:application.id}})
         .catch(async (err) => {
           console.log(err);
           await t.rollback();

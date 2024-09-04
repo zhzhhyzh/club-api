@@ -20,6 +20,7 @@ const psprdcat = db.psprdcat;
 const pscmkpar = db.pscmkpar;
 const prawrkgp = db.prawrkgp;
 const pstiepar = db.pstiepar;
+const psusrprf = db.psusrprf;
 
 const Op = db.Sequelize.Op;
 
@@ -116,11 +117,11 @@ router.get("/psusrprf", authenticateRoute, async (req, res) => {
     };
   }
 
-  psmbrprf
+  psusrprf
     .findAll({
       where: option,
       raw: true,
-      attributes: ["psusrunm", "psusrnam"],
+      attributes: ["psusrunm", "psusrnam","psusrphn",'psusreml'],
     })
     .then((mbr) => {
       if (mbr) return returnSuccess(200, { data: mbr }, res);
