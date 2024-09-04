@@ -317,7 +317,7 @@ exports.update = async (req, res) => {
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
           pstiefew: req.body.pstiefew,
-          pstiestd: req.body.pstiests===tiecde.pstiests?tiecde.pstiests:new Date(),
+          pstiestd: req.body.pstiests===tiecde.pstiests?tiecde.pstiestd:new Date(),
           mntuser: req.user.psusrunm,
         };
 
