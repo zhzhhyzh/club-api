@@ -302,14 +302,15 @@ const psentrs5 = "Entitlement Reserve Field 5";
 const psentpgm = "Entitlement Program Code";
 //pstrnscd
 const pstrnscd = "Transaction Code";
-const pstrndsc = "Transaction Description";
-const pstrnlds = "Transaction Local Description";
-const pstrnaft = "Transaction Affect Code";
+const pstrndsc = "Description";
+const pstrnlds = "Local Description";
+const pstrnaft = "Affect Code";
 const pstrnaf2 = "Transaction Affect Code 2";
 const pstrnaf3 = "Transaction Affect Code 3";
-const pstrndrc = "Transaction Debit or Credit Code";
+const pstrndrc = "Debit / Credit";
 const pstrnrec = "Transaction Related Code";
 const pstrnarb = "Excluded From Statement";
+const pstrnect = "Error Correction TC";
 //psvchpar
 // const psvchcde = "Voucher Code"
 const psvchdsc = "Voucher Description";
@@ -912,16 +913,17 @@ module.exports = {
   pspymmin,
   pspymchg,
   pspymrcp,
-  //pstrnscd
-  pstrnscd,
-  pstrndsc,
-  pstrnlds,
-  pstrnaft,
-  pstrnaf2,
-  pstrnaf3,
-  pstrndrc,
-  pstrnrec,
-  pstrnarb,
+ //pstrnscd
+ pstrnscd,
+ pstrndsc,
+ pstrnlds,
+ pstrnaft,
+ pstrnaf2,
+ pstrnaf3,
+ pstrndrc,
+ pstrnrec,
+ pstrnarb,
+ pstrnect,
   //pscmkpar
   pscmkcde: pscmkcde,
   pscmkdsc: pscmkdsc,

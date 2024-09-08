@@ -41,7 +41,7 @@ module.exports = (sequelize, Sequelize) => {
 
           // Transaction Type (GENCODE - TRNSTYPE)
       },
-      pstrnrev: {
+      pstrnrec: {
           type: Sequelize.STRING(10)
           // Transaction Reversal Code
       },
