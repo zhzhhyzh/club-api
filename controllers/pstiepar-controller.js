@@ -36,7 +36,7 @@ exports.list = async (req, res) => {
         { pstiecde: { [Op.like]: "%" + req.query.search + "%" } },
         { pstiedsc: { [Op.like]: "%" + req.query.search + "%" } },
         { pstiecde: req.query.search },
-        
+
         { pstiedsc: req.query.search },
       ],
     };
@@ -93,8 +93,21 @@ exports.list = async (req, res) => {
       obj.pstiestsdsc = sts.prgedesc ? sts.prgedesc : "";
     }
 
-    newRows.push(obj);
-  }
+    if (!_.isEmpty(obj.pstiembf)) {
+      obj.pstiembf = await common.format_number(obj.pstiembf);
+
+      newRows.push(obj);
+    }
+    if (!_.isEmpty(obj.pstiembt)) {
+      obj.pstiembt = await common.format_number(obj.pstiembt);
+
+      newRows.push(obj);
+    }
+    if (!_.isEmpty(obj.pstiernf)) {
+      obj.pstiernf = await common.format_number(obj.pstiernf);
+    }
+  } 
+  newRows.push(obj);
 
   if (count > 0)
     return returnSuccess(
@@ -196,7 +209,10 @@ exports.create = async (req, res) => {
           .create(new_pstiepar)
           .then(async (data) => {
             if (
-              fs.existsSync(generalConfig.documentTempPath + req.body.pscrdfce) && req.body.pscrdfce
+              fs.existsSync(
+                generalConfig.documentTempPath + req.body.pscrdfce
+              ) &&
+              req.body.pscrdfce
             )
               await common.writeImage(
                 generalConfig.documentTempPath,
@@ -317,7 +333,10 @@ exports.update = async (req, res) => {
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
           pstiefew: req.body.pstiefew,
-          pstiestd: req.body.pstiests===tiecde.pstiests?tiecde.pstiestd:new Date(),
+          pstiestd:
+            req.body.pstiests === tiecde.pstiests
+              ? tiecde.pstiestd
+              : new Date(),
           mntuser: req.user.psusrunm,
         };
 
@@ -354,8 +373,7 @@ exports.update = async (req, res) => {
               "C",
               req.user.psusrunm,
               "Membership Tier Parameter",
-              tiecde.pstiecde,
-
+              tiecde.pstiecde
             );
             if (tiepar_mntlog.length > 0) {
               for (var i = 0; i < tiepar_mntlog.length; i++) {
@@ -368,8 +386,7 @@ exports.update = async (req, res) => {
                   "C",
                   req.user.psusrunm,
                   "Membership Tier Parameter",
-                  obj.key,
-
+                  obj.key
                 );
               }
             }
