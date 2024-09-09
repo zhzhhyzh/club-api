@@ -76,13 +76,13 @@ exports.list = async (req, res) => {
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
-    if (!_.isEmpty(obj.pstievfq)) {
-      let frq = await common.retrieveSpecificGenCodes(
+    if (!_.isEmpty(obj.pstievtm)) {
+      let terms = await common.retrieveSpecificGenCodes(
         req,
-        "FREQ",
-        obj.pstievfq
+        "TERMS",
+        obj.pstievtm
       );
-      obj.pstievfqdsc = frq.prgedesc ? frq.prgedesc : "";
+      obj.pstievtmdsc = terms.prgedesc ? terms.prgedesc : "";
     }
     if (!_.isEmpty(obj.pstiests)) {
       let sts = await common.retrieveSpecificGenCodes(
@@ -96,7 +96,6 @@ exports.list = async (req, res) => {
     if (!_.isEmpty(obj.pstiembf)) {
       obj.pstiembf = await common.format_number(obj.pstiembf);
 
-      newRows.push(obj);
     }
     if (!_.isEmpty(obj.pstiembt)) {
       obj.pstiembt = await common.format_number(obj.pstiembt);
@@ -135,13 +134,13 @@ exports.findOne = (req, res) => {
       })
       .then(async (data) => {
         if (data) {
-          if (!_.isEmpty(data.pstievfq)) {
-            let frq = await common.retrieveSpecificGenCodes(
+          if (!_.isEmpty(data.pstievtm)) {
+            let terms = await common.retrieveSpecificGenCodes(
               req,
-              "FREQ",
-              data.pstievfq
+              "TERMS",
+              data.pstievtm
             );
-            data.pstievfqdsc = frq.prgedesc ? frq.prgedesc : "";
+            data.pstievtmdsc = terms.prgedesc ? terms.prgedesc : "";
           }
           if (!_.isEmpty(data.pstiests)) {
             let sts = await common.retrieveSpecificGenCodes(
