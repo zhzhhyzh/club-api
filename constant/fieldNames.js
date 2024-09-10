@@ -422,7 +422,7 @@ const psprddsv = "Discount Value";
 const psprdtyp = "Product Type";
 const psprdrmk = "Remarks";
 //psprdimg
-const psdocfnm = "Image File Name";
+// const psdocfnm = "Image File Name"; //TODO
 const psimgsqn = "Image Sequence";
 //psprdrsk
 const psrskinv = "Invoice Number";
@@ -468,6 +468,52 @@ const psaplpic = "Picture";
 const psaplgen = "Gender";
 const psapldob = "Date of Birth";
 const psaplnat = "Nationality";
+const psaplphn = "Phone Number";
+const psapleml = "Email";
+//psmrbchk
+const pschkcde = "Checklist Code";
+const pschksts = "Checklist Status";
+//psmbrfap
+const psfapcal = "Firearm Calibre";
+const psfaptyp = "Firearm Type";
+const psfapmke = "Firearm Make";
+const psfapsnm = "Firearm Serial Number";
+const psdocfnm = "Firearm License Document";
+//psmbradr
+const psadrtyp = "Address Type";
+const psadrad1 = "Address Line 1";
+const psadrad2 = "Address Line 2";
+const psadrad3 = "Address Line 3";
+const psadrad4 = "Address Line 4";
+const psadradp = "Address Postal Code";
+const psadradc = "Address City";
+const psadrads = "Address State";
+//psmbrspo
+const pssposal = "Spouse Salutation";
+const pssponme = "Spouse Name";
+const psspoidt = "Spouse ID Type";
+const psspoidn = "Spouse ID Number";
+const psspodob = "Spouse DOB";
+const pssponat = "Spouse Nationality";
+const psspoeml = "Spouse Email Address";
+const psspophn = "Spouse Phone Number";
+//psmbrcom
+const pscomnme = "Company Name";
+const pscomad1 = "Company Address Line 1";
+const pscomad2 = "Company Address Line 2";
+const pscomad3 = "Company Address Line 3";
+const pscomad4 = "Company Address Line 4";
+const pscomadp = "Company Address Postal Code";
+const pscomadc = "Company Address City";
+const pscomads = "Company Address State";
+const pscompos = "Company Position";
+//psapldoc
+const psdocnme = "Document Name";
+const psdocdsc = "Document Description";
+const psdoctyp = "Document Type";
+const psdocsqn = "Document Sequence";
+const psdocsts = "Document Status";
+
 
 module.exports = {
   //common
@@ -950,4 +996,49 @@ module.exports = {
   psaplgen,
   psapldob,
   psaplnat,
+  psaplphn,
+  psapleml,
+  // psmbrchk
+  pschkcde,
+  pschksts,
+  // psmbrfap
+  psfapcal,
+  psfaptyp,
+  psfapmke,
+  psfapsnm,
+  psdocfnm,
+  // psmbradr
+  psadrtyp,
+  psadrad1,
+  psadrad2,
+  psadrad3,
+  psadrad4,
+  psadradp,
+  psadradc,
+  psadrads,
+  // psmbrspo
+  pssposal,
+  pssponme,
+  psspoidt,
+  psspoidn,
+  psspodob,
+  pssponat,
+  psspoeml,
+  psspophn,
+  // psmbrcom
+  pscomnme,
+  pscomad1,
+  pscomad2,
+  pscomad3,
+  pscomad4,
+  pscomadp,
+  pscomadc,
+  pscomads,
+  pscompos,
+  // psapldoc
+  psdocnme,
+  psdocdsc,
+  psdoctyp,
+  psdocsqn,
+  psdotsts,
 };

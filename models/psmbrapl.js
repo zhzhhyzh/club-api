@@ -92,6 +92,16 @@ module.exports = (sequelize, Sequelize) => {
         allowNull:false,
         // Applicant Nationality (Gencode - CNTRY) 
       },
+      psaplphn: {
+        type: Sequelize.STRING(20),
+        allowNull:false,
+        // Applicant Contact Number 
+      },
+      psapleml: {
+        type: Sequelize.STRING(255),
+        allowNull:false,
+        // Applicant Email
+      },
       crtuser: {
         type: Sequelize.STRING(255)
         // Creation User
