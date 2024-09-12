@@ -1040,5 +1040,5 @@ module.exports = {
   psdocdsc,
   psdoctyp,
   psdocsqn,
-  psdotsts,
+  psdocsts,
 };
