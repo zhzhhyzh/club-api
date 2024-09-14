@@ -1,6 +1,8 @@
 // Import
 const db = require("../models/index.js");
 const _ = require("lodash");
+const { v4: uuidv4 } = require("uuid");
+
 
 // Table File
 const pstrcpar = db.pstrcpar;
@@ -14,167 +16,471 @@ const returnSuccessMessage = require('../common/successMessage.js');
 const common = require('../common/common.js');
 
 // Input Validation
-// const validatePsprdtyp = require('../validation/psprdtyp-validation.js');
+const validatePstrcparInput = require('../validation/pstrcpar-validation.js');
 
 exports.list_upcoming = async (req, res) => {
-    let pstrccde = req.query.class_code ? req.query.class_code : "";
-    if (!pstrccde || _.isEmpty('' + pstrccde)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let pstrccde = req.query.class_code ? req.query.class_code : "";
+  if (!pstrccde || _.isEmpty('' + pstrccde)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-    let date = req.query.start_date ? req.query.start_date : "";
-    if (!date || _.isEmpty('' + date)) return returnError(req, 400, { start_date: "FIELDISREQUIRED" }, res);
-    date = new Date(date);
-    if (_.isNaN(date.getTime())) return returnError(req, 400, { start_date: "INVALIDDATAVALUE" }, res);
+  let date = req.query.start_date ? req.query.start_date : "";
+  if (!date || _.isEmpty('' + date)) return returnError(req, 400, { start_date: "FIELDISREQUIRED" }, res);
+  date = new Date(date);
+  if (_.isNaN(date.getTime())) return returnError(req, 400, { start_date: "INVALIDDATAVALUE" }, res);
 
-    // Format Start Time
-    let currentTimeHH = date.getHours();
-    let currentTimeMM = date.getMinutes();
-    let formattedTime = currentTimeHH + "" + currentTimeMM;
-    formattedTime = parseInt(formattedTime);
+  // Format Start Time
+  let currentTimeHH = date.getHours();
+  let currentTimeMM = date.getMinutes();
+  let formattedTime = currentTimeHH + "" + currentTimeMM;
+  formattedTime = parseInt(formattedTime);
 
-    // Format Dates
-    let today_start = new Date();
-    let today_end = new Date();
-    today_start.setHours(0, 0, 0, 0);
-    today_end.setHours(23, 59, 59, 999);
+  // Format Dates
+  let today_start = new Date();
+  let today_end = new Date();
+  today_start.setHours(0, 0, 0, 0);
+  today_end.setHours(23, 59, 59, 999);
 
-    let classes = await pstrcpar.findAll({
-        where: {
-            pstrccde: pstrccde,
-            pstrcsts: { [Op.notIn]: ['C', 'E'] },
-            pstrcdat: {
-                [Op.and]: [
-                    { [Op.gte]: today_start },
-                    { [Op.lte]: today_end }
-                ]
-            },
-            pstrcfrt: { [Op.gte]: formattedTime }
-        }, raw: true, order: [['pstrcdat', 'asc'], ['pstrcfrt', 'asc']]
+  let classes = await pstrcpar.findAll({
+    where: {
+      pstrccde: pstrccde,
+      pstrcsts: { [Op.notIn]: ['C', 'E'] },
+      pstrcdat: {
+        [Op.and]: [
+          { [Op.gte]: today_start },
+          { [Op.lte]: today_end }
+        ]
+      },
+      pstrcfrt: { [Op.gte]: formattedTime }
+    }, raw: true, order: [['pstrcdat', 'asc'], ['pstrcfrt', 'asc']]
+  });
+
+  let newRows = [];
+  for (var i = 0; i < classes.length; i++) {
+    let cls = classes[i];
+
+    // Get Participants
+    let participants = await pstrcpcr.count({
+      where: {
+        pstrcref: cls.pstrcref
+      }
     });
 
-    let newRows = [];
-    for (var i = 0; i < classes.length; i++) {
-        let cls = classes[i];
+    if (participants && participants > 0 && participants > cls.pstrccap) cls.isFull = "Y"
+    else cls.isFull = "N"
 
-        // Get Participants
-        let participants = await pstrcpcr.count({
-            where: {
-                pstrcref: cls.pstrcref
-            }
-        });
+    // Class Status
+    let class_status = await common.retrieveSpecificGenCodes(req, "TRCSTS", cls.pstrcsts);
+    if (class_status && !_.isEmpty(class_status.prgedesc)) class_status = class_status.prgedesc;
+    else class_status = cls.pstrcsts;
+    cls.pstrcstsdsc = class_status;
 
-        if (participants && participants > 0 && participants > cls.pstrccap) cls.isFull = "Y"
-        else cls.isFull = "N"
+    // Calculate Capacity in Percentage
+    let percentage = (participants / cls.pstrccap) * 100;
+    cls.remaining_capacity_perc = percentage;
 
-        // Class Status
-        let class_status = await common.retrieveSpecificGenCodes(req, "TRCSTS", cls.pstrcsts);
-        if (class_status && !_.isEmpty(class_status.prgedesc)) class_status = class_status.prgedesc;
-        else class_status = cls.pstrcsts;
-        cls.pstrcstsdsc = class_status;
+    // Check Booking Status
+    let booking = await pstrcpcr.findOne({
+      where: {
+        pstrcref: cls.pstrcref,
+        psmbruid: req.user.psmbruid
+      }, raw: true
+    });
 
-        // Calculate Capacity in Percentage
-        let percentage = (participants / cls.pstrccap) * 100;
-        cls.remaining_capacity_perc = percentage;
-
-        // Check Booking Status
-        let booking = await pstrcpcr.findOne({
-            where: {
-                pstrcref: cls.pstrcref,
-                psmbruid: req.user.psmbruid
-            }, raw: true
-        });
-
-        if (booking) {
-            cls.booking_status = "B"
-            cls.booking_status_description = "Booked"
-        } else {
-            if (percentage == 100) {
-                cls.booking_status = "F"
-                cls.booking_status_description = "Fulled"
-            } else {
-                cls.booking_status = "A"
-                cls.booking_status_description = "Available"
-            }
-        }
-
-        newRows.push(cls);
+    if (booking) {
+      cls.booking_status = "B"
+      cls.booking_status_description = "Booked"
+    } else {
+      if (percentage == 100) {
+        cls.booking_status = "F"
+        cls.booking_status_description = "Fulled"
+      } else {
+        cls.booking_status = "A"
+        cls.booking_status_description = "Available"
+      }
     }
 
-    return returnSuccess(200, newRows, res);
+    newRows.push(cls);
+  }
+
+  return returnSuccess(200, newRows, res);
 }
 
 exports.book_class = async (req, res) => {
-    let class_ref = req.body.pstrcref ? req.body.pstrcref : "";
-    if (!class_ref || _.isEmpty('' + class_ref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let class_ref = req.body.pstrcref ? req.body.pstrcref : "";
+  if (!class_ref || _.isEmpty('' + class_ref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-    let training_class = await pstrcpar.findOne({
-        where: {
-            pstrcref: class_ref
-        }, raw: true
+  let training_class = await pstrcpar.findOne({
+    where: {
+      pstrcref: class_ref
+    }, raw: true
+  });
+
+  if (training_class) {
+    // Check Participant Capacity
+    // Get Participants
+    let participants = await pstrcpcr.count({
+      where: {
+        pstrcref: training_class.pstrcref
+      }
     });
 
-    if (training_class) {
-        // Check Participant Capacity
-        // Get Participants
-        let participants = await pstrcpcr.count({
-            where: {
-                pstrcref: training_class.pstrcref
-            }
-        });
+    let isFull = false;
+    if (participants && participants > 0 && participants > training_class.pstrccap) isFull = true
+    else isFull = false
 
-        let isFull = false;
-        if (participants && participants > 0 && participants > training_class.pstrccap) isFull = true
-        else isFull = false
+    if (isFull) return returnError(req, 500, "CLASSFULLYBOOKED", res);
+    else {
+      await pstrcpcr.create({
+        pstrcref: training_class.pstrcref,
+        psmbruid: req.user.psmbruid,
+      })
 
-        if (isFull) return returnError(req, 500, "CLASSFULLYBOOKED", res);
-        else {
-            await pstrcpcr.create({
-                pstrcref: training_class.pstrcref,
-                psmbruid: req.user.psmbruid,
-            })
+      // Push Notification??
 
-            // Push Notification??
-
-            return returnSuccessMessage(req, 200, "BOOKINGSUCCESS", res);
-        }
-    } else return returnError(req, 500, "NORECORDFOUND", res);
+      return returnSuccessMessage(req, 200, "BOOKINGSUCCESS", res);
+    }
+  } else return returnError(req, 500, "NORECORDFOUND", res);
 }
 
 exports.cancel_class = async (req, res) => {
-    let class_ref = req.body.pstrcref ? req.body.pstrcref : "";
-    if (!class_ref || _.isEmpty('' + class_ref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let class_ref = req.body.pstrcref ? req.body.pstrcref : "";
+  if (!class_ref || _.isEmpty('' + class_ref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-    let training_class = await pstrcpar.findOne({
+  let training_class = await pstrcpar.findOne({
+    where: {
+      pstrcref: class_ref
+    }, raw: true
+  });
+
+  if (training_class) {
+    // Check Class Status
+    if (training_class.pstrcsts != 'A' && training_class.pstrcsts != 'R') {
+      return returnError(req, 500, "INVALIDSTATUSTOCANCEL", res);
+    }
+
+    // Any Other Requirements????
+
+    let participation = await pstrcpcr.findOne({
+      where: {
+        pstrcref: class_ref,
+        psmbruid: req.user.psmbruid,
+      }, raw: true
+    });
+    if (!participation) return returnError(req, 500, "CLASSNOTBOOKED", res);
+    else {
+      await pstrcpcr.destroy({
         where: {
-            pstrcref: class_ref
-        }, raw: true
+          id: participation.id
+        }
+      });
+
+      // Push Notification??
+
+      return returnSuccessMessage(req, 200, 'CLASSCANCELLED', res);
+    }
+
+  } else return returnError(req, 500, "NORECORDFOUND", res);
+}
+
+exports.list = async (req, res) => {
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let option = {};
+  if (!_.isEmpty(req.query.search)) {
+    option = {
+      [Op.or]: [
+        { pstrccde: { [Op.like]: '%' + req.query.search + '%' } },
+        { pstrccde: req.query.search },
+        { pstrcdsc: { [Op.like]: '%' + req.query.search + '%' } },
+        { pstrcdsc: req.query.search },
+      ]
+    }
+  }
+
+  if (!_.isEmpty(req.query.type)) {
+    let date = new Date(req.query.type);
+    date.setHours(0, 0, 0, 0);
+    option.pstrcdat = date;
+  }
+
+
+
+  const { count, rows } = await pstrcpar.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    order: [['pstrccde', 'ASC']],
+    where: option,
+    raw: true, attributes: [['pstrcref', 'id'], 'pstrcref', 'pstrccde', 'pstrcdsc', 'pstrclds', 'pstrcsts', 'pstrcdat', 'pstrcven', 'pstrcfrt', 'pstrctot', 'pstrcrmk', 'pstrccap', 'pstrcmax', 'pstrcins']
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+    if (!_.isEmpty(obj.pstrcsts)) {
+      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNSTS', obj.pstrcsts);
+      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+    }
+
+    if (!_.isEmpty(obj.pstrccde)) {
+      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
+      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : '';
+    }
+
+
+
+    if (!_.isEmpty(obj.pstrcven)) {
+      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNVEN', obj.pstrcven);
+      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : '';
+    }
+
+
+    newRows.push(obj);
+  }
+
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pstrcpar', key: ['pstrccde'] } }, res);
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
+exports.findOne = async (req, res) => {
+  if (!req.query.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  else {
+    await pstrcpar.findOne({
+      where: {
+        pstrcref: req.query.id
+      }, raw: true
+    }).then(async found => {
+      if (found) {
+        if (!_.isEmpty(found.pstrcsts)) {
+          let mkests = await common.retrieveSpecificGenCodes(req, 'TRNSTS', found.pstrcsts);
+          found.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+        }
+
+
+        if (!_.isEmpty(found.pstrccde)) {
+          let mkests = await common.retrieveSpecificGenCodes(req, 'TRNCDE', found.pstrccde);
+          found.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : '';
+        }
+
+        if (!_.isEmpty(found.pstrcven)) {
+          let mkests = await common.retrieveSpecificGenCodes(req, 'TRNVEN', found.pstrcven);
+          found.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : '';
+        }
+
+        return returnSuccess(200, found, res);
+      } else return returnError(req, 500, 'NORECORDFOUND', res);
+    }).catch(err => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+  }
+}
+
+exports.create = async (req, res) => {
+  //Validation
+  const { errors, isValid } = validatePstrcparInput(req.body, 'A');
+  if (!isValid) return returnError(req, 400, errors, res);
+  if (!_.isEmpty(req.body.pstrcsts)) {
+    let description = await common.retrieveSpecificGenCodes(
+      req,
+      "TRNSTS",
+      req.body.pstrcsts
+    );
+
+    if (!description || _.isEmpty(description.prgedesc)) {
+      return returnError(req, 400, { pstrcsts: "INVALIDDATAVALUE" }, res);
+    }
+  }
+
+
+  if (!_.isEmpty(req.body.pstrccde)) {
+    let description = await common.retrieveSpecificGenCodes(
+      req,
+      "TRNCDE",
+      req.body.pstrccde
+    );
+
+    if (!description || _.isEmpty(description.prgedesc)) {
+      return returnError(req, 400, { pstrccde: "INVALIDDATAVALUE" }, res);
+    }
+  }
+  if (!_.isEmpty(req.body.pstrcven)) {
+    let description = await common.retrieveSpecificGenCodes(
+      req,
+      "TRNVEN",
+      req.body.pstrcven
+    );
+
+    if (!description || _.isEmpty(description.prgedesc)) {
+      return returnError(req, 400, { pstrcven: "INVALIDDATAVALUE" }, res);
+    }
+  }
+
+  let formatDate = new Date(req.body.pstrcdat)
+  formatDate.setHours(0, 0, 0, 0);
+  let reference = uuidv4();
+  pstrcpar.findOne({
+    where: {
+      pstrccde: req.body.pstrccde,
+      pstrcdat: req.body.pstrcdat,
+      pstrcven: req.body.pstrcven,
+    }, raw: true
+  }).then(found => {
+    if (found) return returnError(req, 400, { pstrccde: "RECORDEXISTS" }, res);
+    else {
+      const new_found = {
+        pstrcref: reference,
+        pstrccde: req.body.pstrccde,
+        pstrcdsc: req.body.pstrcdsc,
+        pstrclds: req.body.pstrclds,
+        pstrcdat: formatDate,
+        pstrcins: req.body.pstrcins,
+        pstrcsts: req.body.pstrcsts,
+        pstrctot: req.body.pstrctot,
+        pstrcfrt: req.body.pstrcfrt,
+        pstrcven: req.body.pstrcven ? req.body.pstrcven : "A",
+        pstrcmax: req.body.pstrcmax,
+        pstrccap: 0,
+        pstrcrmk: req.body.pstrcrmk,
+        crtuser: req.user.psusrunm,
+        mntuser: req.user.psusrunm
+      }
+
+      pstrcpar.create(new_found).then(data => {
+        let created = data.get({ plain: true });
+        common.writeMntLog('pstrcpar', null, null, created.pstrcref, 'A', req.user.psusrunm, "Training class", created.pstrcref);
+        return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+      }).catch(err => {
+        console.log(err);
+        return returnError(req, 500, "UNEXPECTEDERROR", res);
+      });
+    }
+  }).catch(err => {
+    console.log(err);
+    return returnError(req, 500, "UNEXPECTEDERROR", res);
+  });
+}
+
+exports.update = async (req, res) => {
+  try {
+    // Validation
+    const { errors, isValid } = validatePstrcparInput(req.body, 'C');
+    if (!isValid) return returnError(req, 400, errors, res);
+
+    const pstrcref = req.body.pstrcref;
+
+    // Validate pstrcsts
+    if (!_.isEmpty(req.body.pstrcsts)) {
+      let description = await common.retrieveSpecificGenCodes(req, "TRNSTS", req.body.pstrcsts);
+      if (!description || _.isEmpty(description.prgedesc)) {
+        return returnError(req, 400, { pstrcsts: "INVALIDDATAVALUE" }, res);
+      }
+    }
+
+    // Validate pstrccde
+    if (!_.isEmpty(req.body.pstrccde)) {
+      let description = await common.retrieveSpecificGenCodes(req, "TRNCDE", req.body.pstrccde);
+      if (!description || _.isEmpty(description.prgedesc)) {
+        return returnError(req, 400, { pstrccde: "INVALIDDATAVALUE" }, res);
+      }
+    }
+
+    // Validate pstrcven
+    if (!_.isEmpty(req.body.pstrcven)) {
+      let description = await common.retrieveSpecificGenCodes(req, "TRNVEN", req.body.pstrcven);
+      if (!description || _.isEmpty(description.prgedesc)) {
+        return returnError(req, 400, { pstrcven: "INVALIDDATAVALUE" }, res);
+      }
+    }
+
+    let formatDate = new Date(req.body.pstrcdat);
+    formatDate.setHours(0, 0, 0, 0);
+
+    const found = await pstrcpar.findOne({
+      where: { pstrcref: pstrcref },
+      raw: true,
+      attributes: { exclude: ['mntuser', 'createdAt'] }
     });
 
-    if (training_class) {
-        // Check Class Status
-        if (training_class.pstrcsts != 'A' && training_class.pstrcsts != 'R') {
-            return returnError(req, 500, "INVALIDSTATUSTOCANCEL", res);
-        }
+    if (!found) {
+      return returnError(req, 500, "NORECORDFOUND", res);
+    }
 
-        // Any Other Requirements????
+    if (req.body.pstrcref && req.body.pstrcref != found.pstrcref) {
+      return returnError(req, 400, { pstrccde: 'NORECORDFOUND' }, res);
+    }
 
-        let participation = await pstrcpcr.findOne({
-            where: {
-                pstrcref: class_ref,
-                psmbruid: req.user.psmbruid,
-            }, raw: true
-        });
-        if (!participation) return returnError(req, 500, "CLASSNOTBOOKED", res);
-        else {
-            await pstrcpcr.destroy({
-                where: {
-                    id: participation.id
-                }
-            });
+    // Check for existing record with same parameters
+    const exist = await pstrcpar.findOne({
+      where: {
+        pstrccde: req.body.pstrccde,
+        pstrcdat: req.body.pstrcdat,
+        pstrcven: req.body.pstrcven,
+      },
+      raw: true
+    });
 
-            // Push Notification??
+    if (exist && exist.pstrcref != found.pstrcref) {
+      return returnError(req, 400, { pstrcpar: "RECORDEXISTS" }, res);
+    }
 
-            return returnSuccessMessage(req, 200, 'CLASSCANCELLED', res);
-        }
+    // Update the record
+    const new_found = {
+      pstrcref: found.pstrcref,
+      pstrccde: found.pstrccde,
+      pstrcdsc: req.body.pstrcdsc,
+      pstrclds: req.body.pstrclds,
+      pstrcdat: formatDate,
+      pstrcins: req.body.pstrcins,
+      pstrcsts: req.body.pstrcsts,
+      pstrctot: req.body.pstrctot,
+      pstrcfrt: req.body.pstrcfrt,
+      pstrcven: req.body.pstrcven ? req.body.pstrcven : "A",
+      pstrcmax: req.body.pstrcmax,
+      pstrccap: found.pstrccap,
+      pstrcrmk: req.body.pstrcrmk,
+      mntuser: req.user.psusrunm
+    };
 
+    await pstrcpar.update(new_found, {
+      where: { id: found.id }
+    });
+
+    // Write log and return success message
+    await common.writeMntLog('pstrcpar', found, await pstrcpar.findByPk(found.id, { raw: true }), found.pstrcref, 'C', req.user.psusrunm, "Training class", found.pstrcref);
+    return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+
+  } catch (err) {
+    console.log(err);
+    return returnError(req, 500, "UNEXPECTEDERROR", res);
+  }
+};
+
+
+exports.delete = (req, res) => {
+  const id = req.body.id;
+  if (!id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  pstrcpar.findOne({
+    where: {
+      pstrcref: id
+    }, raw: true
+  }).then(found => {
+    if (found) {
+      pstrcpar.destroy({
+        where: { id: found.id }
+      }).then(() => {
+        common.writeMntLog('pstrcpar', null, null, found.pstrcref, 'D', req.user.psusrunm, "Training class", found.pstrcref);
+        return returnSuccessMessage(req, 200, "RECORDDELETED", res);
+      }).catch(err => {
+        console.log(err);
+        return returnError(req, 500, "UNEXPECTEDERROR", res);
+      });
     } else return returnError(req, 500, "NORECORDFOUND", res);
+  }).catch(err => {
+    console.log(err);
+    return returnError(req, 500, "UNEXPECTEDERROR", res);
+  });
 }
