@@ -52,7 +52,7 @@ router.post("/backup", authenticateRoute, async (req, res) => {
 
         // Check If need to remove file
         let dir = "./backups";
-        let max_file = await common.retrieveSpecificGenCodes('BACKUP', 'DAY');
+        let max_file = await common.retrieveSpecificGenCodes(req,'BACKUP', 'DAY');
         if (!max_file && _.isEmpty(max_file.prgedesc) && !isNaN(parseInt(max_file.prgedesc))) max_file = 7;
         else max_file = parseInt(max_file.prgedesc);
 

@@ -514,8 +514,25 @@ const psdoctyp = "Document Type";
 const psdocsqn = "Document Sequence";
 const psdocsts = "Document Status";
 
+//pstrcpar
+const pstrcref = "Training Course Reference"
+const pstrccde = "Training Course Code"
+const pstrcdsc = "Training Course Description"
+const pstrclds = "Training Course Local Description"
+const pstrcins = "Training Course Instructor"
+const pstrcdat = 'Training Course Date'
+const pstrcsts = 'Training Course Status'
+const pstrcfrt = "Training Course From Time"
+const pstrctot = "Training Course To Time"
+const pstrcven = "Training Course Venue"
+const pstrcmax = "Training Course Max Capacity"
+const pstrccap = "Training Course Registered Capacity"
+const pstrcrmk = "Training Course Remarks"
+
+
 
 module.exports = {
+
   //common
   createdAt: createdAt,
   updatedAt: updatedAt,
@@ -959,17 +976,17 @@ module.exports = {
   pspymmin,
   pspymchg,
   pspymrcp,
- //pstrnscd
- pstrnscd,
- pstrndsc,
- pstrnlds,
- pstrnaft,
- pstrnaf2,
- pstrnaf3,
- pstrndrc,
- pstrnrec,
- pstrnarb,
- pstrnect,
+  //pstrnscd
+  pstrnscd,
+  pstrndsc,
+  pstrnlds,
+  pstrnaft,
+  pstrnaf2,
+  pstrnaf3,
+  pstrndrc,
+  pstrnrec,
+  pstrnarb,
+  pstrnect,
   //pscmkpar
   pscmkcde: pscmkcde,
   pscmkdsc: pscmkdsc,
@@ -1040,5 +1057,21 @@ module.exports = {
   psdocdsc,
   psdoctyp,
   psdocsqn,
-  psdotsts,
+  psdocsts,
+
+  //pstrcpar
+  pstrcref,
+  pstrccde,
+  pstrccap,
+  pstrcdat,
+  pstrcdsc,
+  pstrclds,
+  pstrcins,
+  pstrcsts,
+  pstrcfrt,
+  pstrctot,
+  pstrcrmk,
+  pstrcven,
+  pstrcmax,
+
 };
