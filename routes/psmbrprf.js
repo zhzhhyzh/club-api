@@ -152,4 +152,9 @@ router.post("/update_notification_permission", authenticateRoute, psmbrprf.updat
 // @access  Private
 router.post("/update_app_language", authenticateRoute, psmbrprf.update_app_language);
 
+// @route   POST api/psmbrprf/appointment_history
+// @desc    Get Appointment History
+// @access  Private
+router.get("/appointment_history", authenticateRoute, psmbrprf.appointment_history);
+
 module.exports = router;
