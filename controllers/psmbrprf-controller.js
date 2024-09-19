@@ -245,11 +245,18 @@ exports.update = async (req, res) => {
         if (!status || _.isEmpty(status.prgedesc))
           return returnError(req, 400, { psmbrsts: "INVALIDDATAVALUE" }, res);
 
+        let member_dob = new Date(req.body.psmbrdob);
+        if (!member_dob || _.isNaN(member_dob.getTime())) {
+          return returnError(req, 400, { psmbrdob: "INVALIDDATAVALUE" }, res);
+        } else {
+          member_dob = member_dob.getFullYear() + "-" + _.padStart(member_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(member_dob.getDate(), 2, '0');
+        }
+
         const new_mbr = {
           psmbrnam: req.body.psmbrnam,
           // psmbrphn: req.body.psmbrphn,
           psmbreml: req.body.psmbreml,
-          psmbrdob: req.body.psmbrdob,
+          psmbrdob: member_dob,
           // psmbrtyp: req.body.psmbrtyp,
           // psmbrpts: req.body.psmbrpts,
           // psmbracs: req.body.psmbracs,
@@ -357,6 +364,13 @@ exports.register = async (req, res) => {
     let pref_lang = "";
     if (!pref_lang || pref_lang === "") pref_lang = "1";
 
+    let member_dob = new Date(req.body.psmbrdob);
+    if (!member_dob || _.isNaN(member_dob.getTime())) {
+      return returnError(req, 400, { psmbrdob: "INVALIDDATAVALUE" }, res);
+    } else {
+      member_dob = member_dob.getFullYear() + "-" + _.padStart(member_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(member_dob.getDate(), 2, '0');
+    }
+
     const t = await connection.sequelize.transaction();
     let member_uid = uuidv4();
     await psmbrprf
@@ -371,7 +385,7 @@ exports.register = async (req, res) => {
           psmbreml: req.body.psmbreml,
           psmbrtyp: mbt,
           psmbrpln: pref_lang,
-          psmbrdob: req.body.psmbrdob
+          psmbrdob: member_dob
         },
         { transaction: t }
       ).then(async () => {
@@ -525,8 +539,15 @@ exports.update_profile = async (req, res) => {
       psmbrraw: req.body.psmbrraw
     }
 
+    let member_dob = new Date(req.body.psmbrdob);
+    if (!member_dob || _.isNaN(member_dob.getTime())) {
+      return returnError(req, 400, { psmbrdob: "INVALIDDATAVALUE" }, res);
+    } else {
+      member_dob = member_dob.getFullYear() + "-" + _.padStart(member_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(member_dob.getDate(), 2, '0');
+    }
+
     if (member.psmbrnme != req.body.psmbrnme) update_payload.psmbrnme = req.body.psmbrnme;
-    if (member.psmbrdob != req.body.psmbrdob) update_payload.psmbrdob = req.body.psmbrdob;
+    if (member.psmbrdob != member_dob) update_payload.psmbrdob = member_dob;
 
     psmbrprf
       .update(
@@ -2075,10 +2096,10 @@ exports.appointment_history = async (req, res) => {
   if (status && !_.isEmpty(status)) search_status = true;
   if (class_code && !_.isEmpty(class_code)) search_class = true;
 
-  let SQL_count = "SELECT COUNT(*) AS COUNTER FROM pstrcpar WHERE pstrcref IN ( SELECT pstrcref FROM pstrcpcr WHERE psmbruid ='" + req.user.psmbruid + "')";
+  let SQL_count = "SELECT COUNT(*) AS COUNTER FROM pstrcpcr WHERE psmbruid ='" + req.user.psmbruid + "'";
   let SQL_Statement = "SELECT"
   let SQL_AFields = " A.pstrcref, A.pstrccde, A.pstrcdat, A.pstrcven, A.pstrcins, A.pstrcfrt, A.pstrctot, A.pstrcsts";
-  let SQL_BFields = " B.createdAt"
+  let SQL_BFields = " , B.createdAt"
   SQL_Statement = SQL_Statement + SQL_AFields + SQL_BFields;
   SQL_Statement = SQL_Statement + " FROM pstrcpar A INNER JOIN pstrcpcr B ON A.pstrcref = B.pstrcref WHERE B.psmbruid ='" + req.user.psmbruid + "'";
 
@@ -2117,7 +2138,7 @@ exports.appointment_history = async (req, res) => {
 
   let count = await sql_sequelize.query(SQL_count, { type: sequelize.QueryTypes.SELECT });
   count = count[0].counter;
-  const rows = await sql_sequelize.query(SQL_query2, { type: sequelize.QueryTypes.SELECT });
+  const rows = await sql_sequelize.query(SQL_Statement, { type: sequelize.QueryTypes.SELECT });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
@@ -2132,9 +2153,11 @@ exports.appointment_history = async (req, res) => {
     if (status_description && !_.isEmpty('' + status_description.prgedesc)) obj.pstrcstsdsc = status_description.prgedesc;
     else obj.pstrcstsdsc = obj.pstrcsts;
 
-    obj.pstrcdat = await common.formatDate(obj.pstrcdat);
+    obj.pstrcdat = await common.formatDate(obj.pstrcdat, "-");
     // obj.pstrcven -- Venue - Facility Parameter
-    obj.book_date = await common.formatDateTime(obj.createdAt);
+    obj.book_date = await common.formatDateTime(obj.createdAt, "-");
+    delete obj.createdAt;
+
     newRows.push(obj);
   }
 
