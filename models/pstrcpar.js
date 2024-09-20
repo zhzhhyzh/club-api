@@ -20,7 +20,7 @@ module.exports = (sequelize, Sequelize) => {
     pstrcven: {
       type: Sequelize.STRING(255),
       allowNull: false
-      // Training Course Venue (TRNVEN: SR - Shooting Range, BR - Ballroom) or Facility?
+      // Training Course Venue - Facility
     },
     pstrcins: {
       type: Sequelize.STRING(255),
