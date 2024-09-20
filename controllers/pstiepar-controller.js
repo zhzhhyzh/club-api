@@ -7,7 +7,7 @@ const fs = require("fs");
 
 // Table File
 const pstiepar = db.pstiepar;
-const pscrdpar = db.pscrdpar;
+const pstiepri = db.pstiepri;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -446,3 +446,45 @@ exports.delete = (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 };
+
+exports.list_tiers = async (req, res) => {
+  let tiers = await pstiepar.findAll({
+    where: {
+      pstiests: "Y"
+    }, raw: true
+  });
+
+  for (var i = 0; i < tiers.length; i++) {
+    let tier = tiers[i];
+
+    // get tier benefits
+    let tier_benefits = await pstiepri.findAll({
+      where: {
+        pstiecde: tier.pstiecde
+      }, raw: true
+    });
+
+    for (var j = 0; j < tier_benefits.length; j++) {
+      let benefit = tier_benefits[j];
+      let description = await common.retrieveSpecificGenCodes(req, "PRITYPE", benefit.psprityp);
+      if (description && !_.isEmpty('' + description.prgedesc)) benefit.pspritypdsc = description.prgedesc;
+      else benefit.pspritypdsc = benefit.psprityp;
+    }
+
+    tier.benefits = tier_benefits;
+
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbruid: req.user.psmbruid
+      }, raw: true
+    });
+
+    if (member && member.psmbrtyp == tier.pstiecde) tier.myTier = "Y"
+    else tier.myTier = "N"
+
+    if (member.psmbrtyp == 'FREE') tier.purchasable = "Y";
+    else tier.purchasable = "N"
+  }
+
+  return returnSuccess(200, tiers, res);
+}

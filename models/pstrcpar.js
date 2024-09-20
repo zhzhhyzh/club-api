@@ -12,7 +12,6 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false
       // Course Code (TRNCDE)
     },
-   
     pstrcdat: {
       type: Sequelize.DATE,
       defaultValue: new Date()
@@ -21,13 +20,12 @@ module.exports = (sequelize, Sequelize) => {
     pstrcdsc: {
       type: Sequelize.STRING(255),
       allowNull: false
-      //Training Course desc
+      // Training Course Venue - Facility
     },
     pstrclds: {
       type: Sequelize.STRING(255),
       //Training Course Local desc
     },
-
     pstrcins: {
       type: Sequelize.STRING(255),
       allowNull: false
@@ -48,13 +46,11 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false
       // Course To Time (1000, 1015, 1030 etc)
     },
-
     pstrcven: {
       type: Sequelize.STRING(10),
       allowNull: false
       // Training Course Venue (TRNVEN: SR - Shooting Range, BR - Ballroom) or Facility?
     },
-
     pstrcmax: {
       type: Sequelize.INTEGER,
       allowNull: false
@@ -65,12 +61,11 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: 0
       // Course Capacity (maximum participant exclude instructor)
     },
-
     pstrcrmk: {
       type: Sequelize.TEXT,
       default: "",
       //Remarks
-    }, 
+    },
     crtuser: {
       type: Sequelize.STRING(255)
       // Creation User
@@ -79,10 +74,6 @@ module.exports = (sequelize, Sequelize) => {
       type: Sequelize.STRING(255)
       // Maintenance User
     }
-
-
-
-
   }, { freezeTableName: true },
     {
       indexes: [

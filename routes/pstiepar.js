@@ -31,4 +31,9 @@ router.post("/delete", authenticateRoute, pstiepar.delete);
 // @access  Private
 router.post("/update", authenticateRoute, pstiepar.update);
 
+// @route   GET api/pstiepar/list_tiers
+// @desc    List Tiers
+// @access  Private
+router.get("/list_tiers", authenticateRoute, pstiepar.list_tiers);
+
 module.exports = router;
