@@ -8,7 +8,6 @@ const logging = require("../common/logging");
 const prnotmda = db.prnotmda;
 const psmbrprf = db.psmbrprf;
 const pscrdpar = db.pscrdpar;
-const pstiepar = db.pstiepar;
 const mcmercat = db.mcmercat;
 const psrompar = db.psrompar;
 const pstblpar = db.pstblpar;
@@ -19,6 +18,9 @@ const pschnpar = db.pschnpar;
 const psprdtyp = db.psprdtyp;
 const psprdcat = db.psprdcat;
 const pscmkpar = db.pscmkpar;
+const prawrkgp = db.prawrkgp;
+const pstiepar = db.pstiepar;
+const psusrprf = db.psusrprf;
 
 const Op = db.Sequelize.Op;
 
@@ -115,11 +117,11 @@ router.get("/psusrprf", authenticateRoute, async (req, res) => {
     };
   }
 
-  psmbrprf
+  psusrprf
     .findAll({
       where: option,
       raw: true,
-      attributes: ["psusrunm", "psusrnam"],
+      attributes: ["psusrunm", "psusrnam","psusrphn",'psusreml'],
     })
     .then((mbr) => {
       if (mbr) return returnSuccess(200, { data: mbr }, res);
@@ -216,6 +218,22 @@ router.get("/item", async (req, res) => {
     });
 });
 
+// @route   GET api/ddl/workgroup
+// @desc    Workgroup
+// @access  Private
+router.get("/workgroup", async (req, res) => {
+  prawrkgp
+    .findAll({ raw: true, attributes: ["prwrkcde", "prwrkdsc"] })
+    .then((workgroups) => {
+      if (workgroups)
+        return returnSuccess(
+          200,
+          { total: workgroups.length, data: workgroups },
+          res
+        );
+      else return returnSuccess(200, [], res);
+    });
+});
 // @route   POST api/ddl/month
 // @desc    Get Month
 // @access  Public
@@ -610,6 +628,8 @@ router.get("/pscmkpar", authenticateRoute, async (req, res) => {
       return returnError(req, 400, "UNEXPECTEDERROR", res);
     });
 });
+
+
 async function match(obj, val) {
   return new Promise((resolve, reject) => {
     let matched = {};

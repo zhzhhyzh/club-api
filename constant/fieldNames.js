@@ -302,14 +302,15 @@ const psentrs5 = "Entitlement Reserve Field 5";
 const psentpgm = "Entitlement Program Code";
 //pstrnscd
 const pstrnscd = "Transaction Code";
-const pstrndsc = "Transaction Description";
-const pstrnlds = "Transaction Local Description";
-const pstrnaft = "Transaction Affect Code";
+const pstrndsc = "Description";
+const pstrnlds = "Local Description";
+const pstrnaft = "Affect Code";
 const pstrnaf2 = "Transaction Affect Code 2";
 const pstrnaf3 = "Transaction Affect Code 3";
-const pstrndrc = "Transaction Debit or Credit Code";
+const pstrndrc = "Debit / Credit";
 const pstrnrec = "Transaction Related Code";
 const pstrnarb = "Excluded From Statement";
+const pstrnect = "Error Correction TC";
 //psvchpar
 // const psvchcde = "Voucher Code"
 const psvchdsc = "Voucher Description";
@@ -344,17 +345,21 @@ const pscrdext = "Card Expiry Type";
 const pscrdexv = "Card Expiry Value";
 //pstiepar
 // const pstiecde = "Tier Code"
-const pstiedsc = "Tier Description";
-const pstields = "Tier Local Description";
+const pstiedsc = "Description";
+const pstields = "Local Description";
 // const pscrdcde = "Tier Card"
-const pstieacc = "Tier Accumulate Spending";
-const pstiepac = "Tier Protection Spending";
-const pstiests = "Tier Status";
-const pstiemfc = "Tier Maintain Term";
-const pstiemfv = "Tier Maintain Frequency";
-const pstiemra = "Tier Protection Spending";
-const pstieefc = "Tier Entitlement Term";
-const pstieefv = "Tier Entitlement Frequency";
+const pstiesqn = "Sequence";
+const pstievfq = "Validity Frequency";
+const pstievtm = "Validity Term";
+const pstiembf = "Membership Fee";
+const pstiembt = "Membership Fee Type";
+const pstiernf = "Renewal Fee";
+const pstierft = "Renewal Fee Type";
+const pstiefew = "Fee % to eWallet";
+const pscrdfce = "Card Face";
+const pstieacc = "Tier Up Spending Amount";
+const pstiests = "Status";
+const pstiestd = "Status Date";
 //psotppar
 const psotptyp = "OTP Type";
 const psotpdsc = "OTP Description";
@@ -417,7 +422,7 @@ const psprddsv = "Discount Value";
 const psprdtyp = "Product Type";
 const psprdrmk = "Remarks";
 //psprdimg
-const psdocfnm = "Image File Name";
+// const psdocfnm = "Image File Name"; //TODO
 const psimgsqn = "Image Sequence";
 //psprdrsk
 const psrskinv = "Invoice Number";
@@ -444,8 +449,90 @@ const pspymlds = "Local Description";
 const pspymmin = "Minimum Spent";
 const pspymchg = "Service Charge";
 const pspymrcp = "Proof of Payment Required";
+//psmbrapl
+const psaplref = "Application Reference";
+const psaplnme = "Full Name";
+const psaplidn = "ID No.";
+const psaplidt = "ID Type";
+const psapldat = "Application Date";
+const psapltyp = "Class of Membership";
+const psaplsts = "Status";
+const psaplstd = "Status Date";
+const psaplapv = "Approver";
+const psaplrmk = "Remarks";
+// const psmbruid = "Applicant Member ID";
+const psaplsps = "Spouse Information";
+const psaplcom = "Company Information";
+const psaplsal = "Title";
+const psaplpic = "Picture";
+const psaplgen = "Gender";
+const psapldob = "Date of Birth";
+const psaplnat = "Nationality";
+const psaplphn = "Phone Number";
+const psapleml = "Email";
+//psmrbchk
+const pschkcde = "Checklist Code";
+const pschksts = "Checklist Status";
+//psmbrfap
+const psfapcal = "Firearm Calibre";
+const psfaptyp = "Firearm Type";
+const psfapmke = "Firearm Make";
+const psfapsnm = "Firearm Serial Number";
+const psdocfnm = "Firearm License Document";
+//psmbradr
+const psadrtyp = "Address Type";
+const psadrad1 = "Address Line 1";
+const psadrad2 = "Address Line 2";
+const psadrad3 = "Address Line 3";
+const psadrad4 = "Address Line 4";
+const psadradp = "Address Postal Code";
+const psadradc = "Address City";
+const psadrads = "Address State";
+//psmbrspo
+const pssposal = "Spouse Salutation";
+const pssponme = "Spouse Name";
+const psspoidt = "Spouse ID Type";
+const psspoidn = "Spouse ID Number";
+const psspodob = "Spouse DOB";
+const pssponat = "Spouse Nationality";
+const psspoeml = "Spouse Email Address";
+const psspophn = "Spouse Phone Number";
+//psmbrcom
+const pscomnme = "Company Name";
+const pscomad1 = "Company Address Line 1";
+const pscomad2 = "Company Address Line 2";
+const pscomad3 = "Company Address Line 3";
+const pscomad4 = "Company Address Line 4";
+const pscomadp = "Company Address Postal Code";
+const pscomadc = "Company Address City";
+const pscomads = "Company Address State";
+const pscompos = "Company Position";
+//psapldoc
+const psdocnme = "Document Name";
+const psdocdsc = "Document Description";
+const psdoctyp = "Document Type";
+const psdocsqn = "Document Sequence";
+const psdocsts = "Document Status";
+
+//pstrcpar
+const pstrcref = "Training Course Reference"
+const pstrccde = "Training Course Code"
+const pstrcdsc = "Training Course Description"
+const pstrclds = "Training Course Local Description"
+const pstrcins = "Training Course Instructor"
+const pstrcdat = 'Training Course Date'
+const pstrcsts = 'Training Course Status'
+const pstrcfrt = "Training Course From Time"
+const pstrctot = "Training Course To Time"
+const pstrcven = "Training Course Venue"
+const pstrcmax = "Training Course Max Capacity"
+const pstrccap = "Training Course Registered Capacity"
+const pstrcrmk = "Training Course Remarks"
+
+
 
 module.exports = {
+
   //common
   createdAt: createdAt,
   updatedAt: updatedAt,
@@ -771,18 +858,22 @@ module.exports = {
   pscrdext,
   pscrdexv,
   //pstiepar
-  // pstiecde,
+  // const pstiecde = "Tier Code"
   pstiedsc,
   pstields,
-  // pscrdcde,
+  // const pscrdcde = "Tier Card"
+  pstiesqn,
+  pstievfq,
+  pstievtm,
+  pstiembf,
+  pstiembt,
+  pstiernf,
+  pstierft,
+  pstiefew,
+  pscrdfce,
   pstieacc,
-  pstiepac,
   pstiests,
-  pstiemfc,
-  pstiemfv,
-  pstiemra,
-  pstieefc,
-  pstieefv,
+  pstiestd,
   //psotppar
   psotptyp,
   psotpdsc,
@@ -895,13 +986,92 @@ module.exports = {
   pstrndrc,
   pstrnrec,
   pstrnarb,
-    //pscmkpar
-    pscmkcde: pscmkcde,
-    pscmkdsc: pscmkdsc,
-    pscmklds: pscmklds,
-    pscmkgrp: pscmkgrp,
-    pscmkaac: pscmkaac,
-    pscmkrac: pscmkrac,
-    pscmkred: pscmkred,
-  
+  pstrnect,
+  //pscmkpar
+  pscmkcde: pscmkcde,
+  pscmkdsc: pscmkdsc,
+  pscmklds: pscmklds,
+  pscmkgrp: pscmkgrp,
+  pscmkaac: pscmkaac,
+  pscmkrac: pscmkrac,
+  pscmkred: pscmkred,
+  //psmbrapl
+  psaplref,
+  psaplnme,
+  psaplidn,
+  psaplidt,
+  psapldat,
+  psapltyp,
+  psaplsts,
+  psaplstd,
+  psaplapv,
+  psaplrmk,
+  psaplsps,
+  psaplcom,
+  psaplsal,
+  psaplpic,
+  psaplgen,
+  psapldob,
+  psaplnat,
+  psaplphn,
+  psapleml,
+  // psmbrchk
+  pschkcde,
+  pschksts,
+  // psmbrfap
+  psfapcal,
+  psfaptyp,
+  psfapmke,
+  psfapsnm,
+  psdocfnm,
+  // psmbradr
+  psadrtyp,
+  psadrad1,
+  psadrad2,
+  psadrad3,
+  psadrad4,
+  psadradp,
+  psadradc,
+  psadrads,
+  // psmbrspo
+  pssposal,
+  pssponme,
+  psspoidt,
+  psspoidn,
+  psspodob,
+  pssponat,
+  psspoeml,
+  psspophn,
+  // psmbrcom
+  pscomnme,
+  pscomad1,
+  pscomad2,
+  pscomad3,
+  pscomad4,
+  pscomadp,
+  pscomadc,
+  pscomads,
+  pscompos,
+  // psapldoc
+  psdocnme,
+  psdocdsc,
+  psdoctyp,
+  psdocsqn,
+  psdocsts,
+
+  //pstrcpar
+  pstrcref,
+  pstrccde,
+  pstrccap,
+  pstrcdat,
+  pstrcdsc,
+  pstrclds,
+  pstrcins,
+  pstrcsts,
+  pstrcfrt,
+  pstrctot,
+  pstrcrmk,
+  pstrcven,
+  pstrcmax,
+
 };

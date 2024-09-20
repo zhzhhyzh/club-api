@@ -12,6 +12,8 @@ const fs = require("fs");
 // Table File
 const psprdpar = db.psprdpar;
 const psprdimg = db.psprdimg;
+const psprdtyp = db.psprdtyp;
+const psprdcat = db.psprdcat;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -41,6 +43,8 @@ exports.list = async (req, res) => {
                 { psprdcde: req.query.search },
                 { psprdnme: { [Op.like]: '%' + req.query.search + '%' } },
                 { psprdnme: req.query.search },
+                { psprdsku: { [Op.like]: '%' + req.query.search + '%' } },
+                { psprdsku: req.query.search },
             ]
         }
     }
@@ -77,8 +81,8 @@ exports.list = async (req, res) => {
 
 
         if (!_.isEmpty(obj.psprdcat)) {
-            let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdcat);
-            obj.psprdcatdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
+            let mdlsts = await psprdcat.findOne({where:{pscatcde : found.psprdcat}, raw: true, attributes:["pscatcde","pscatdsc"]})
+            found.psprdcatdsc = mdlsts.pscatdsc ? mdlsts.pscatdsc : '';
         }
         if (!_.isEmpty(obj.psprdgrp)) {
             let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdgrp);
@@ -86,8 +90,8 @@ exports.list = async (req, res) => {
         }
 
         if (!_.isEmpty(obj.psprdtyp)) {
-            let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdtyp);
-            obj.psprdtypdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
+            let mdlsts = await psprdtyp.findOne({where:{pstypcde : found.psprdtyp}, raw: true, attributes:["pstypcde","pstypdsc"]})
+            found.psprdtypdsc = mdlsts.pstypdsc ? mdlsts.pstypdsc : '';
         }
         newRows.push(obj);
     }
@@ -107,8 +111,8 @@ exports.findOne = async (req, res) => {
             if (found) {
 
                 if (!_.isEmpty(found.psprdtyp)) {
-                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprdtyp);
-                    found.psprdtypdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
+                    let mdlsts = await psprdtyp.findOne({where:{pstypcde : found.psprdtyp}, raw: true, attributes:["pstypcde","pstypdsc"]})
+                    found.psprdtypdsc = mdlsts.pstypdsc ? mdlsts.pstypdsc : '';
                 }
                 if (!_.isEmpty(found.psprdgrp)) {
                     let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprdgrp);
@@ -116,8 +120,8 @@ exports.findOne = async (req, res) => {
                 }
 
                 if (!_.isEmpty(found.psprdcat)) {
-                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprdcat);
-                    found.psprdcatdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
+                    let mdlsts = await psprdcat.findOne({where:{pscatcde : found.psprdcat}, raw: true, attributes:["pscatcde","pscatdsc"]})
+                    found.psprdcatdsc = mdlsts.pscatdsc ? mdlsts.pscatdsc : '';
                 }
                 if (!_.isEmpty(found.psprddst)) {
                     let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprddst);
@@ -191,6 +195,17 @@ exports.create = async (req, res) => {
         }
     }
 
+    if (req.body.psprdcat) {
+        const description10 = await psprdcat.findOne({
+            where: {
+                pscatcde: req.body.psprdcat
+            }, raw: true, attributes: ['pscatdsc']
+        })
+        if (!description10 || _.isEmpty(description10.pscatdsc)) {
+            return returnError(req, 400, { pscatcde: "INVALIDDATAVALUE" }, res);
+        }
+    }
+
     const description2 = await common.retrieveSpecificGenCodes(
         req,
         "YESORNO",
@@ -200,14 +215,14 @@ exports.create = async (req, res) => {
         return returnError(req, 400, { psprdsts: "INVALIDDATAVALUE" }, res);
     }
 
-    const description3 = await common.retrieveSpecificGenCodes(
-        req,
-        "KIV",
-        req.body.psprdcat
-    );
-    if (!description3 || _.isEmpty(description3.prgedesc)) {
-        return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
-    }
+    // const description3 = await common.retrieveSpecificGenCodes(
+    //     req,
+    //     "KIV",
+    //     req.body.psprdcat
+    // );
+    // if (!description3 || _.isEmpty(description3.prgedesc)) {
+    //     return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
+    // }
 
     if (req.body.psprddst) {
         const description4 = await common.retrieveSpecificGenCodes(
@@ -387,6 +402,17 @@ exports.update = async (req, res) => {
         }
     }
 
+    if (req.body.psprdcat) {
+        const description10 = await psprdcat.findOne({
+            where: {
+                pscatcde: req.body.psprdcat
+            }, raw: true, attributes: ['pscatdsc']
+        })
+        if (!description10 || _.isEmpty(description10.pscatdsc)) {
+            return returnError(req, 400, { pscatcde: "INVALIDDATAVALUE" }, res);
+        }
+    }
+
     const description2 = await common.retrieveSpecificGenCodes(
         req,
         "YESORNO",
@@ -396,14 +422,14 @@ exports.update = async (req, res) => {
         return returnError(req, 400, { psprdsts: "INVALIDDATAVALUE" }, res);
     }
 
-    const description3 = await common.retrieveSpecificGenCodes(
-        req,
-        "KIV",
-        req.body.psprdcat
-    );
-    if (!description3 || _.isEmpty(description3.prgedesc)) {
-        return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
-    }
+    // const description3 = await common.retrieveSpecificGenCodes(
+    //     req,
+    //     "KIV",
+    //     req.body.psprdcat
+    // );
+    // if (!description3 || _.isEmpty(description3.prgedesc)) {
+    //     return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
+    // }
 
     if (req.body.psprddst) {
         const description4 = await common.retrieveSpecificGenCodes(
@@ -575,7 +601,7 @@ exports.update = async (req, res) => {
                                 prdimgaddmntlog[k]
                             );
                         }
-                        common.writeMntLog('psprdpar', found, await psprdpar.findByPk(found.id, { raw: true }), found.psprdcat + "-" + found.psprdcde, 'C', req.user.psusrunm);
+                        common.writeMntLog('psprdpar', found, await psprdpar.findByPk(found.id, { raw: true }), found.psprdcde, 'C', req.user.psusrunm);
 
                     } else {
                         await t.rollback();

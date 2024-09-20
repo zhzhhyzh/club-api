@@ -15,42 +15,47 @@ module.exports = (sequelize, Sequelize) => {
         },
         pssposal: {
           type: Sequelize.STRING(10),
-          allowNull: false,
+          // allowNull: false,
           // Spouse Salutation ( Gencode - SALUTATION )
         },
         pssponme: {
           type: Sequelize.STRING(255),
-          allowNull: false,
+          // allowNull: false,
           // Spouse Name
         },
         psspoidt: {
           type: Sequelize.STRING(10),
-          allowNull: false,
+          // allowNull: false,
           // Spouse ID Type ( Gencode - IDTYPE )
         },
         psspoidn: {
           type: Sequelize.STRING(255),
-          allowNull: false,
+          // allowNull: false,
           // Spouse ID Number
         },
         psspodob: {
           type: Sequelize.STRING(10),
-          allowNull: false,
+          // allowNull: false,
           // Spouse DOB
         },
         pssponat: {
           type: Sequelize.STRING(10),
-          allowNull: false,
+          // allowNull: false,
           // Spouse Nationality ( Gencode - COUNTRY )
         },
         psspoeml: {
           type: Sequelize.STRING(255),
-          allowNull: false,
+          // allowNull: false,
           // Spouse Email Address
         },
         psspophn: {
           type: Sequelize.STRING(255),
-          allowNull: false,
+          // allowNull: false,
+          // Spouse Phone Number
+        },
+        psspogen: {
+          type: Sequelize.STRING(10),
+          // allowNull: false,
           // Spouse Phone Number
         },
         crtuser: {

@@ -33,14 +33,11 @@ exports.list = async (req, res) => {
   if (req.query.search) {
     option = {
       [Op.or]: [
-        { pstiecde: { [Op.like]: req.query.search + "%" } },
+        { pstiecde: { [Op.like]: "%" + req.query.search + "%" } },
+        { pstiedsc: { [Op.like]: "%" + req.query.search + "%" } },
         { pstiecde: req.query.search },
-        {
-          pstiedsc: {
-            [Op.like]: req.query.search ? "%" + req.query.search + "%" : "%%",
-          },
-        },
-        { pstiedsc: req.query.search ? req.query.search : "" },
+
+        { pstiedsc: req.query.search },
       ],
     };
     // from = 0;
@@ -60,7 +57,6 @@ exports.list = async (req, res) => {
       ["pstiecde", "id"],
       "pstiecde",
       "pstiedsc",
-      "pscrdcde",
       "pstields",
       "pstiesqn",
       "pstievfq",
@@ -73,19 +69,20 @@ exports.list = async (req, res) => {
       "pstieacc",
       "pstiests",
       "pstiestd",
+      "pstiefew",
     ],
   });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
-    if (!_.isEmpty(obj.pstievfq)) {
-      let frq = await common.retrieveSpecificGenCodes(
+    if (!_.isEmpty(obj.pstievtm)) {
+      let terms = await common.retrieveSpecificGenCodes(
         req,
-        "FREQ",
-        obj.pstievfq
+        "TERMS",
+        obj.pstievtm
       );
-      obj.pstievfqdsc = frq.prgedesc ? frq.prgedesc : "";
+      obj.pstievtmdsc = terms.prgedesc ? terms.prgedesc : "";
     }
     if (!_.isEmpty(obj.pstiests)) {
       let sts = await common.retrieveSpecificGenCodes(
@@ -96,8 +93,20 @@ exports.list = async (req, res) => {
       obj.pstiestsdsc = sts.prgedesc ? sts.prgedesc : "";
     }
 
-    newRows.push(obj);
-  }
+    if (!_.isEmpty(obj.pstiembf)) {
+      obj.pstiembf = await common.format_number(obj.pstiembf);
+
+    }
+    if (!_.isEmpty(obj.pstiembt)) {
+      obj.pstiembt = await common.format_number(obj.pstiembt);
+
+      newRows.push(obj);
+    }
+    if (!_.isEmpty(obj.pstiernf)) {
+      obj.pstiernf = await common.format_number(obj.pstiernf);
+    }
+  } 
+  newRows.push(obj);
 
   if (count > 0)
     return returnSuccess(
@@ -125,13 +134,13 @@ exports.findOne = (req, res) => {
       })
       .then(async (data) => {
         if (data) {
-          if (!_.isEmpty(data.pstievfq)) {
-            let frq = await common.retrieveSpecificGenCodes(
+          if (!_.isEmpty(data.pstievtm)) {
+            let terms = await common.retrieveSpecificGenCodes(
               req,
-              "FREQ",
-              data.pstievfq
+              "TERMS",
+              data.pstievtm
             );
-            data.pstievfqdsc = frq.prgedesc ? frq.prgedesc : "";
+            data.pstievtmdsc = terms.prgedesc ? terms.prgedesc : "";
           }
           if (!_.isEmpty(data.pstiests)) {
             let sts = await common.retrieveSpecificGenCodes(
@@ -180,7 +189,7 @@ exports.create = async (req, res) => {
           pstiecde: req.body.pstiecde,
           pstiedsc: req.body.pstiedsc,
           pstields: req.body.pstields,
-          pstiesqn: req.body.pstiesqn,
+          pstiefew: req.body.pstiefew,
           pstievfq: req.body.pstievfq,
           pstievtm: req.body.pstievtm,
           pstiembf: req.body.pstiembf,
@@ -190,7 +199,7 @@ exports.create = async (req, res) => {
           pscrdfce: req.body.pscrdfce,
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
-          pstieacc: new Date(),
+          pstiestd: new Date(),
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         };
@@ -199,7 +208,10 @@ exports.create = async (req, res) => {
           .create(new_pstiepar)
           .then(async (data) => {
             if (
-              fs.existsSync(generalConfig.documentTempPath + req.body.pscrdfce)
+              fs.existsSync(
+                generalConfig.documentTempPath + req.body.pscrdfce
+              ) &&
+              req.body.pscrdfce
             )
               await common.writeImage(
                 generalConfig.documentTempPath,
@@ -319,7 +331,11 @@ exports.update = async (req, res) => {
           pscrdfce: req.body.pscrdfce,
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
-          pstieacc: req.body.pstiests === tiecde.pstiests ? tiecde.pstiests : new Date(),
+          pstiefew: req.body.pstiefew,
+          pstiestd:
+            req.body.pstiests === tiecde.pstiests
+              ? tiecde.pstiestd
+              : new Date(),
           mntuser: req.user.psusrunm,
         };
 
@@ -356,8 +372,7 @@ exports.update = async (req, res) => {
               "C",
               req.user.psusrunm,
               "Membership Tier Parameter",
-              tiecde.pstiecde,
-
+              tiecde.pstiecde
             );
             if (tiepar_mntlog.length > 0) {
               for (var i = 0; i < tiepar_mntlog.length; i++) {
@@ -370,8 +385,7 @@ exports.update = async (req, res) => {
                   "C",
                   req.user.psusrunm,
                   "Membership Tier Parameter",
-                  obj.key,
-
+                  obj.key
                 );
               }
             }

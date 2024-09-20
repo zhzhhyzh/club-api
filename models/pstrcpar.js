@@ -10,26 +10,35 @@ module.exports = (sequelize, Sequelize) => {
     pstrccde: {
       type: Sequelize.STRING(10),
       allowNull: false
-      // Course Code (TRNCDE: SAFETY - Safety Class)
+      // Course Code (TRNCDE)
     },
     pstrcdat: {
       type: Sequelize.DATE,
       defaultValue: new Date()
       // Training Date
     },
-    pstrcven: {
+    pstrcdsc: {
       type: Sequelize.STRING(255),
       allowNull: false
       // Training Course Venue - Facility
+    },
+    pstrclds: {
+      type: Sequelize.STRING(255),
+      //Training Course Local desc
     },
     pstrcins: {
       type: Sequelize.STRING(255),
       allowNull: false
       // Training Course Instructor
     },
+    pstrcsts: {
+      type: Sequelize.STRING(10),
+      defaultValue: "A"
+      // Course Status (TRCSTS: A - Active, R - Rescheduled, C - Cancelled, E - Ended)
+    },
     pstrcfrt: {
       type: Sequelize.INTEGER,
-      allowNull: false
+      allowNull: false,
       // Course From Time (1000, 1015, 1030 etc)
     },
     pstrctot: {
@@ -37,27 +46,40 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false
       // Course To Time (1000, 1015, 1030 etc)
     },
+    pstrcven: {
+      type: Sequelize.STRING(10),
+      allowNull: false
+      // Training Course Venue (TRNVEN: SR - Shooting Range, BR - Ballroom) or Facility?
+    },
+    pstrcmax: {
+      type: Sequelize.INTEGER,
+      allowNull: false
+      // Course Max Capacity (maximum participant exclude instructor)
+    },
     pstrccap: {
       type: Sequelize.INTEGER,
       defaultValue: 0
       // Course Capacity (maximum participant exclude instructor)
     },
-    pstrcsts: {
-      type: Sequelize.STRING(10),
-      defaultValue: "A"
-      // Course Status (TRCSTS: A - Active, R - Rescheduled, C - Cancelled, E - Ended)
+    pstrcrmk: {
+      type: Sequelize.TEXT,
+      default: "",
+      //Remarks
     },
-    pstrcstd: {
-      type: Sequelize.DATE,
-      defaultValue: new Date()
-      // Course Status Date
+    crtuser: {
+      type: Sequelize.STRING(255)
+      // Creation User
+    },
+    mntuser: {
+      type: Sequelize.STRING(255)
+      // Maintenance User
     }
   }, { freezeTableName: true },
     {
       indexes: [
         {
           unique: true,
-          fields: ['pstrcref', 'pstrccde']
+          fields: ['pstrcref']
         }
       ]
     });

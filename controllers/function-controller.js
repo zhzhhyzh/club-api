@@ -132,17 +132,19 @@ exports.list = async (req, res) => {
     if (req.query.search) {
         option = {
             [Op.or]: [
-                { prfuncde: { [Op.like]: req.query.search + '%' } },
-                { prfuncde: req.query.search }
+                { prfuncde: { [Op.like]: '%' + req.query.search + '%' } },
+                { prfuncde: req.query.search },
+                { prfunnme: { [Op.like]: '%' + req.query.search + '%' } },
+                { prfunnme: req.query.search }
             ]
         }
         // from = 0;
-    } else {
-        option = {
-            prfuncde: { [Op.like]: '%%' }
-        }
-    }
-
+    } 
+    // else {
+    //     option = {
+    //         prfuncde: { [Op.like]: '%%' }
+    //     }
+ 
     if(req.query.prfungrp){
         option.prfungrp = req.query.prfungrp
     }
