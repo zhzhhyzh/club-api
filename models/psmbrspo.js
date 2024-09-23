@@ -58,6 +58,11 @@ module.exports = (sequelize, Sequelize) => {
           // allowNull: false,
           // Spouse Phone Number
         },
+        psspopic: {
+          type: Sequelize.STRING(255),
+          allowNull: false,
+          // Spouse Profile Picture
+        },
         crtuser: {
             type: Sequelize.STRING(255)
             // Creation User

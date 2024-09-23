@@ -304,13 +304,14 @@ const psentpgm = "Entitlement Program Code";
 const pstrnscd = "Transaction Code";
 const pstrndsc = "Description";
 const pstrnlds = "Local Description";
-const pstrnaft = "Affect Code";
+const pstrnaf1 = "Transaction Affect Code";
 const pstrnaf2 = "Transaction Affect Code 2";
 const pstrnaf3 = "Transaction Affect Code 3";
 const pstrndrc = "Debit / Credit";
 const pstrnrec = "Transaction Related Code";
 const pstrnarb = "Excluded From Statement";
 const pstrnect = "Error Correction TC";
+const pstrntyp = "Transaction Type";
 //psvchpar
 // const psvchcde = "Voucher Code"
 const psvchdsc = "Voucher Description";
@@ -497,6 +498,7 @@ const psspodob = "Spouse DOB";
 const pssponat = "Spouse Nationality";
 const psspoeml = "Spouse Email Address";
 const psspophn = "Spouse Phone Number";
+const psspopic = "Spouse Profile Picture";
 //psmbrcom
 const pscomnme = "Company Name";
 const pscomad1 = "Company Address Line 1";
@@ -513,7 +515,6 @@ const psdocdsc = "Document Description";
 const psdoctyp = "Document Type";
 const psdocsqn = "Document Sequence";
 const psdocsts = "Document Status";
-
 
 module.exports = {
   //common
@@ -799,15 +800,7 @@ module.exports = {
   psentrs4,
   psentrs5,
   psentpgm,
-  //pstrnscd
-  pstrnscd,
-  pstrndsc,
-  pstrnlds,
-  pstrnaft,
-  pstrnaf2,
-  pstrnaf3,
-  pstrndrc,
-  pstrnrec,
+
   //psvchpar
   // psvchcde,
   psvchdsc,
@@ -959,17 +952,19 @@ module.exports = {
   pspymmin,
   pspymchg,
   pspymrcp,
- //pstrnscd
- pstrnscd,
- pstrndsc,
- pstrnlds,
- pstrnaft,
- pstrnaf2,
- pstrnaf3,
- pstrndrc,
- pstrnrec,
- pstrnarb,
- pstrnect,
+  //pstrnscd
+  pstrnaf1,
+  pstrnscd,
+  pstrndsc,
+  pstrnlds,
+  pstrnaf1,
+  pstrnaf2,
+  pstrnaf3,
+  pstrndrc,
+  pstrnrec,
+  pstrnarb,
+  pstrnect,
+  pstrntyp,
   //pscmkpar
   pscmkcde: pscmkcde,
   pscmkdsc: pscmkdsc,
@@ -1025,6 +1020,7 @@ module.exports = {
   pssponat,
   psspoeml,
   psspophn,
+  psspopic,
   // psmbrcom
   pscomnme,
   pscomad1,

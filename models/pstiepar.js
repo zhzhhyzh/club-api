@@ -38,7 +38,7 @@ module.exports = (sequelize, Sequelize) => {
         },
         pstiembt: {
             type: Sequelize.STRING(10),
-            // Tier Membership Fee Type
+            // Tier Membership Fee Type (FEETYPE)
         },
         pstiernf: {
             type: Sequelize.DECIMAL(15, 2),
@@ -47,7 +47,7 @@ module.exports = (sequelize, Sequelize) => {
 
         pstierft: {
             type: Sequelize.STRING(10),
-            // Tier Renewal Fee Type
+            // Tier Renewal Fee Type(FEETYPE)
         },
         pstiefew: {
             type: Sequelize.DECIMAL(15,2),
