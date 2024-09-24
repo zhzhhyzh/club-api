@@ -105,7 +105,7 @@ exports.list = async (req, res) => {
     if (!_.isEmpty(obj.pstiernf)) {
       obj.pstiernf = await common.format_number(obj.pstiernf);
     }
-  } 
+  }
   newRows.push(obj);
 
   if (count > 0)
@@ -448,9 +448,21 @@ exports.delete = (req, res) => {
 };
 
 exports.list_tiers = async (req, res) => {
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
   let tiers = await pstiepar.findAll({
     where: {
       pstiests: "Y"
+    }, raw: true, order: [['pstiesqn', 'asc']]
+  });
+
+  let myTier = await pstiepar.findOne({
+    where: {
+      pstiecde: member.psmbrtyp
     }, raw: true
   });
 
@@ -473,16 +485,15 @@ exports.list_tiers = async (req, res) => {
 
     tier.benefits = tier_benefits;
 
-    let member = await psmbrprf.findOne({
-      where: {
-        psmbruid: req.user.psmbruid
-      }, raw: true
-    });
-
     if (member && member.psmbrtyp == tier.pstiecde) tier.myTier = "Y"
     else tier.myTier = "N"
 
-    if (member.psmbrtyp == 'FREE') tier.purchasable = "Y";
+    // Format Decimals
+    tier.pstiembf = await common.formatDecimal(tier.pstiembf);
+    tier.pstiernf = await common.formatDecimal(tier.pstiernf);
+    tier.pstieacc = await common.formatDecimal(tier.pstieacc);
+
+    if (tier.pstiesqn > myTier.pstiesqn) tier.purchasable = "Y";
     else tier.purchasable = "N"
   }
 
