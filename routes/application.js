@@ -56,4 +56,9 @@ router.post("/delete_document", authenticateRoute, application.delete_document);
 // @access  Private
 router.post("/upload_document", authenticateRoute, application.upload_document);
 
+// @route   POST api/application/app_application
+// @desc    Mobile APP Membership Application
+// @access  Private
+router.post("/app_application", authenticateRoute, application.app_application);
+
 module.exports = router;
