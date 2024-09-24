@@ -23,6 +23,7 @@ const common = require("../common/common");
 const connection = require("../common/db");
 const applicationCommon = require("../common/application_common");
 const generalConfig = require("../constant/generalConfig");
+const notification_common = require("../common/notification_common");
 
 // Input Validation
 const validateApplicationInput = require("../validation/application-validation");
@@ -1155,7 +1156,7 @@ exports.update = async (req, res) => {
     });
     if (req.body.psaplsts !== application.psaplsts) {
       await psmbrapl
-        .update({psaplsts: req.body.psaplsts },{where:{id:application.id}})
+        .update({ psaplsts: req.body.psaplsts }, { where: { id: application.id } })
         .catch(async (err) => {
           console.log(err);
           await t.rollback();
@@ -1324,7 +1325,7 @@ exports.delete = (req, res) => {
                                                             );
                                                             fs.unlinkSync(
                                                               generalConfig.applicantImage +
-                                                                apl.psaplpic
+                                                              apl.psaplpic
                                                             );
 
                                                             if (spo)
@@ -1357,8 +1358,8 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 id +
-                                                                  adr[i]
-                                                                    .psadrtyp,
+                                                                adr[i]
+                                                                  .psadrtyp,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1371,8 +1372,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.firearmImagePath +
-                                                                  fap[i]
-                                                                    .psdocfnm
+                                                                fap[i]
+                                                                  .psdocfnm
                                                               );
 
                                                               common.writeMntLog(
@@ -1396,9 +1397,9 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 ckls[i]
                                                                   .psaplref +
-                                                                  "-" +
-                                                                  ckls[i]
-                                                                    .pschkcde,
+                                                                "-" +
+                                                                ckls[i]
+                                                                  .pschkcde,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1411,8 +1412,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.applicationDocument +
-                                                                  docs[i]
-                                                                    .psdocnme
+                                                                docs[i]
+                                                                  .psdocnme
                                                               );
                                                               common.writeMntLog(
                                                                 "psapldoc",
@@ -1868,6 +1869,33 @@ exports.delete_document = (req, res) => {
 };
 
 exports.app_application = async (req, res) => {
+  let plan = req.body.plan ? req.body.plan : "";
+  if (!plan || _.isEmpty(plan)) return returnError(req, 400, { plan: "FIELDISREQUIRED" }, res);
+  else {
+    // Validate Plan
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbruid: req.user.psmbruid
+      }, raw: true
+    });
+    if (member && member.psmbrtyp) {
+      let myTier = await pstiepar.findOne({
+        where: {
+          pstiecde: member.psmbrtyp
+        }, raw: true
+      });
+
+      let selected_plan = await pstiepar.findOne({
+        where: {
+          pstiecde: plan
+        }, raw: true
+      });
+      if (!selected_plan) return returnError(req, 400, { plan: "PLANNOTFOUND" }, res);
+      else if (selected_plan.pstiesqn < myTier.pstiesqn) return returnError(req, 400, { plan: "PLANISNOTAVAILABLE" }, res);
+      else if (selected_plan.pstiecde == myTier.pstiecde) return returnError(req, 400, { plan: "UNABLETOBUYSAMEPLAN" }, res);
+    }
+  }
+
   // Personal Information
   let id_type = req.body.id_type ? req.body.id_type : "";
   let id_number = req.body.id_number ? req.body.id_number : "";
@@ -1900,17 +1928,248 @@ exports.app_application = async (req, res) => {
     dob
   }
 
-  let applicant = await create_applicant_information(req, t, applicant_body, req.body.plan, req.user.psmbruid,);
+  let company_body = {
+    company_name: req.body.company_name,
+    company_addr_line1: req.body.company_addr_line1,
+    company_addr_line2: req.body.company_addr_line2,
+    company_addr_city: req.body.company_addr_city,
+    company_addr_state: req.body.company_addr_state,
+    company_addr_postcode: req.body.company_addr_postcode,
+    company_position: req.body.company_position,
+    company_sector: req.body.company_sector
+  }
 
-  // Spouse Information
-  // Spouse Name, ID Type, ID Number, Gender, Nationality,
+  let spouse_ind = false;
+  let spouse_body = "";
+  if (marital_status == 'MR') {
+    spouse_body = {
+      spouse_id_type: req.body.spouse_id_type,
+      spouse_id_number: req.body.spouse_id_number,
+      spouse_name: req.body.spouse_name,
+      spouse_gender: req.body.spouse_gender,
+      spouse_nationality: req.body.spouse_nationality,
+      spouse_salutation: req.body.spouse_salutation,
+      spouse_phone_number: req.body.spouse_phone_number,
+      spouse_email_address: req.body.spouse_email_address,
+      spouse_dob: req.body.spouse_dob,
+      spouse_picture: req.body.spouse_picture
+    }
+  }
 
-  // Employment Information
-  // Company Name,  Occupation, Position, Company Address, Sector
+  // Validate Spouse
+  if (spouse_ind) {
+    let validate_spouse = await validate_spouse_information(req, spouse_body);
+    if (validate_spouse.error) return returnError(req, 400, validate_spouse.errors, res);
+  }
 
-  // Firearm Possession
-  // License Number, Gun, Make, Type, Calibre, Document
+  // Validate Company
+  let validate_company = await validate_company_information(req, company_body)
+  if (validate_company.error) return returnError(req, 400, validate_company.errors, res);
 
+  // Validate Firearm
+  let validate_firearm = await valildate_firearm_information(req, req.body.firearms, member_id);
+  if (validate_firearm.error) return returnError(req, 400, validate_firearm.errors, res, "", "", { index: validate_firearm.err_idx });
+
+  let application = await create_application_information(req, t, applicant_body, plan, req.user.psmbruid, plan, company_body, spouse_ind, spouse_body).catch(err => {
+    console.log("Submit Application Error", err);
+    return false;
+  });
+
+  if (!application || !application.error) {
+    await t.rollback();
+
+    if (!application)
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    else return returnError(req, 400, application.errors, res);
+  } else {
+    let application_resp = application.resp;
+
+    // create firearm
+    let firearm_resp = await create_firearm_information(t, req.body.firearms, req.user.psmbruid, application_resp.psaplref);
+    if (firearm_resp && firearm_resp.error) {
+      await t.rollback();
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    } else if (firearm_resp && firearm_resp.toMove.length > 0) {
+      for (var i = 0; i < firearm_resp.toMove.length; i++) {
+        // Move Firearm Document to Firearm Document Folder
+        await common.writeImage(
+          generalConfig.documentTempPath,
+          generalConfig.firearmImagePath,
+          firearm_resp.toMove[i],
+          req.user.psmbruid,
+          8
+        );
+      }
+    }
+
+    // Create Application Checklist
+    let checklist_items = await prgencde.findAll({
+      where: { prgtycde: "CHKCDE" },
+      raw: true,
+    });
+    let mntlogs = [];
+    let err_ind = false;
+    for (var i = 0; i < checklist_items.length; i++) {
+      let created = await psaplckl
+        .create({
+          psaplref: application_resp.application.psaplref,
+          pschkcde: checklist_items[i].prgecode,
+          pschksts: "N",
+        }, { transaction: t }).catch(err => {
+          console.log("Create Checklist Error", err);
+          err_ind = true;
+        });
+
+      if (err_ind) break;
+      else mntlogs.push(created.get({ plain: true }));
+    }
+    if (err_ind) {
+      await t.rollback();
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    }
+
+    await t.commit();
+
+    // Move Applicant Image to Applicant Image Folder
+    await common.writeImage(
+      generalConfig.documentTempPath,
+      generalConfig.applicantImage,
+      req.body.psaplpic,
+      req.user.psusrunm,
+      9
+    );
+
+    if (spouse_ind) {
+      // Move Spouse Image to Applicant Image Folder
+      await common.writeImage(
+        generalConfig.documentTempPath,
+        generalConfig.applicantImage,
+        req.body.spouse_picture,
+        req.user.psusrunm,
+        9
+      );
+
+      // Write Maintenance Log for Spouse
+      common.writeMntLog(
+        "psmbrspo",
+        null,
+        application_resp.spouse,
+        application_resp.application.psaplref,
+        "A",
+        req.user.psusrunm,
+        "Member Spouse Information", // Actually Useless
+      );
+    }
+
+    // Write Maintenance Log -- Application
+    common.writeMntLog(
+      "psmbrapl",
+      null,
+      application_resp.application,
+      application_resp.application.psaplref,
+      "A",
+      req.user.psmbruid,
+      "Membership Application", // Actually Useless
+    );
+
+    // Write Maintenance Log -- Address
+    common.writeMntLog(
+      "psmbradr",
+      null,
+      application_resp.address,
+      application_resp.application.psaplref + application_resp.address.psadrtyp,
+      "A",
+      req.user.psmbruid,
+      "Member Address Information", // Actually Useless
+    );
+
+    // Write Maintenance Log -- Company
+    common.writeMntLog(
+      "psmbrcom",
+      null,
+      application_resp.company,
+      application_resp.application.psaplref,
+      "A",
+      req.user.psmbruid,
+      "Member Company Information", // Actually useless
+    );
+
+    // Write Maintenance Log -- Application Checklist
+    for (var k = 0; k < mntlogs.length; k++) {
+      common.writeMntLog(
+        "psaplckl",
+        null,
+        mntlogs[k],
+        mntlogs[k].psaplref + "-" + mntlogs[k].pschkcde,
+        "A",
+        req.user.psmbruid,
+        "Application Checklist", // Actually Useless
+      );
+    }
+
+    // Write Maintenance Log -- Firearms
+    if (firearm_resp && firearm_resp.firearms) {
+      for (var i = 0; i < firearm_resp.firearms.length; i++) {
+        let obj = firearm_resp.firearms[i];
+        common.writeMntLog(
+          "psmbrfap",
+          null,
+          obj,
+          obj.psmbruid + '-' + obj.psfapsnm,
+          "A",
+          req.user.psmbruid,
+          "Firearm Possession Information" // Actually Useless
+        );
+      }
+    }
+
+    // Send Email & Push Notification -- Pending Templates
+    let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
+    if (notipf) {
+      let receivers = await common.formatReceiver([requester], "PSH");
+      let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+
+      if (members_with_lang.length > 0) {
+        // let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
+        let toSend = await common.formatPushRecvContent(
+          members_with_lang, notipf,
+          {
+            psaplsal: application_resp.application.psaplsal,
+            psaplnme: application_resp.application.psaplnme,
+            psaplref: application_resp.application.psaplref,
+            psapltyp: application_resp.application.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.application.psapldat, "12")
+          },
+          {
+            id: application_resp.application.psaplref
+          }
+        )
+        console.log("Push notification tosend", toSend);
+        // await notification_common.expoSendPush(toSend, receivers.not_found, notipf.psnotcde, true, "APPL", "", "ACTION", "APPL", toSend.pskeybdy, "APPL", "ADH", "");
+      }
+
+      notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
+      if (notipf) {
+        receivers = await common.formatReceiver([requester], "EML");
+        members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+
+        if (members_with_lang.length > 0) {
+          let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
+            psaplsal: application_resp.application.psaplsal,
+            psaplnme: application_resp.application.psaplnme,
+            psaplref: application_resp.application.psaplref,
+            psapltyp: application_resp.application.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.application.psapldat, "12")
+          });
+          await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
+            console.log("Send Email Error", err);
+            // return returnSuccess(200, { otp: otp }, res);
+          });
+        }
+      }
+    }
+    return returnSuccessMessage(req, 200, "APPLICATIONSUBMITTED", res);
+  }
 }
 
 function hasDuplicatedFirearms(values) {
@@ -1924,7 +2183,7 @@ function hasDuplicatedFirearms(values) {
   return isDuplicate;
 }
 
-function create_applicant_information(req, t, applicant_information, plan, member_id, company_ind, spouse_ind) {
+function create_application_information(req, t, applicant_information, plan, member_id, company, spouse_ind, spouse) {
   return new Promise(async (resolve, reject) => {
     // Validate Fields
     let errors = {};
@@ -2112,7 +2371,7 @@ function create_applicant_information(req, t, applicant_information, plan, membe
       return false;
     });
     if (resp) resp = resp.get({ plain: true });
-    else return resolve({ error: true, errors: "CREATEAPPLERROR" })
+    else return reject(false);
 
     // Create Applicant's Address
     let addr_resp = await create_address(t, psaplref, member_id, {
@@ -2129,23 +2388,21 @@ function create_applicant_information(req, t, applicant_information, plan, membe
     });
     if (!addr_resp) return resolve({ error: true, errors: "CREATEADDRERROR" });
 
-    let comp_resp = "";
-    if (company_ind) {
-      comp_resp = await create_company_information(req, t, company, member_id, psaplref).catch(err => {
-        console.log("Create Applicant Company Error", err);
-        return false;
-      })
-    }
-    if (!comp_resp.error) return resolve({ error: true, errors: errors });
+    let comp_resp = await create_company_information(t, company, member_id, psaplref).catch(err => {
+      console.log("Create Applicant Company Error", err);
+      return false;
+    })
+
+    if (!comp_resp) return reject(false);
 
     let spou_resp = "";
     if (spouse_ind) {
-      spou_resp = await create_spouse_information(req, t, spouse, member_id, psaplref).catch(err => {
+      spou_resp = await create_spouse_information(t, spouse, member_id, psaplref).catch(err => {
         console.log("Create Applicant Spouse Error", err);
         return false;
       })
     }
-    if (spou_resp.error) return resolve({ error: true, errors: spou_resp.errors });
+    if (!spou_resp) return reject(false);
 
     return resolve({
       error: false,
@@ -2181,7 +2438,7 @@ function create_address(t, reference, member_id, address, addr_type) {
   })
 }
 
-function create_company_information(req, t, company_information, member_id, reference) {
+function validate_company_information(req, company_information) {
   return new Promise(async (resolve, reject) => {
     // Validate Fields
     let err_ind = false;
@@ -2245,8 +2502,24 @@ function create_company_information(req, t, company_information, member_id, refe
       }
     }
 
-    if (err_ind) return resolve({ error: true, errors });
+    if (!company_information.company_sector || _.isEmpty('' + company_information.company_sector)) {
+      err_ind = true;
+      errors.company_sector = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "SECTOR", company_information.company_sector);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.company_sector = "INVALIDDATAVALUE";
+      }
+    }
 
+    if (err_ind) return resolve({ error: true, errors });
+    else return resolve({ error: false, errors: "" });
+  })
+}
+
+function create_company_information(t, company_information, member_id, reference) {
+  return new Promise(async (resolve, reject) => {
     // Create Applicant's Company Information
     let resp = await psmbrcom.create({
       psaplref: reference,
@@ -2260,6 +2533,7 @@ function create_company_information(req, t, company_information, member_id, refe
       pscomadc: company_information.company_addr_city,
       pscomads: company_information.company_addr_state,
       pscompos: company_information.company_position,
+      pscomsec: company_information.company_sector,
       crtuser: member_id,
       mntuser: member_id,
     }, { transaction: t }).catch(err => {
@@ -2268,13 +2542,13 @@ function create_company_information(req, t, company_information, member_id, refe
     });
 
     if (resp) resp = resp.get({ plain: true });
-    else return resolve({ error: true, errors: "CREATECOMPERROR" });
+    else return reject("FAILED TO CREATE COMPANY INFORMATION");
 
-    return resolve({ error: false, company: resp });
+    return resolve(resp);
   })
 }
 
-function create_spouse_information(req, t, spouse_information, member_id, reference) {
+function validate_spouse_information(req, spouse_information) {
   return new Promise(async (resolve, reject) => {
     // Validate Fields
     let err_ind = false;
@@ -2365,16 +2639,38 @@ function create_spouse_information(req, t, spouse_information, member_id, refere
       err_ind = true;
       errors.spouse_dob = "FIELDISREQUIRED"
     } else {
-      spouse_dob = new Date(spouse_information.spouse_dob);
       if (!spouse_dob || _.isNaN(spouse_dob.getTime())) {
         err_ind = true;
         errors.spouse_dob = "INVALIDDATAVALUE"
-      } else {
-        spouse_dob = spouse_dob.getFullYear() + "-" + _.padStart(spouse_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(spouse_dob.getDate(), 2, "0")
+      }
+    }
+
+    if (!spouse_information.spouse_picture || _.isEmpty('' + spouse_information.spouse_picture)) {
+      err_ind = true;
+      errors.spouse_picture = "FIELDISREQUIRED"
+    } else {
+      // Check Document Existence
+      let exist = await file_common.retrieve_document(spouse_information.spouse_picture);
+      if (!exist) {
+        err_ind = true;
+        errors.spouse_picture = "DOCUMENTNOTFOUND";
       }
     }
 
     if (err_ind) return resolve({ error: true, errors });
+    else return resolve({ error: false, errors: "" });
+  })
+}
+
+function create_spouse_information(t, spouse_information, member_id, reference) {
+  return new Promise(async (resolve, reject) => {
+    let spouse_dob = new Date(spouse_information.spouse_dob);
+    if (!spouse_dob || _.isNaN(spouse_dob.getTime())) {
+      err_ind = true;
+      errors.spouse_dob = "INVALIDDATAVALUE"
+    } else {
+      spouse_dob = spouse_dob.getFullYear() + "-" + _.padStart(spouse_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(spouse_dob.getDate(), 2, "0")
+    }
 
     // Create Applicant's Spouse Information
     let resp = await psmbrspo.create({
@@ -2388,6 +2684,7 @@ function create_spouse_information(req, t, spouse_information, member_id, refere
       pssponat: spouse_information.spouse_nationality,
       psspoeml: spouse_information.spouse_email_address,
       psspophn: spouse_information.spouse_phone_number,
+      psspopic: spouse_information.spouse_picture,
       crtuser: member_id,
       mntuser: member_id,
     }, { transaction: t }).catch(err => {
@@ -2399,5 +2696,127 @@ function create_spouse_information(req, t, spouse_information, member_id, refere
     else return resolve({ error: true, errors: "CREATESPOERROR" });
 
     return resolve({ error: false, spouse: resp });
+  })
+}
+
+function valildate_firearm_information(req, firearms, member_id) {
+  return new Promise(async (resolve, reject) => {
+    // Validation
+    let error = false;
+    let errors = {};
+    let err_idx = 0;
+    for (var i = 0; i < firearms.length; i++) {
+      err_idx = i;
+      let firearm = firearms[i];
+
+      // Validate Caliber
+      if (!firearm.firearm_caliber || _.isEmpty('' + firearm.firearm_caliber)) {
+        error = true;
+        errors.firearm_caliber = "FIELDISREQUIRED"
+      } else {
+        let description = await common.retrieveSpecificGenCodes(req, 'FAPCAL', firearm.firearm_caliber);
+        if (!description || _.isEmpty('' + description.prgedesc)) {
+          error = true;
+          errors.firearm_caliber = "INVALIDDATAVALUE"
+        }
+      }
+
+      // Validate Type
+      if (!firearm.firearm_type || _.isEmpty('' + firearm.firearm_type)) {
+        error = true;
+        errors.firearm_type = "FIELDISREQUIRED"
+      } else if (firearm.firearm_type.length > 255) {
+        let description = await common.retrieveSpecificGenCodes(req, 'FAPTYP', firearm.firearm_type);
+        if (!description || _.isEmpty('' + description.prgedesc)) {
+          error = true;
+          errors.firearm_type = "INVALIDDATAVALUE"
+        }
+        error = true;
+        errors.firearm_type = "INVALIDVALUELENGTH&255"
+      }
+
+      if (firearm.firearm_type && !_.isEmpty('' + firearm.firearm_type) && firearm.firearm_caliber && !_.isEmpty('' + firearm.firearm_caliber)) {
+        // To Be Continue, Check Type + Caliber Existence
+      }
+
+      // Validate Make
+      if (!firearm.firearm_make || _.isEmpty('' + firearm.firearm_make)) {
+        error = true;
+        errors.firearm_make = "FIELDISREQUIRED"
+      } else if (firearm.firearm_make.length > 255) {
+        error = true;
+        errors.firearm_make = "INVALIDVALUELENGTH&255"
+      }
+
+      // Validate Make
+      if (!firearm.firearm_serial || _.isEmpty('' + firearm.firearm_serial)) {
+        error = true;
+        errors.firearm_serial = "FIELDISREQUIRED"
+      } else if (firearm.firearm_serial.length > 255) {
+        error = true;
+        errors.firearm_serial = "INVALIDVALUELENGTH&255"
+      } else {
+        let dup_check = await psmbrfap.findOne({
+          where: {
+            psmbruid: member_id,
+            psfapsnm: firearm.firearm_serial
+          }
+        });
+        if (dup_check) {
+          error = true;
+          errors.firearm_serial = "RECORDEXISTS"
+        }
+      }
+
+      // Validate Make
+      if (!firearm.firearm_document || _.isEmpty('' + firearm.firearm_document)) {
+        error = true;
+        errors.firearm_document = "FIELDISREQUIRED"
+      } else {
+        // Check Document Existence
+        let exist = await file_common.retrieve_document(firearm.firearm_document);
+        if (!exist) {
+          error = true;
+          errors.firearm_document = "DOCUMENTNOTFOUND";
+        }
+      }
+
+      if (error) break;
+    }
+    if (error) return resolve({ error: true, errors, index: err_idx });
+    else return resolve({ error: false, errors: "", index: 0 });
+  })
+}
+
+function create_firearm_information(t, firearms, member_id, reference) {
+  return new Promise(async (resolve, reject) => {
+    let toMove = [];
+    let created = [];
+    let err = false;
+
+    for (var i = 0; i < firearms.length; i++) {
+      let firearm = firearms[i];
+
+      let resp = await psmbrfap.create({
+        psaplref: reference,
+        psmbruid: member_id,
+        psfapcal: firearm.firearm_caliber,
+        psfaptyp: firearm.firearm_type,
+        psfapmke: firearm.firearm_make,
+        psfapsnm: firearm.firearm_serial,
+        psdocfnm: firearm.firearm_document,
+        crtuser: member_id,
+        mntuser: member_id
+      }, { transaction: t }).catch(err => {
+        console.log("Error Creating Firearm", err);
+        err = true;
+      });
+      if (err) break;
+      created.push(resp.get({ plain: true }));
+      toMove.push(firearm.firearm_document);
+    }
+
+    if (err) return resolve({ error: true })
+    else return resolve({ error: false, firearms: created, toMove });
   })
 }

@@ -51,7 +51,7 @@ function move_document(docfnm, type) {
         // Move Document
         fs.renameSync(dir, newPath);
         await psdocmas.update({
-          psdoctyp: "11"
+          psdoctyp: type
         }, {
           where: {
             id: doc.id
@@ -78,6 +78,7 @@ function get_document_path(type) {
     else if (type == 9) DIR = constant.applicantImage;
     else if (type == 10) DIR = constant.applicationDocument;
     else if (type == 11) DIR = constant.paymentDocument;
+    else if (type == 12) DIR = constant.profileImagePath;
 
     return resolve(DIR);
   })
