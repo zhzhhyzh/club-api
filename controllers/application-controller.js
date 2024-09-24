@@ -812,12 +812,12 @@ exports.update = async (req, res) => {
                                         if (
                                           fs.existsSync(
                                             generalConfig.applicantImage +
-                                              apl.psaplpic
+                                            apl.psaplpic
                                           )
                                         ) {
                                           fs.unlink(
                                             generalConfig.applicantImage +
-                                              apl.psaplpic,
+                                            apl.psaplpic,
                                             (err) => {
                                               if (err) {
                                                 console.log(err);
@@ -1867,6 +1867,52 @@ exports.delete_document = (req, res) => {
     });
 };
 
+exports.app_application = async (req, res) => {
+  // Personal Information
+  let id_type = req.body.id_type ? req.body.id_type : "";
+  let id_number = req.body.id_number ? req.body.id_number : "";
+  let name = req.body.name ? req.body.name : "";
+  let gender = req.body.gender ? req.body.gender : "";
+  let nationality = req.body.nationality ? req.body.nationality : "";
+  let marital_status = req.body.marital_status ? req.body.marital_status : "";
+  let salutation = req.body.salutation ? req.body.salutation : "";
+  let personal_picture = req.body.personal_picture ? req.body.personal_picture : "";
+  let addr_line1 = req.body.addr_line1 ? req.body.addr_line1 : "";
+  let addr_line2 = req.body.addr_line2 ? req.body.addr_line2 : ""; // Optional
+  let addr_city = req.body.addr_city ? req.body.addr_city : "";
+  let addr_state = req.body.addr_state ? req.body.addr_state : "";
+  let addr_postcode = req.body.addr_postcode ? req.body.addr_post_code : "";
+
+  let applicant_body = {
+    id_type,
+    id_number,
+    name,
+    gender,
+    nationality,
+    marital_status,
+    salutation,
+    personal_picture,
+    addr_line1,
+    addr_line2,
+    addr_city,
+    addr_state,
+    addr_postcode,
+    dob
+  }
+
+  let applicant = await create_applicant_information(req, t, applicant_body, req.body.plan, req.user.psmbruid,);
+
+  // Spouse Information
+  // Spouse Name, ID Type, ID Number, Gender, Nationality,
+
+  // Employment Information
+  // Company Name,  Occupation, Position, Company Address, Sector
+
+  // Firearm Possession
+  // License Number, Gun, Make, Type, Calibre, Document
+
+}
+
 function hasDuplicatedFirearms(values) {
   var valueArr = values.map(function (item) {
     return item.psfapsnm;
@@ -1876,4 +1922,482 @@ function hasDuplicatedFirearms(values) {
   });
 
   return isDuplicate;
+}
+
+function create_applicant_information(req, t, applicant_information, plan, member_id, company_ind, spouse_ind) {
+  return new Promise(async (resolve, reject) => {
+    // Validate Fields
+    let errors = {};
+    let err_ind = false;
+    if (!applicant_information.id_type || _.isEmpty(applicant_information.id_type)) {
+      err_ind = true;
+      errors.id_type = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "IDTYPE", applicant_information.id_type);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.id_type = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!applicant_information.id_number || _.isEmpty('' + applicant_information.id_number)) {
+      err_ind = true;
+      errors.id_number = "FIELDISREQUIRED"
+    } else {
+      if (applicant_information.id_number.length > 50) {
+        err_ind = true;
+        errors.id_number = "INVALIDVALUELENGTH&50";
+      }
+    }
+
+    if (!applicant_information.name || _.isEmpty('' + applicant_information.name)) {
+      err_ind = true;
+      errors.name = "FIELDISREQUIRED";
+    } else if (applicant_information.name.length > 255) {
+      err_ind = true;
+      errors.name = "INVALIDVALUELENGTH&255";
+    }
+
+    if (!applicant_information.gender || _.isEmpty('' + applicant_information.gender)) {
+      err_ind = true;
+      errors.gender = "FIELDISREQUIRED";
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "GENDER", applicant_information.gender);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.gender = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!applicant_information.nationality || _.isEmpty('' + applicant_information.nationality)) {
+      err_ind = true;
+      errors.nationality = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "CNTRY", applicant_information.nationality);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.nationality = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!applicant_information.marital_status || _.isEmpty('' + applicant_information.marital_status)) {
+      err_ind = true;
+      errors.marital_status = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "MARITAL", applicant_information.marital_status);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.marital_status = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!applicant_information.salutation || _.isEmpty('' + applicant_information.salutation)) {
+      err_ind = true;
+      errors.salutation = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "SALTN", applicant_information.salutation);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.salutation = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!applicant_information.personal_picture || _.isEmpty('' + applicant_information.personal_picture)) {
+      err_ind = true;
+      errors.personal_picture = "FIELDISREQUIRED"
+    } else {
+      // Check Document Existence
+      let exist = await file_common.retrieve_document(applicant_information.personal_picture);
+      if (!exist) {
+        err_ind = true;
+        errors.personal_picture = "DOCUMENTNOTFOUND";
+      }
+    }
+
+    if (!applicant_information.addr_line1 || _.isEmpty('' + applicant_information.addr_line1)) {
+      err_ind = true;
+      errors.addr_line1 = "FIELDISREQUIRED"
+    } else if (applicant_information.addr_line1.length > 255) {
+      err_ind = true;
+      errors.addr_line1 = "INVALIDVALUELENGTH&255";
+    }
+
+    if (applicant_information.addr_line2 && applicant_information.addr_line2.length > 255) {
+      err_ind = true;
+      errors.addr_line2 = "INVALIDVALUELENGTH&255";
+    }
+
+    if (!applicant_information.addr_city || _.isEmpty('' + applicant_information.addr_city)) {
+      err_ind = true;
+      errors.addr_city = "FIELDISREQUIRED"
+    } else if (applicant_information.addr_city.length > 255) {
+      err_ind = true;
+      errors.addr_city = "INVALIDVALUELENGTH&255";
+    }
+
+    if (!applicant_information.addr_state || _.isEmpty('' + applicant_information.addr_state)) {
+      err_ind = true;
+      errors.addr_state = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "STATE", applicant_information.addr_state);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.addr_state = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!applicant_information.addr_postcode || _.isEmpty('' + applicant_information.addr_postcode)) {
+      err_ind = true;
+      errors.addr_postcode = "FIELDISREQUIRED"
+    } else if (applicant_information.addr_postcode.length > 10) {
+      err_ind = true;
+      errors.addr_postcode = "INVALIDVALUELENGTH&10";
+    }
+
+    let dob_formatted = "";
+    if (!applicant_information.dob || _.isEmpty('' + applicant_information.dob)) {
+      err_ind = true;
+      errors.dob = "FIELDISREQUIRED"
+    } else {
+      dob_formatted = new Date(applicant_information.dob);
+      if (!dob_formatted || _.isNaN(dob_formatted.getTime())) {
+        err_ind = true;
+        errors.dob = "INVALIDDATAVALUE";
+      }
+      dob_formatted = dob_formatted.getFullYear() + "-" + _.padStart(dob_formatted.getMonth() + 1, 2, '0') + "-" + _.padStart(dob_formatted.getDate(), 2, '0');
+    }
+
+    if (err_ind) return resolve({ error: true, errors });
+
+    // Retrieve Application Prefix
+    let prefix = await common.retrieveSpecificGenCodes(req, "APLREF", "PREFIX");
+    if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
+    else prefix = prefix.prgedesc;
+
+    let date = await common.formatDate(new Date(), "");
+
+    // Retrieve Application Start Sequence
+    let sqn = await common.retrieveSpecificGenCodes(req, "APLREF", "SEQN");
+    if (!sqn || _.isEmpty(sqn.prgedesc)) sqn = "0";
+    else sqn = sqn.prgedesc;
+
+    // Generate Application ID
+    let next_sqn = await common.getNextRunning("APL");
+    if (!next_sqn || _.isEmpty("" + next_sqn)) next_sqn = sqn;
+    else next_sqn = prefix + "-" + date + "-" + next_sqn;
+    const psaplref = next_sqn;
+
+    // Create Applicant Information
+    let resp = await psmbrapl.create({
+      psaplref,
+      psapldob: dob_formatted,
+      psaplnat: applicant_information.nationality,
+      psaplpic: applicant_information.personal_picture,
+      psaplgen: applicant_information.gender,
+      psaplnme: applicant_information.name,
+      psaplidn: applicant_information.id_number,
+      psaplidt: applicant_information.id_type,
+      psapldat: new Date(),
+      psapltyp: plan,
+      psaplsts: "PEN",
+      psaplstd: new Date(),
+      psaplsal: applicant_information.salutation,
+      psmbruid: member_id,
+      psaplsps: spouse_ind ? "Y" : "N",
+      psaplcom: company_ind ? "Y" : "N",
+      crtuser: member_id,
+      mntuser: member_id,
+    }, { transaction: t }).catch(err => {
+      console.log("Create Applicant Information Error", err);
+      return false;
+    });
+    if (resp) resp = resp.get({ plain: true });
+    else return resolve({ error: true, errors: "CREATEAPPLERROR" })
+
+    // Create Applicant's Address
+    let addr_resp = await create_address(t, psaplref, member_id, {
+      line1: applicant_information.addr_line1,
+      line2: applicant_information.addr_line2,
+      line3: "",
+      line4: "",
+      postal_code: applicant_information.addr_postcode,
+      city: applicant_information.addr_city,
+      state: applicant_information.addr_state
+    }, "REG").catch(err => {
+      console.log("Create Applicant Address Error", err);
+      return false;
+    });
+    if (!addr_resp) return resolve({ error: true, errors: "CREATEADDRERROR" });
+
+    let comp_resp = "";
+    if (company_ind) {
+      comp_resp = await create_company_information(req, t, company, member_id, psaplref).catch(err => {
+        console.log("Create Applicant Company Error", err);
+        return false;
+      })
+    }
+    if (!comp_resp.error) return resolve({ error: true, errors: errors });
+
+    let spou_resp = "";
+    if (spouse_ind) {
+      spou_resp = await create_spouse_information(req, t, spouse, member_id, psaplref).catch(err => {
+        console.log("Create Applicant Spouse Error", err);
+        return false;
+      })
+    }
+    if (spou_resp.error) return resolve({ error: true, errors: spou_resp.errors });
+
+    return resolve({
+      error: false,
+      application: resp,
+      address: addr_resp,
+      company: comp_resp,
+      spouse: spou_resp
+    });
+  })
+}
+
+function create_address(t, reference, member_id, address, addr_type) {
+  return new Promise(async (resolve, reject) => {
+    await psmbradr.create({
+      psaplref: reference,
+      psmbruid: member_id,
+      psadrtyp: addr_type,
+      psadrad1: address.line1,
+      psadrad2: address.line2 ? address.line2 : "",
+      psadrad3: address.line3 ? address.line3 : "",
+      psadrad4: address.line4 ? address.line4 : "",
+      psadradp: address.postal_code,
+      psadradc: address.city,
+      psadrads: address.state,
+      crtuser: member_id,
+      mntuser: member_id
+    }, { transaction: t }).then((resp) => {
+      let created = resp.get({ plain: true });
+      return resolve(created);
+    }).catch(err => {
+      return reject(err);
+    })
+  })
+}
+
+function create_company_information(req, t, company_information, member_id, reference) {
+  return new Promise(async (resolve, reject) => {
+    // Validate Fields
+    let err_ind = false;
+    let errors = {};
+    if (!company_information.company_name || _.isEmpty('' + company_information.company_name)) {
+      err_ind = true;
+      errors.company_name = "FIELDISREQUIRED"
+    } else if (company_information.company_name.length > 255) {
+      err_ind = true;
+      errors.company_name = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!company_information.company_addr_line1 || _.isEmpty('' + company_information.company_addr_line1)) {
+      err_ind = true;
+      errors.company_addr_line1 = "FIELDISREQUIRED"
+    } else if (company_information.company_addr_line1.length > 255) {
+      err_ind = true;
+      errors.company_addr_line1 = "INVALIDVALUELENGTH&255"
+    }
+
+    if (company_information.company_addr_line2 && company_information.company_addr_line2.length > 255) {
+      err_ind = true;
+      errors.company_addr_line2 = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!company_information.company_addr_city || _.isEmpty('' + company_information.company_addr_city)) {
+      err_ind = true;
+      errors.company_addr_city = "FIELDISREQUIRED"
+    } else if (company_information.company_addr_city.length > 255) {
+      err_ind = true;
+      errors.company_addr_city = "INVALIDVALUELENGTH&255";
+    }
+
+    if (!company_information.company_addr_state || _.isEmpty('' + company_information.company_addr_state)) {
+      err_ind = true;
+      errors.company_addr_state = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "STATE", company_information.company_addr_state);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.company_addr_state = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!company_information.company_addr_postcode || _.isEmpty('' + company_information.company_addr_postcode)) {
+      err_ind = true;
+      errors.company_addr_postcode = "FIELDISREQUIRED"
+    } else if (company_information.company_addr_postcode.length > 10) {
+      err_ind = true;
+      errors.company_addr_postcode = "INVALIDVALUELENGTH&10";
+    }
+
+    if (!company_information.company_position || _.isEmpty('' + company_information.company_position)) {
+      err_ind = true;
+      errors.company_position = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "POSITION", company_information.company_position);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.company_position = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (err_ind) return resolve({ error: true, errors });
+
+    // Create Applicant's Company Information
+    let resp = await psmbrcom.create({
+      psaplref: reference,
+      psmbruid: member_id,
+      pscomnme: company_information.company_name,
+      pscomad1: company_information.company_addr_line1,
+      pscomad2: company_information.company_addr_line2,
+      pscomad3: "",
+      pscomad4: "",
+      pscomadp: company_information.company_addr_postcode,
+      pscomadc: company_information.company_addr_city,
+      pscomads: company_information.company_addr_state,
+      pscompos: company_information.company_position,
+      crtuser: member_id,
+      mntuser: member_id,
+    }, { transaction: t }).catch(err => {
+      console.log("Error Creating Company Information", err);
+      return false;
+    });
+
+    if (resp) resp = resp.get({ plain: true });
+    else return resolve({ error: true, errors: "CREATECOMPERROR" });
+
+    return resolve({ error: false, company: resp });
+  })
+}
+
+function create_spouse_information(req, t, spouse_information, member_id, reference) {
+  return new Promise(async (resolve, reject) => {
+    // Validate Fields
+    let err_ind = false;
+    let errors = {};
+    if (!spouse_information.spouse_id_type || _.isEmpty(spouse_information.spouse_id_type)) {
+      err_ind = true;
+      errors.spouse_id_type = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "IDTYPE", spouse_information.spouse_id_type);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.spouse_id_type = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!spouse_information.spouse_id_number || _.isEmpty('' + spouse_information.spouse_id_number)) {
+      err_ind = true;
+      errors.spouse_id_number = "FIELDISREQUIRED"
+    } else {
+      if (spouse_information.spouse_id_number.length > 50) {
+        err_ind = true;
+        errors.spouse_id_number = "INVALIDVALUELENGTH&50";
+      }
+    }
+
+    if (!spouse_information.spouse_name || _.isEmpty('' + spouse_information.spouse_name)) {
+      err_ind = true;
+      errors.spouse_name = "FIELDISREQUIRED";
+    } else if (spouse_information.spouse_name.length > 255) {
+      err_ind = true;
+      errors.spouse_name = "INVALIDVALUELENGTH&255";
+    }
+
+    if (!spouse_information.spouse_gender || _.isEmpty('' + spouse_information.spouse_gender)) {
+      err_ind = true;
+      errors.spouse_gender = "FIELDISREQUIRED";
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "GENDER", spouse_information.spouse_gender);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.spouse_gender = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!spouse_information.spouse_nationality || _.isEmpty('' + spouse_information.spouse_nationality)) {
+      err_ind = true;
+      errors.spouse_nationality = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "CNTRY", spouse_information.spouse_nationality);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.spouse_nationality = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!spouse_information.spouse_salutation || _.isEmpty('' + spouse_information.spouse_salutation)) {
+      err_ind = true;
+      errors.spouse_salutation = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "SALTN", spouse_information.spouse_salutation);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.spouse_salutation = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (!spouse_information.spouse_phone_number || _.isEmpty('' + spouse_information.spouse_phone_number)) {
+      err_ind = true;
+      errors.spouse_phone_number = "FIELDISREQUIRED";
+    } else if (spouse_information.spouse_phone_number.length > 255) {
+      err_ind = true;
+      errors.spouse_phone_number = "INVALIDVALUELENGTH&255";
+    }
+
+    if (!spouse_information.spouse_email_address || _.isEmpty('' + spouse_information.spouse_email_address)) {
+      err_ind = true;
+      errors.spouse_email_address = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "SALTN", spouse_information.spouse_email_address);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.spouse_email_address = "INVALIDVALUELENGTH&255";
+      }
+    }
+
+    let spouse_dob = "";
+    if (!spouse_information.spouse_dob || _.isEmpty('' + spouse_information.spouse_dob)) {
+      err_ind = true;
+      errors.spouse_dob = "FIELDISREQUIRED"
+    } else {
+      spouse_dob = new Date(spouse_information.spouse_dob);
+      if (!spouse_dob || _.isNaN(spouse_dob.getTime())) {
+        err_ind = true;
+        errors.spouse_dob = "INVALIDDATAVALUE"
+      } else {
+        spouse_dob = spouse_dob.getFullYear() + "-" + _.padStart(spouse_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(spouse_dob.getDate(), 2, "0")
+      }
+    }
+
+    if (err_ind) return resolve({ error: true, errors });
+
+    // Create Applicant's Spouse Information
+    let resp = await psmbrspo.create({
+      psaplref: reference,
+      psmbruid: member_id,
+      pssposal: spouse_information.spouse_salutation,
+      pssponme: spouse_information.spouse_name,
+      psspoidt: spouse_information.spouse_id_type,
+      psspoidn: spouse_information.spouse_id_number,
+      psspodob: spouse_dob,
+      pssponat: spouse_information.spouse_nationality,
+      psspoeml: spouse_information.spouse_email_address,
+      psspophn: spouse_information.spouse_phone_number,
+      crtuser: member_id,
+      mntuser: member_id,
+    }, { transaction: t }).catch(err => {
+      console.log("Error Creating Spouse Information", err);
+      return false;
+    });
+
+    if (resp) resp = resp.get({ plain: true });
+    else return resolve({ error: true, errors: "CREATESPOERROR" });
+
+    return resolve({ error: false, spouse: resp });
+  })
 }
