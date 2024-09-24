@@ -98,6 +98,11 @@ const psanntyp = "Announcement Type";
 const psannsts = "Announcement Status";
 const psannnot = "Announcement Notified";
 const psanndat = "Announcement Date Time";
+//pstblmas
+const pstblnme= "Table Name";
+const pstbltyp = "Table Type";
+const pstblkyn = "Table Key Name";
+const pstblkys = "Table Key Sequence"
 //psusrprf
 const psusrunm = "Username";
 const psusrnam = "User's Name";
@@ -935,6 +940,11 @@ module.exports = {
   psrskunp,
   psrskven,
   psrskref,
+  //pstblmas
+  pstblkyn,
+  pstblkys,
+  pstblnme,
+  pstbltyp,
   //psprdimg
   psdocfnm,
   psimgsqn,
