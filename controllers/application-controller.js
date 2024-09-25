@@ -1940,7 +1940,7 @@ exports.app_application = async (req, res) => {
       break;
     }
 
-    let exist = await file_common.retrieve_document(other_document.file_name);
+    let exist = await file_common.retrieve_document(other_document.file_name, false, 1);
     if (!exist) {
       doc_err = true;
       break;
@@ -2104,7 +2104,7 @@ exports.app_application = async (req, res) => {
     await common.writeImage(
       generalConfig.documentTempPath,
       generalConfig.applicantImage,
-      req.body.psaplpic,
+      application_resp.psaplpic,
       member.psmbruid,
       9
     );
@@ -2362,7 +2362,7 @@ function create_application_information(req, t, applicant_information, plan, mem
       errors.personal_picture = "FIELDISREQUIRED"
     } else {
       // Check Document Existence
-      let exist = await file_common.retrieve_document(applicant_information.personal_picture).catch(err => {
+      let exist = await file_common.retrieve_document(applicant_information.personal_picture, false, 1).catch(err => {
         console.log("Profile Picture not found");
         return false;
       });
@@ -2751,7 +2751,7 @@ function validate_spouse_information(req, spouse_information) {
       errors.spouse_picture = "FIELDISREQUIRED"
     } else {
       // Check Document Existence
-      let exist = await file_common.retrieve_document(spouse_information.spouse_picture);
+      let exist = await file_common.retrieve_document(spouse_information.spouse_picture, false, 1);
       if (!exist) {
         err_ind = true;
         errors.spouse_picture = "DOCUMENTNOTFOUND";
@@ -2875,7 +2875,7 @@ function validate_firearm_information(req, firearms, member_id) {
         errors.firearm_document = "FIELDISREQUIRED"
       } else {
         // Check Document Existence
-        let exist = await file_common.retrieve_document(firearm.firearm_document);
+        let exist = await file_common.retrieve_document(firearm.firearm_document, false, 1);
         if (!exist) {
           error = true;
           errors.firearm_document = "DOCUMENTNOTFOUND";
