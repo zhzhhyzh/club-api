@@ -25,7 +25,7 @@ module.exports = (sequelize, Sequelize) => {
         // Pass Type (PASSTYP: S - Single, M - Multiple)
       },
       pspascap: {
-        type: Sequelize.NUMBER,
+        type: Sequelize.INTEGER,
         defaultValue: 1
         // Pass Capacity 
       },
