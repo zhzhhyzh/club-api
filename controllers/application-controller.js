@@ -1980,8 +1980,6 @@ exports.app_application = async (req, res) => {
     company_addr_city: req.body.company_addr_city,
     company_addr_state: req.body.company_addr_state,
     company_addr_postcode: req.body.company_addr_postcode,
-    company_position: req.body.company_position,
-    company_sector: req.body.company_sector
   }
 
   let spouse_ind = false;
@@ -2034,7 +2032,7 @@ exports.app_application = async (req, res) => {
       return returnError(req, 400, application.errors, res);
     }
 
-    let application_resp = application.resp;
+    let application_resp = application.application;
 
     // create firearm
     let firearm_resp = await create_firearm_information(t, req.body.firearms, member.psmbruid, application_resp.psaplref);
@@ -2194,50 +2192,50 @@ exports.app_application = async (req, res) => {
     }
 
     // Send Email & Push Notification -- Pending Templates
-    let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
-    if (notipf) {
-      let receivers = await common.formatReceiver([member.psmbreml], "PSH");
-      let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+    // let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
+    // if (notipf) {
+    //   let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+    //   let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
 
-      if (members_with_lang.length > 0) {
-        // let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
-        let toSend = await common.formatPushRecvContent(
-          members_with_lang, notipf,
-          {
-            psaplsal: application_resp.psaplsal,
-            psaplnme: application_resp.psaplnme,
-            psaplref: application_resp.psaplref,
-            psapltyp: application_resp.psapltyp,
-            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
-          },
-          {
-            id: application_resp.psaplref
-          }
-        )
-        console.log("Push notification tosend", toSend);
-        // await notification_common.expoSendPush(toSend, receivers.not_found, notipf.psnotcde, true, "APPL", "", "ACTION", "APPL", toSend.pskeybdy, "APPL", "ADH", "");
-      }
+    //   if (members_with_lang.length > 0) {
+    //     // let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
+    //     let toSend = await common.formatPushRecvContent(
+    //       members_with_lang, notipf,
+    //       {
+    //         psaplsal: application_resp.psaplsal,
+    //         psaplnme: application_resp.psaplnme,
+    //         psaplref: application_resp.psaplref,
+    //         psapltyp: application_resp.psapltyp,
+    //         psapldat: await common.formatDateTime(application_resp.psapldat, "12")
+    //       },
+    //       {
+    //         id: application_resp.psaplref
+    //       }
+    //     )
+    //     console.log("Push notification tosend", toSend);
+    //     // await notification_common.expoSendPush(toSend, receivers.not_found, notipf.psnotcde, true, "APPL", "", "ACTION", "APPL", toSend.pskeybdy, "APPL", "ADH", "");
+    //   }
 
-      notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
-      if (notipf) {
-        receivers = await common.formatReceiver([member.psmbreml], "EML");
-        members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+    //   notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
+    //   if (notipf) {
+    //     receivers = await common.formatReceiver([member.psmbreml], "EML");
+    //     members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
 
-        if (members_with_lang.length > 0) {
-          let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
-            psaplsal: application_resp.psaplsal,
-            psaplnme: application_resp.psaplnme,
-            psaplref: application_resp.psaplref,
-            psapltyp: application_resp.psapltyp,
-            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
-          });
-          await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
-            console.log("Send Email Error", err);
-            // return returnSuccess(200, { otp: otp }, res);
-          });
-        }
-      }
-    }
+    //     if (members_with_lang.length > 0) {
+    //       let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
+    //         psaplsal: application_resp.psaplsal,
+    //         psaplnme: application_resp.psaplnme,
+    //         psaplref: application_resp.psaplref,
+    //         psapltyp: application_resp.psapltyp,
+    //         psapldat: await common.formatDateTime(application_resp.psapldat, "12")
+    //       });
+    //       await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
+    //         console.log("Send Email Error", err);
+    //         // return returnSuccess(200, { otp: otp }, res);
+    //       });
+    //     }
+    //   }
+    // }
 
     // Get Application Status
     let description = await common.retrieveSpecificGenCodes(req, "APRV", application_resp.psaplsts);
@@ -2253,7 +2251,7 @@ exports.app_application = async (req, res) => {
 
     let order_id = "";
     if (parseFloat(selected_plan.pstiembf) > 0) {
-      await order_common.create_order(member.psmbruid, plan, sst_rate, service_rate).catch(err => {
+      order_id = await order_common.create_order(member.psmbruid, plan, sst_rate, service_rate).catch(err => {
         console.log("Create Order Error", err);
         return "";
       })
@@ -2425,6 +2423,18 @@ function create_application_information(req, t, applicant_information, plan, mem
       dob_formatted = dob_formatted.getFullYear() + "-" + _.padStart(dob_formatted.getMonth() + 1, 2, '0') + "-" + _.padStart(dob_formatted.getDate(), 2, '0');
     }
 
+
+    if (!applicant_information.occupation || _.isEmpty('' + applicant_information.occupation)) {
+      err_ind = true;
+      errors.occupation = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "", applicant_information.occupation);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_ind = true;
+        errors.occupation = "INVALIDDATAVALUE"
+      }
+    }
+
     if (err_ind) return resolve({ error: true, errors });
 
     // Retrieve Application Prefix
@@ -2465,6 +2475,7 @@ function create_application_information(req, t, applicant_information, plan, mem
       psaplcom: "Y",
       psaplphn: applicant_information.phone_number,
       psapleml: applicant_information.email_address,
+      psaplocp: applicant_information.occupation,
       crtuser: member_id,
       mntuser: member_id,
     }, { transaction: t }).catch(err => {
@@ -2592,28 +2603,6 @@ function validate_company_information(req, company_information) {
       errors.company_addr_postcode = "INVALIDVALUELENGTH&10";
     }
 
-    if (!company_information.company_position || _.isEmpty('' + company_information.company_position)) {
-      err_ind = true;
-      errors.company_position = "FIELDISREQUIRED"
-    } else {
-      let description = await common.retrieveSpecificGenCodes(req, "POSITION", company_information.company_position);
-      if (!description || _.isEmpty('' + description.prgedesc)) {
-        err_ind = true;
-        errors.company_position = "INVALIDDATAVALUE";
-      }
-    }
-
-    if (!company_information.company_sector || _.isEmpty('' + company_information.company_sector)) {
-      err_ind = true;
-      errors.company_sector = "FIELDISREQUIRED"
-    } else {
-      let description = await common.retrieveSpecificGenCodes(req, "SECTOR", company_information.company_sector);
-      if (!description || _.isEmpty('' + description.prgedesc)) {
-        err_ind = true;
-        errors.company_sector = "INVALIDDATAVALUE";
-      }
-    }
-
     if (err_ind) return resolve({ error: true, errors });
     else return resolve({ error: false, errors: "" });
   })
@@ -2633,8 +2622,6 @@ function create_company_information(t, company_information, member_id, reference
       pscomadp: company_information.company_addr_postcode,
       pscomadc: company_information.company_addr_city,
       pscomads: company_information.company_addr_state,
-      pscompos: company_information.company_position,
-      pscomsec: company_information.company_sector,
       crtuser: member_id,
       mntuser: member_id,
     }, { transaction: t }).catch(err => {
@@ -2849,7 +2836,7 @@ function validate_firearm_information(req, firearms, member_id) {
         errors.firearm_make = "INVALIDVALUELENGTH&255"
       }
 
-      // Validate Make
+      // Validate Serial Number
       if (!firearm.firearm_serial || _.isEmpty('' + firearm.firearm_serial)) {
         error = true;
         errors.firearm_serial = "FIELDISREQUIRED"
@@ -2869,17 +2856,26 @@ function validate_firearm_information(req, firearms, member_id) {
         }
       }
 
-      // Validate Make
-      if (!firearm.firearm_document || _.isEmpty('' + firearm.firearm_document)) {
-        error = true;
-        errors.firearm_document = "FIELDISREQUIRED"
-      } else {
+      // Validate Document
+      if (firearm.firearm_document && !_.isEmpty('' + firearm.firearm_document)) {
+        // error = true;
+        // errors.firearm_document = "FIELDISREQUIRED"
+        // } else {
         // Check Document Existence
         let exist = await file_common.retrieve_document(firearm.firearm_document, false, 1);
         if (!exist) {
           error = true;
           errors.firearm_document = "DOCUMENTNOTFOUND";
         }
+      }
+
+      // Validate License Number
+      if (!firearm.firearm_license || _.isEmpty('' + firearm.firearm_license)) {
+        error = true;
+        errors.firearm_license = "FIELDISREQUIRED"
+      } else if (firearm.firearm_license.length > 255) {
+        error = true;
+        errors.firearm_license = "INVALIDVALUELENGTH&255"
       }
 
       if (error) break;
@@ -2906,6 +2902,7 @@ function create_firearm_information(t, firearms, member_id, reference, member_id
         psfapmke: firearm.firearm_make,
         psfapsnm: firearm.firearm_serial,
         psdocfnm: firearm.firearm_document,
+        psfaplic: firearm_license,
         crtuser: member_id,
         mntuser: member_id
       }, { transaction: t }).catch(err => {
