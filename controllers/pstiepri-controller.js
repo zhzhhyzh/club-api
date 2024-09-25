@@ -20,6 +20,7 @@ const connection = require("../common/db");
 
 // Input Validation
 const validatePstiepriInput = require("../validation/pstiepri-validation");
+const generalConfig = require("../constant/generalConfig");
 
 exports.list = async (req, res) => {
   let limit = 10;
@@ -181,15 +182,21 @@ exports.create = async (req, res) => {
         );
         if (!pritype || _.isEmpty(pritype.prgedesc))
           ddlErrors.pritype = "INVALIDDATAVALUE";
-       
+
         let tiepar = await pstiepar.findOne({
           where: { pstiecde: req.body.pstiecde },
           raw: true,
           attributes: ["pstiecde"],
         });
+
         if (!tiepar) ddlErrors.pstiecde = "INVALIDDATAVALUE";
-        
+        if (!fs.existsSync(generalConfig.documentTempPath + req.body.pspriicn))
+          ddlErrors.pspriicn = "IMAGENOTFOUND";
+        if (!fs.existsSync(generalConfig.documentTempPath + req.body.pspriicf))
+          ddlErrors.pspriicf = "IMAGENOTFOUND";
+
         if (!_.isEmpty(ddlErrors)) return returnError(req, 400, ddlErrors, res);
+
         let new_pstiepri = {
           pstiecde: req.body.pstiecde,
           pspricde: req.body.pspricde,
@@ -198,23 +205,50 @@ exports.create = async (req, res) => {
           psprityp: req.body.psprityp,
           pspriefd: req.body.pspriefd,
           pspriexd: req.body.pspriexd,
-         
+          pspriicn: req.body.pspriicn,
+          pspriicf: req.body.pspriicf,
+
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         };
 
-        // const t = await connection.sequelize.transaction();
+        const t = await connection.sequelize.transaction();
 
         pstiepri
-          .create(new_pstiepri)
+          .create(new_pstiepri, { transaction: t })
           .then(async (data) => {
-          
+            try {
+              await common.writeImage(
+                generalConfig.documentTempPath,
+                generalConfig.privilegeImagePath,
+                req.body.pspriicn,
+                req.user.psusurnm,
+                "6"
+              );
+            } catch (err) {
+              await t.rollback();
+              console.log(err);
+            }
+            try {
+              await common.writeImage(
+                generalConfig.documentTempPath,
+                generalConfig.privilegeImagePath,
+                req.body.pspriicf,
+                req.user.psusurnm,
+                "6"
+              );
+            } catch (err) {
+              await t.rollback();
+              console.log(err);
+            }
+
+            await t.commit();
             let created = data.get({ plain: true });
             common.writeMntLog(
               "pstiepri",
               null,
               null,
-              created.pstiecde+"-"+created.pspricde,
+              created.pstiecde + "-" + created.pspricde,
               "A",
               req.user.psusrunm
             );
@@ -223,7 +257,7 @@ exports.create = async (req, res) => {
           })
           .catch(async (err) => {
             console.log(err);
-            // await t.rollback();
+            await t.rollback();
             return returnError(req, 500, "UNEXPECTEDERROR", res);
           });
       }
@@ -260,24 +294,41 @@ exports.update = async (req, res) => {
         );
         if (!pritype || _.isEmpty(pritype.prgedesc))
           ddlErrors.pritype = "INVALIDDATAVALUE";
-        
+        if (req.body.pspriicn !== tiecde.pspriicn) {
+          if (
+            !fs.existsSync(generalConfig.documentTempPath + req.body.pspriicn)
+          )
+            ddlErrors.pspriicn = "IMAGENOTFOUND";
+        }
+        if (req.body.pspriicf !== tiecde.pspriicf) {
+          if (
+            !fs.existsSync(generalConfig.documentTempPath + req.body.pspriicf)
+          )
+            ddlErrors.pspriicf = "IMAGENOTFOUND";
+        }
+
         // let tiepar = await pstiepar.findOne({where:{pstiecde:req.body.pstiecde},raw:true,attributes:['pstiecde']})
         // if(!tiepar) ddlErrors.pstiecde = "INVALIDDATAVALUE"
         if (!_.isEmpty(ddlErrors)) return returnError(req, 400, ddlErrors, res);
+        const t = await connection.sequelize.transaction();
 
         const new_tiecde = {
+          pstiecde: req.body.pstiecde,
+          pspricde: req.body.pspricde,
           pspridsc: req.body.pspridsc,
           psprilds: req.body.psprilds,
           psprityp: req.body.psprityp,
           pspriefd: req.body.pspriefd,
           pspriexd: req.body.pspriexd,
+          pspriicn: req.body.pspriicn,
+          pspriicf: req.body.pspriicf,
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         };
 
         // const t = await connection.sequelize.transaction();
 
-        pstiepri
+        await pstiepri
           .update(
             new_tiecde,
             {
@@ -288,26 +339,55 @@ exports.update = async (req, res) => {
             { transaction: t }
           )
           .then(async () => {
-        
-             
-         
-              
+            if (req.body.pspriicn !== tiecde.pspriicn) {
+              try {
+                await common.writeImage(
+                  generalConfig.documentTempPath,
+                  generalConfig.privilegeImagePath,
+                  req.body.pspriicn,
+                  req.user.psusurnm,
+                  "6"
+                );
+                if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicn)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicn)
 
+              } catch (err) {
+                await t.rollback();
+                console.log(err);
+              }
+            }
+
+            if (req.body.pspriicf !== tiecde.pspriicf) {
+              try {
+                await common.writeImage(
+                  generalConfig.documentTempPath,
+                  generalConfig.privilegeImagePath,
+                  req.body.pspriicf,
+                  req.user.psusurnm,
+                  "6"
+                );
+                if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicf)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicf)
+
+              } catch (err) {
+                await t.rollback();
+                console.log(err);
+              }
+
+            }
             common.writeMntLog(
               "pstiepri",
               tiecde,
               await pstiepri.findByPk(tiecde.id, { raw: true }),
-              tiecde.pstiecde+"-"+tiecde.pspricde,
+              tiecde.pstiecde + "-" + tiecde.pspricde,
               "C",
               req.user.psusrunm,
               "Tier Privilege"
             );
-            // await t.commit();
+            await t.commit();
             return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
           })
           .catch(async (err) => {
             console.log(err);
-            // await t.rollback();
+            await t.rollback();
             return returnError(req, 500, "UNEXPECTEDERROR", res);
           });
       } else {
@@ -319,7 +399,7 @@ exports.update = async (req, res) => {
 exports.delete = async (req, res) => {
   if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-//   const t = await connection.sequelize.transaction();
+  //   const t = await connection.sequelize.transaction();
   pstiepri
     .findOne({
       where: {
@@ -337,12 +417,14 @@ exports.delete = async (req, res) => {
             { transaction: t }
           )
           .then(() => {
-        
+            if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicn)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicn)
+            if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicf)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicf)
+
             common.writeMntLog(
               "pstiepri",
               null,
               null,
-              tiecde.pstiecde+"-"+tiecde.pspricde,
+              tiecde.pstiecde + "-" + tiecde.pspricde,
               "D",
               req.user.psusrunm
             );

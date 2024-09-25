@@ -34,6 +34,18 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.DATE,
             //Privilege Value 1
         },
+        pspriicn: {
+            type: Sequelize.STRING(255),
+            allowNull: false,
+
+            // Icon Image On
+        },
+        pspriicf: {
+            type: Sequelize.STRING(255),
+            allowNull: false,
+
+            // Icon Image Off
+        },
         crtuser: {
             type: Sequelize.STRING(255)
             // Creation User

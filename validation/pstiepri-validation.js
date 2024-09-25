@@ -37,6 +37,16 @@ module.exports = function validatePstiepriInput(data, type) {
   } else {
     if (data.psprityp.length > 10) errors.psprityp = 'INVALIDVALUELENGTH&10';
   }
+  if (Validator.isEmpty(data.pspriicn)) {
+    errors.pspriicn = "FIELDISREQUIRED";
+  } else {
+    if (data.pspriicn.length > 255) errors.pspriicn = 'INVALIDVALUELENGTH&255';
+  }
+  if (Validator.isEmpty(data.pspriicf)) {
+    errors.pspriicf = "FIELDISREQUIRED";
+  } else {
+    if (data.pspriicf.length > 10) errors.pspriicf = 'INVALIDVALUELENGTH&255';
+  }
   if (Validator.isEmpty(''+data.pspriefd)) {
     // errors.pspriefd = "FIELDISREQUIRED";
   } else {

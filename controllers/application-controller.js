@@ -409,7 +409,7 @@ exports.create = async (req, res) => {
                           generalConfig.applicantSpouseImage,
                           req.body.psspopic,
                           req.user.psusrunm,
-                          12
+                          9
                         );
                         let gencodes = await prgencde.findAll({
                           where: { prgtycde: "CHKCDE" },
@@ -926,7 +926,7 @@ exports.update = async (req, res) => {
                                           generalConfig.applicantSpouseImage,
                                           req.body.psspopic,
                                           req.user.psusurnm,
-                                          12
+                                          9
                                         );
                                       } catch (err) {
                                         await t.rollback();

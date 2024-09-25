@@ -36,7 +36,7 @@ exports.detail = async (req, res) => {
     else if (type == 9) DIR = constant.applicantImage;
     else if (type == 10) DIR = constant.applicationDocument;
     else if (type == 11) DIR = constant.tierCardImage;
-    else if (type == 12) DIR = constant.applicationDocument;
+    // else if (type == 12) DIR = constant.applicationDocument;
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist
@@ -624,7 +624,7 @@ function get_document_path(type) {
         else if (type == 9) DIR = constant.applicantImage;
         else if (type == 10) DIR = constant.applicationDocument;
         else if (type == 11) DIR = constant.paymentDocument;
-        else if (type == 12) DIR = constant.applicantSpouseImage;
+        // else if (type == 12) DIR = constant.applicantSpouseImage;
 
         return resolve(DIR);
     })
