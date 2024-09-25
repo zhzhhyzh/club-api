@@ -17,7 +17,7 @@ const wallet_common = require("./wallet_common");
 function create_order(member_id, item_code, sst_rate, service_rate) {
   return new Promise(async (resolve, reject) => {
     let reference = uuidv4();
-
+    let total_payable = 0;
     let item = await get_item_information(item_code)
     if (!item) return reject("Order Not Found");
     if (item.psprdsts != 'Y') return reject("Item not Available");
