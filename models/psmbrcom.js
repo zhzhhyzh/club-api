@@ -14,7 +14,7 @@ module.exports = (sequelize, Sequelize) => {
           // Applicant Member ID
         },
         pscomnme: {
-          type: Sequelize.STRING(10),
+          type: Sequelize.STRING(255),
           allowNull: false,
           // Company Name
         },
