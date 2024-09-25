@@ -21,6 +21,7 @@ const pscmkpar = db.pscmkpar;
 const prawrkgp = db.prawrkgp;
 const pstiepar = db.pstiepar;
 const psusrprf = db.psusrprf;
+const psfappar = db.psfappar;
 
 const Op = db.Sequelize.Op;
 
@@ -121,7 +122,7 @@ router.get("/psusrprf", authenticateRoute, async (req, res) => {
     .findAll({
       where: option,
       raw: true,
-      attributes: ["psusrunm", "psusrnam","psusrphn",'psusreml'],
+      attributes: ["psusrunm", "psusrnam", "psusrphn", 'psusreml'],
     })
     .then((mbr) => {
       if (mbr) return returnSuccess(200, { data: mbr }, res);
@@ -538,7 +539,6 @@ router.get("/metadata", async (req, res) => {
 
   return returnSuccess(200, metadata, res);
 });
-module.exports = router;
 
 router.get("/productType", async (req, res) => {
   await psprdtyp
@@ -629,7 +629,6 @@ router.get("/pscmkpar", authenticateRoute, async (req, res) => {
     });
 });
 
-
 async function match(obj, val) {
   return new Promise((resolve, reject) => {
     let matched = {};
@@ -641,3 +640,23 @@ async function match(obj, val) {
     return resolve(matched);
   });
 }
+
+// @route   POST api/ddl/firearm
+// @desc    Metadata
+// @access  Private
+router.get("/firearm", async (req, res) => {
+  let type = req.query.type ? req.query.type : "";
+
+  let option = {}
+  if (type && !_.isEmpty(type)) {
+    option.psfaptyp = type;
+  }
+
+  let firearms = await psfappar.findAll({
+    where: option, raw: true, order: [['psfapcde', 'asc']]
+  });
+
+  return returnSuccess(200, firearms, res);
+});
+
+module.exports = router;

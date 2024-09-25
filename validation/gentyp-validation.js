@@ -5,6 +5,7 @@ module.exports = function validateGentypInput(data, type) {
   let errors = {};
   data.prgtycde = !isEmpty(data.prgtycde) ? data.prgtycde : '';
   data.prgtydsc = !isEmpty(data.prgtydsc) ? data.prgtydsc : '';
+  data.psgtylds = !isEmpty(data.psgtylds) ? data.psgtylds : '';
 
   if (Validator.isEmpty(data.prgtycde)) {
     errors.prgtycde = "GENTYPCDISREQUIRED";
@@ -17,6 +18,10 @@ module.exports = function validateGentypInput(data, type) {
   } else {
     if (data.prgtydsc.length > 50) errors.prgtydsc = 'INVALIDVALUELENGTH&50';
   }
+
+ 
+    if (data.psgtylds.length > 50) errors.psgtylds = 'INVALIDVALUELENGTH&50';
+  
 
   return {
     errors,

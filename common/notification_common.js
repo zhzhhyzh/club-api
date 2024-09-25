@@ -3,6 +3,8 @@ const _ = require("lodash");
 const multer = require("multer");
 const { parse } = require("csv-parse");
 const nodeMailer = require("nodemailer");
+const { Expo } = require("expo-server-sdk");
+const expo = new Expo();
 
 const fs = require("fs");
 const { v4: uuidv4 } = require("uuid");
@@ -23,6 +25,9 @@ const psmbrpms = db.psmbrpms;
 const psmbrrqt = db.psmbrrqt;
 const psnotdvh = db.psnotdvh;
 const psnotdev = db.psnotdev;
+const psusrprf = db.psusrprf;
+const pspshpar = db.pspshpar;
+const psmbrnot = db.psmbrnot;
 
 // Constant
 const constant = require("../constant/generalConfig");
@@ -631,12 +636,12 @@ async function formatReceiver(email, channel) {
               psmbreml: obj,
             },
             raw: true,
-            attributes: ["psmbrsid", "psmbreml", "psmbrpln", "psmbruid"],
+            attributes: ["psmbreml", "psmbrpln", "psmbruid"],
           });
           if (member) {
-            members.push(channel == "PSH" ? member.psmbrsid : member.psmbreml);
+            // members.push(channel == "PSH" ? member.psmbrsid : member.psmbreml);
             member_pref_lang.push({
-              to: channel == "PSH" ? member.psmbrsid : member.psmbreml,
+              to: member.psmbreml,//channel == "PSH" ? member.psmbrsid : member.psmbreml,
               pref_lang: member.psmbrpln,
               uid: member.psmbruid,
             });
@@ -660,7 +665,7 @@ async function formatReceiver(email, channel) {
               psmbrphn: obj,
             },
             raw: true,
-            attributes: ["psmbrsid", "psmbreml", "psmbrpln", "psmbruid", "psmbrphn"],
+            attributes: ["psmbreml", "psmbrpln", "psmbruid", "psmbrphn"],
           });
           if (member) {
             members.push(member.psmbrphn);
@@ -747,6 +752,7 @@ function getChannelinformation(channel_code) {
 
 async function filterByNotificationPermission(toSend, notCat) {
   return new Promise(async (resolve, reject) => {
+    let notSending = 0;
     let toSendByRecipients = [];
     let toSendArr = [...toSend];
     for (var i = 0; i < toSendArr.length; i++) {
@@ -798,7 +804,7 @@ async function filterByNotificationPermission(toSend, notCat) {
               receivers_uidObj.push(mbr.psmbruid);
             }
           });
-        }
+        } else notSending = notSending + 1;
       }
       if (receiverObj.length > 0) {
         toSendByRecipients.push({
@@ -817,7 +823,7 @@ async function filterByNotificationPermission(toSend, notCat) {
       }
     }
 
-    return resolve(toSendByRecipients);
+    return resolve({ toSend: toSendByRecipients, notSending });
   });
 }
 
@@ -870,7 +876,7 @@ async function aliSendEmail(receiver_object, type, sender, channel, template_cod
       psnotcde: template_code ? template_code : "",
       psnotchn: notChannel && notChannel != "" ? notChannel : "EML",
       psnotpic: sender,
-      pssegcde: segmentCode,
+      // pssegcde: segmentCode,
       psnotcat: notCategory
     });
 
@@ -983,6 +989,232 @@ async function aliSendEmail(receiver_object, type, sender, channel, template_cod
   })
 }
 
+async function expoSendPush(
+  receiver_object,
+  unknown_receiver,
+  template_code,
+  priorityInd,
+  caller,
+  ref,
+  pushNotType,
+  pushNotSubType,
+  pushNotkeyBody,
+  notCategory,
+  type,
+  logHeader
+) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      let receiverObj = receiver_object;
+      let filteredReceiverObj = [];
+      let notSending = 0;
+      if (
+        notCategory != "" && notCategory != "CLM" &&
+        notCategory != "GNR" && notCategory != "ONP" &&
+        notCategory != "POL" && notCategory != "SYP"
+      ) {
+        let filterPermissionResp = await filterByNotificationPermission(receiverObj, notCategory);
+        filteredReceiverObj = filterPermissionResp.toSend;
+        notSending = filterPermissionResp.notSending ? parseInt(filterPermissionResp.notSending) : 0;
+
+        if (filteredReceiverObj.length < 1) {
+          console.log("No Recipient Found");
+          return resolve(true);
+        }
+      } else {
+        filteredReceiverObj = receiverObj;
+      }
+
+      // Get Channel
+      let getChannelCode = await pschnncp.findOne({
+        where: {
+          psncpcde: notCategory
+        }, raw: true,
+        attributes: ["pschncde"]
+      });
+      if (!getChannelCode) return reject("CHANNELNOTFOUND");
+
+      let channel = await pschnpar.findOne({
+        where: {
+          pschncde: getChannelCode.pschncde
+        }, raw: true
+      });
+      if (!channel) return reject("CHANNELNOTFOUND");
+
+      // Write Header Log
+      let pRef = "";
+      if (logHeader && logHeader != "") {
+        pRef = logHeader;
+      } else {
+        pRef = uuidv4();
+        logHeader = pRef;
+        await psnotdvh.create({
+          psnothrf: pRef,
+          psnotcde: template_code,
+          psnotchn: "PSH",
+          psnotpic: caller,
+          // pssegcde: segmentCode,
+          psmsptyp: pushNotType,
+          psmspstp: pushNotSubType,
+          pskeybdy: pushNotkeyBody,
+          psnotcat: notCategory,
+        });
+      }
+
+      // Calculate Receivers Count
+      let sent = 0;
+      let not_sending = unknown_receiver.length;
+      let failed = not_sending;
+
+      for (var i = 0; i < filteredReceiverObj.length; i++) {
+        let recv = filteredReceiverObj[i];
+
+        // Get Receivers Information
+        let user = await psusrprf.findOne({
+          where: {
+            psusrunm: recv.to
+          }, raw: true, attributes: ['psapptkn']
+        })
+        let member = await psmbrprf.findOne({
+          where: {
+            psmbreml: recv.to
+          }, raw: true, attributes: ['psmbruid']
+        });
+
+        let success = false;
+        if (user && user.psapptkn && !_.isEmpty('' + user.psapptkn)) {
+          // Format Expo Params -- Silent Push?
+          let isSilent = false;
+          let activePeriodStart = "";
+          let activePeriodEnd = "";
+          let today = new Date();
+          if (recv.type == "ACTION" || priorityInd) {
+            let getActionActivePeriod = await pspshpar.findOne({
+              raw: true, attributes: ['id', 'psactaps', 'psactape']
+            });
+
+            if (getActionActivePeriod) {
+              activePeriodStart = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactaps);
+              activePeriodEnd = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactape);
+            }
+          } else {
+            let getActivityActivePeriod = await pspshpar.findOne({
+              raw: true, attributes: ['psatyaps', 'psatyape']
+            });
+            if (getActivityActivePeriod) {
+              activePeriodStart = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyaps);
+              activePeriodEnd = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyape);
+            }
+          }
+
+          if (!_.isEmpty('' + activePeriodStart) && !_.isEmpty('' + activePeriodEnd)) {
+            if (today >= activePeriodStart && today <= activePeriodEnd) {
+              isSilent = false
+            } else {
+              isSilent = true;
+            }
+          } else isSilent = false;
+
+          let push_status = await sendPushNotification("", recv.content, recv.title, recv.type, pushNotkeyBody, isSilent);
+          if (push_status) {
+            sent = sent + 1;
+            success = true;
+          }
+          else failed = failed + 1;
+        } else failed = failed + 1;
+
+        // Write Notification Delivery Log
+        ref = !ref || _.isEmpty(ref) ? uuidv4() : ref;
+        await psnotdev.create({
+          psnotref: ref,
+          psnothrf: pRef,
+          psnotext: response.data.id,
+          psnottyp: type && type != "" ? type : "ADH",
+          psnotttl: recv.title,
+          psnotmsg: recv.content,
+          psnotchn: "PSH",
+          psnotist: success ? "CMP" : "FAL",
+          psnotrcv: user && user.psapptkn ? user.psapptkn.toString() : "",
+          psnotcif: "",
+          psnoturl: recv.msgUrl,
+          psnotlng: recv.language,
+        });
+
+        if (member) {
+          // Write Member Notification Log
+          await psmbrnot.create({
+            psmbruid: member.psmbruid,
+            psmntref: uuidv4(),
+            psnotref: ref,
+            psnotttl: recv.title,
+            psnotbdy: recv.content,
+            psnottyp: recv.type,
+            psnotexd:
+              recv.type == "ACTION" &&
+                recv.payload &&
+                !_.isEmpty(recv.payload)
+                ? JSON.stringify(recv.payload)
+                : "",
+            psnotann: template_code,
+            psnotstp: recv.type == "ACTION" ? pushNotSubType : "",
+            psnotedm: recv.type == "ACTION" ? recv.payload.body : {},
+            psnoturl: recv.msgUrl,
+            // psnotimg: imagePath
+          });
+        }
+      }
+      if (notSending > 0) failed = failed + notSending;
+
+      await psnotdvh.update(
+        {
+          psnotscn: sent,
+          psnotfcn: failed,
+          psnotist: "CMP",
+          psnotext: "",
+          psnotdvd: new Date(),
+          psnotcmd: new Date(),
+        },
+        {
+          where: {
+            psnothrf: pRef,
+          },
+        }
+      );
+
+      return resolve(true);
+    } catch (error) {
+      return resolve(false);
+    }
+  });
+}
+
+function sendPushNotification(expoPushTokens, body, title, type, pushNotkeyBody, isSilent = false) {
+  return new Promise(async (resolve, reject) => {
+    let notifications = [];
+    if (Expo.isExpoPushToken(expoPushTokens)) {
+      notifications.push({
+        to: pushToken,
+        sound: isSilent ? null : "default",
+        title: title,
+        body: body,
+        data: { body, type: type, extraData: pushNotkeyBody }
+      })
+      // return resolve(notifications);
+      let chunks = expo.chunkPushNotifications(notifications);
+
+      for (let chunk of chunks) {
+        let receipts = await expo.sendPushNotificationsAsync(chunk);
+        console.log("receipts" + receipts);
+        const hasErrors = receipts.some(receipt => receipt.status === 'error');
+        if (hasErrors) {
+          return resolve(false);
+        }
+      }
+      return resolve(true);
+    } else return resolve(false);
+  })
+}
+
 module.exports = {
   getTemplateInformation,
   formatTemplate,
@@ -998,4 +1230,5 @@ module.exports = {
   formatOtherContent,
   getTemplateInformation,
   filterByNotificationPermission,
+  expoSendPush
 };

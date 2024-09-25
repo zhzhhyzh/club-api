@@ -21,10 +21,17 @@ const errorMsgCN = require("../constant/errorMessageCN");
 
 exports.detail = async (req, res) => {
     let document = req.query.document ? req.query.document : '';
-    let type = req.query.type ? req.query.type : "1";
     if (_.isEmpty(document)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
+    let docmas = await psdocmas.findOne({
+        where: {
+            psdocfnm: req.query.document
+        }, raw: true
+    });
+    if (!docmas) return returnError(req, 500, "DOCUMENTNOTFOUND", res);
+
     let DIR = "";
+    let type = docmas.psdoctyp;
     if (type == 1) DIR = constant.documentTempPath;
     else if (type == 2) DIR = constant.catalogueItemPath;
     else if (type == 3) DIR = constant.voucherImagePath;

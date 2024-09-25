@@ -7,6 +7,11 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false
       // Member ID
     },
+    psmbridn: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Member ID Number -- Display Purpose only
+    },
     psmbrnme: {
       type: Sequelize.STRING(255),
       allowNull: false
@@ -50,7 +55,7 @@ module.exports = (sequelize, Sequelize) => {
     psmbrdob: {
       type: Sequelize.STRING(10),
       defaultValue: ""
-      // Date of Birth
+      // Date of Birth YYYY-MM-DD
     },
     psmbrtyp: {
       type: Sequelize.STRING(10),
@@ -72,6 +77,11 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: "1"
       // Member Preferred Language (LANG: 1 - English, 2 - Chinese, 3 - Malay)
     },
+    psmbrsal: {
+      type: Sequelize.STRING(10),
+      defaultValue: ""
+      // Member Salutation -- Update after application approved (SALTN)
+    },
     crtuser: {
       type: Sequelize.STRING(255)
       // Creation User
@@ -85,7 +95,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ['psmbruid', 'psmbrphn', 'psmbreml']
+          fields: ['psmbruid', 'psmbrphn', 'psmbreml', 'psmbridn']
         }
       ]
     });

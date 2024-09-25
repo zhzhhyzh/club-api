@@ -969,7 +969,7 @@ exports.profile = async (req, res) => {
 }
 
 exports.change_password = async (req, res) => {
-    const oldpassword = req.body.oldpassword;
+    const oldpassword = req.body.password;
     const newpassword = req.body.newpassword;
     // const conpassword = req.body.conpassword;
 

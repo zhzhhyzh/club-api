@@ -161,6 +161,9 @@ exports.create_order = async (req, res) => {
 
     if (err_ind) return returnError(req, 400, errors, res);
 
+    // Order Reference
+    let reference = uuidv4();
+
     // Validate Order Item
     let item_err = false;
     let item_errors = {};
@@ -240,12 +243,11 @@ exports.create_order = async (req, res) => {
     let service_rate = await common.retrieveSpecificGenCodes(req, 'TAX', 'SERVICE');
     if (!service_rate || _.isEmpty(service_rate.prgedesc)) sst_rate = 0;
     else service_rate = parseInt(service_rate.prgedesc) / 100;
-    let service_value = total_payable * sst_rate;
+    let service_value = total_payable * service_rate;
 
     total_gross = total_gross + total_payable;
     total_payable = total_payable + parseFloat(sst_value) + parseFloat(service_rate);
 
-    let reference = uuidv4();
     await psodrmas.create({
         psmbruid: member_id,
         psodrref: reference,
@@ -497,7 +499,7 @@ exports.complete_order = async (req, res) => {
         await t.commit();
 
         if (deduct_wallet) {
-            await wallet_transaction(order.psmbruid, wallet_id, order.psodramt, "10", order.psodrref, "");
+            await wallet_common.wallet_transaction(order.psmbruid, wallet_id, order.psodramt, "10", order.psodrref, "");
         }
 
         if (payment_document && !_.isEmpty('' + payment_document)) {

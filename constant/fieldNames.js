@@ -98,6 +98,11 @@ const psanntyp = "Announcement Type";
 const psannsts = "Announcement Status";
 const psannnot = "Announcement Notified";
 const psanndat = "Announcement Date Time";
+//pstblmas
+const pstblnme= "Table Name";
+const pstbltyp = "Table Type";
+const pstblkyn = "Table Key Name";
+const pstblkys = "Table Key Sequence"
 //psusrprf
 const psusrunm = "Username";
 const psusrnam = "User's Name";
@@ -164,17 +169,17 @@ const pspricde = "Privilege Code";
 const pspridsc = "Privilege Description";
 const psprilds = "Privielege Local Description";
 const psprityp = "Privilege Type";
-const psprivl1 = "Privilege Value 1";
-const psprivl2 = "Privilege Value 2";
-const psprivl3 = "Privilege Value 3";
-const psprivl4 = "Privilege Value 4";
-const psprivl5 = "Privilege Value 5";
-const psprists = "Privilege Status";
-const psprirtp = "Privilege Reward Type";
-const pspriicn = "Privilege Reward Icon - Unlocked";
-const pspriic2 = "Privilege Reward Icon - Locked";
-const pspritrm = "Privilege Term";
-const pspriltr = "Privilege Alternative Term";
+// const psprivl1 = "Privilege Value 1";
+// const psprivl2 = "Privilege Value 2";
+// const psprivl3 = "Privilege Value 3";
+// const psprivl4 = "Privilege Value 4";
+// const psprivl5 = "Privilege Value 5";
+// const psprists = "Privilege Status";
+// const psprirtp = "Privilege Reward Type";
+const pspriicn = "Icon Image On";
+const pspriicf = "Icon Image Off";
+const pspriefd = "Effective Date"
+const pspriexd =  "Expiry Date"
 // psmbrprf
 const psmbruid = "Member ID";
 const psmbrnam = "Name";
@@ -516,7 +521,25 @@ const psdoctyp = "Document Type";
 const psdocsqn = "Document Sequence";
 const psdocsts = "Document Status";
 
+//pstrcpar
+const pstrcref = "Training Course Reference"
+const pstrccde = "Training Course Code"
+const pstrcdsc = "Training Course Description"
+const pstrclds = "Training Course Local Description"
+const pstrcins = "Training Course Instructor"
+const pstrcdat = 'Training Course Date'
+const pstrcsts = 'Training Course Status'
+const pstrcfrt = "Training Course From Time"
+const pstrctot = "Training Course To Time"
+const pstrcven = "Training Course Venue"
+const pstrcmax = "Training Course Max Capacity"
+const pstrccap = "Training Course Registered Capacity"
+const pstrcrmk = "Training Course Remarks"
+
+
+
 module.exports = {
+
   //common
   createdAt: createdAt,
   updatedAt: updatedAt,
@@ -664,17 +687,11 @@ module.exports = {
   pspridsc,
   psprilds,
   psprityp,
-  psprivl1,
-  psprivl2,
-  psprivl3,
-  psprivl4,
-  psprivl5,
-  psprists,
-  psprirtp,
+ 
+  pspriefd,
+  pspriexd,
   pspriicn,
-  pspriic2,
-  pspritrm,
-  pspriltr,
+  pspriicf,
   // psmbrprf
   psmbruid,
   psmbrnam,
@@ -911,6 +928,11 @@ module.exports = {
   psrskunp,
   psrskven,
   psrskref,
+  //pstblmas
+  pstblkyn,
+  pstblkys,
+  pstblnme,
+  pstbltyp,
   //psprdimg
   psdocfnm,
   psimgsqn,
@@ -1036,5 +1058,21 @@ module.exports = {
   psdocdsc,
   psdoctyp,
   psdocsqn,
-  psdotsts,
+  psdocsts,
+
+  //pstrcpar
+  pstrcref,
+  pstrccde,
+  pstrccap,
+  pstrcdat,
+  pstrcdsc,
+  pstrclds,
+  pstrcins,
+  pstrcsts,
+  pstrcfrt,
+  pstrctot,
+  pstrcrmk,
+  pstrcven,
+  pstrcmax,
+
 };

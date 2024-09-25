@@ -24,10 +24,13 @@ const psmbrprg = db.psmbrprg;
 const psmbrrqt = db.psmbrrqt;
 const psmbrpem = db.psmbrpem;
 const psmbrnpm = db.psmbrnpm;
+const pstrcpar = db.pstrcpar;
+const pstrcpcr = db.pstrcpcr;
 
 // Common Function
 const Op = db.Sequelize.Op;
 const sequelize = db.Sequelize;
+const sql_sequelize = require('../common/db').sequelize;
 const returnError = require("../common/error");
 const returnSuccess = require("../common/success");
 const returnSuccessMessage = require("../common/successMessage");
@@ -37,9 +40,11 @@ const connection = require("../common/db");
 const campaign = require("../common/campaign");
 const notification_common = require("../common/notification_common");
 const member_common = require("../common/member_common");
+const file_common = require("../common/file_common");
 
 // Input Validation
 const validatePsmbrprfInput = require("../validation/psmbrprf-validation");
+const { REQUESTSUBMITTED } = require("../constant/successMessage");
 
 exports.list = async (req, res) => {
   let limit = 10;
@@ -240,11 +245,18 @@ exports.update = async (req, res) => {
         if (!status || _.isEmpty(status.prgedesc))
           return returnError(req, 400, { psmbrsts: "INVALIDDATAVALUE" }, res);
 
+        let member_dob = new Date(req.body.psmbrdob);
+        if (!member_dob || _.isNaN(member_dob.getTime())) {
+          return returnError(req, 400, { psmbrdob: "INVALIDDATAVALUE" }, res);
+        } else {
+          member_dob = member_dob.getFullYear() + "-" + _.padStart(member_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(member_dob.getDate(), 2, '0');
+        }
+
         const new_mbr = {
           psmbrnam: req.body.psmbrnam,
           // psmbrphn: req.body.psmbrphn,
           psmbreml: req.body.psmbreml,
-          psmbrdob: req.body.psmbrdob,
+          psmbrdob: member_dob,
           // psmbrtyp: req.body.psmbrtyp,
           // psmbrpts: req.body.psmbrpts,
           // psmbracs: req.body.psmbracs,
@@ -352,6 +364,13 @@ exports.register = async (req, res) => {
     let pref_lang = "";
     if (!pref_lang || pref_lang === "") pref_lang = "1";
 
+    let member_dob = new Date(req.body.psmbrdob);
+    if (!member_dob || _.isNaN(member_dob.getTime())) {
+      return returnError(req, 400, { psmbrdob: "INVALIDDATAVALUE" }, res);
+    } else {
+      member_dob = member_dob.getFullYear() + "-" + _.padStart(member_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(member_dob.getDate(), 2, '0');
+    }
+
     const t = await connection.sequelize.transaction();
     let member_uid = uuidv4();
     await psmbrprf
@@ -366,7 +385,7 @@ exports.register = async (req, res) => {
           psmbreml: req.body.psmbreml,
           psmbrtyp: mbt,
           psmbrpln: pref_lang,
-          psmbrdob: req.body.psmbrdob
+          psmbrdob: member_dob
         },
         { transaction: t }
       ).then(async () => {
@@ -520,8 +539,15 @@ exports.update_profile = async (req, res) => {
       psmbrraw: req.body.psmbrraw
     }
 
+    let member_dob = new Date(req.body.psmbrdob);
+    if (!member_dob || _.isNaN(member_dob.getTime())) {
+      return returnError(req, 400, { psmbrdob: "INVALIDDATAVALUE" }, res);
+    } else {
+      member_dob = member_dob.getFullYear() + "-" + _.padStart(member_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(member_dob.getDate(), 2, '0');
+    }
+
     if (member.psmbrnme != req.body.psmbrnme) update_payload.psmbrnme = req.body.psmbrnme;
-    if (member.psmbrdob != req.body.psmbrdob) update_payload.psmbrdob = req.body.psmbrdob;
+    if (member.psmbrdob != member_dob) update_payload.psmbrdob = member_dob;
 
     psmbrprf
       .update(
@@ -655,6 +681,13 @@ exports.home = async (req, res) => {
     data.psmbrctc = member.psmbrctc;
     data.psmbrphn = member.psmbrphn;
     data.psmbrraw = member.psmbrraw;
+
+    if (member.psmbrsal && !_.isEmpty('' + member.psmbrsal)) {
+      let sal_description = await common.retrieveSpecificGenCodes(req, "SALTN", member.psmbrsal)
+
+      if (sal_description && !_.isEmpty('' + sal_description)) data.psmbrsal = sal_description.prgedesc;
+      else data.psmbrsal = member.psmbrsal;
+    }
   }
 
   // Count Unread
@@ -1988,7 +2021,7 @@ exports.update_app_language = async (req, res) => {
     let lang_description = await common.retrieveSpecificGenCodes(req, "LANG", req.body.psmbrpln);
     if (!lang_description || _.isEmpty('' + lang_description.prgedesc)) return returnError(req, 400, { psmbrpln: "INVALIDDATAVALUE" }, res);
   }
-  
+
   if (!member) return returnError(req, 500, "UNEXPECTEDERROR", res);
   else {
     await psmbrprf.update({
@@ -2001,4 +2034,149 @@ exports.update_app_language = async (req, res) => {
 
     return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
   }
+}
+
+exports.update_profile_picture = async (req, res) => {
+  let picture = req.body.sysfnm ? req.body.sysfnm : "";
+  if (!picture || _.isEmpty('' + picture)) return returnError(req, 500, "PICISREQUIRED", res);
+
+  // Find Existence of the picture
+  let picture_obj = await file_common.retrieve_document(picture).catch(err => { return false; });
+  if (!picture_obj) return returnError(req, 500, "PICNOTFOUND", res);
+
+  await psmbrprf.update({
+    psmbrpic: picture
+  }, {
+    where: {
+      psmbruid: req.user.psmbruid
+    }
+  });
+
+  await file_common.move_document(picture, 12);
+
+  return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+}
+
+exports.appointment_history = async (req, res) => {
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let from_date = req.query.from_date ? req.query.from_date : "";
+  let from_dt = "";
+  let to_date = req.query.to_date ? req.query.to_date : "";
+  let to_dt = "";
+  let search_date = false;
+  let status = req.query.status ? req.query.status : "";
+  let search_status = false;
+  let class_code = req.query.class_code ? req.query.class_code : "";
+  let search_class = false;
+
+  if (from_date && !_.isEmpty('' + from_date)) {
+    from_dt = new Date(from_date);
+    if (_.isNaN(from_dt.getTime())) return returnError(req, 500, "INVALIDFROMDATE", res);
+
+    from_dt.setHours(0, 0, 0, 0);
+    if (to_date && !_.isEmpty('' + to_date)) {
+      to_dt = new Date(to_date);
+      if (_.isNaN(to_dt.getTime())) return returnError(req, 500, "INVALIDTODATE", res);
+      to_dt.setHours(23, 59, 59, 999);
+    }
+    search_date = true;
+  } else if (to_date && !_.isEmpty('' + to_date)) {
+    to = new Date(to_date);
+    if (_.isNaN(to.getTime())) return returnError(req, 500, "INVALIDTODATE", res);
+    to.setHours(23, 59, 59, 999);
+    search_date = true;
+  }
+
+  if (status && !_.isEmpty(status)) search_status = true;
+  if (class_code && !_.isEmpty(class_code)) search_class = true;
+
+  let SQL_count = "SELECT COUNT(*) AS COUNTER FROM pstrcpcr WHERE psmbruid ='" + req.user.psmbruid + "'";
+  let SQL_Statement = "SELECT"
+  let SQL_AFields = " A.pstrcref, A.pstrccde, A.pstrcdat, A.pstrcven, A.pstrcins, A.pstrcfrt, A.pstrctot, A.pstrcsts";
+  let SQL_BFields = " , B.createdAt"
+  SQL_Statement = SQL_Statement + SQL_AFields + SQL_BFields;
+  SQL_Statement = SQL_Statement + " FROM pstrcpar A INNER JOIN pstrcpcr B ON A.pstrcref = B.pstrcref WHERE B.psmbruid ='" + req.user.psmbruid + "'";
+
+  // Filtering
+  if (search_date || search_status || search_class) {
+    SQL_Statement = SQL_Statement + " AND";
+    if (search_date) {
+      if (from_dt && !_.isNaN(from_dt.getTime())) {
+        if (to_dt && !_.isNaN(to_dt.getTime())) {
+          SQL_Statement = SQL_Statement + " A.pstrcdat >= '" + await formatDateTime(from_dt) + "' AND";
+          SQL_Statement = SQL_Statement + " A.pstrcdat <= '" + await common.formatDate(to_dt) + "'";
+        } else {
+          SQL_Statement = SQL_Statement + " A.pstrcdat >= '" + await formatDateTime(from_dt) + "'";
+        }
+      } else if (to_dt && !_.isNaN(to_dt.getTime())) {
+        SQL_Statement = SQL_Statement + " A.pstrcdat <= '" + await formatDateTime(to_dt) + "'";
+      }
+    }
+
+    if (search_status) {
+      if (search_date) SQL_Statement = SQL_Statement + " AND";
+      SQL_Statement = SQL_Statement + " A.pstrcsts = '" + status + "'";
+    }
+
+    if (search_class) {
+      if (search_date || search_status) SQL_Statement = SQL_Statement + " AND";
+      SQL_Statement = SQL_Statement + " A.pstrccde = '" + class_code + "'";
+    }
+  }
+
+  // Sorting
+  SQL_Statement = SQL_Statement + " ORDER BY A.pstrcdat DESC"
+
+  // Pagination
+  SQL_Statement = SQL_Statement + " LIMIT " + from + ", " + limit;
+
+  let count = await sql_sequelize.query(SQL_count, { type: sequelize.QueryTypes.SELECT });
+  count = count[0].counter;
+  const rows = await sql_sequelize.query(SQL_Statement, { type: sequelize.QueryTypes.SELECT });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+
+    // Format Description
+    let class_description = await common.retrieveSpecificGenCodes(req, "TRNCDE", obj.pstrccde);
+    if (class_description && !_.isEmpty('' + class_description.prgedesc)) obj.pstrccdedsc = class_description.prgedesc;
+    else obj.pstrccdedsc = obj.pstrccde;
+
+    let status_description = await common.retrieveSpecificGenCodes(req, "TRCSTS", obj.pstrcsts);
+    if (status_description && !_.isEmpty('' + status_description.prgedesc)) obj.pstrcstsdsc = status_description.prgedesc;
+    else obj.pstrcstsdsc = obj.pstrcsts;
+
+    obj.pstrcdat = await common.formatDate(obj.pstrcdat, "-");
+    // obj.pstrcven -- Venue - Facility Parameter
+    obj.book_date = await common.formatDateTime(obj.createdAt, "-");
+    delete obj.createdAt;
+
+    newRows.push(obj);
+  }
+
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: {} }, res);
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
+function formatDateTime(date) {
+  return new Promise((resolve, reject) => {
+    // Format the date as YYYY-MM-DD
+    const year = date.getFullYear();
+    const month = _.padStart(date.getMonth() + 1, 2, '0'); // Months are zero-based
+    const day = _.padStart(date.getDate(), 2, '0');
+
+    // Format the time as HH:MM:SS
+    const hours = _padStart(date.getHours(), 2, '0');
+    const minutes = _.padStart(date.getMinutes(), 2, '0');
+    const seconds = _.padStart(date.getSeconds(), 2, '0');
+
+    return resolve(`${year}-${month}-${day} ${hours}:${minutes}:${seconds}`);
+  });
 }

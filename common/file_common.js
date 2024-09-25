@@ -8,7 +8,7 @@ const psdocmas = db.psdocmas;
 // Constant
 const constant = require("../constant/generalConfig");
 
-function retrieve_document(docfnm) {
+function retrieve_document(docfnm, map_type, doc_type) {
   return new Promise(async (resolve, reject) => {
     let doc = await psdocmas.findOne({
       where: {
@@ -18,12 +18,20 @@ function retrieve_document(docfnm) {
 
     if (doc) {
       // Format Path
-      let dir = await get_document_path(doc.psdoctyp);
+      let document_type = "";
+      if (doc_type && !_.isEmpty('' + doc_type)) document_type = doc_type;
+      else document_type = doc.psdoctyp;
+
+      let dir = await get_document_path(document_type);
       dir = dir + doc.psdocfnm;
 
       // Check Document Existence
       let exist = fs.existsSync(dir);
-      if (exist) return resolve(doc)
+      if (exist) {
+        if (map_type) doc.type = await map_type(doc.psdocext);
+
+        return resolve(doc)
+      }
       else return reject("NORECORDFOUND")
     }
   });
@@ -51,7 +59,7 @@ function move_document(docfnm, type) {
         // Move Document
         fs.renameSync(dir, newPath);
         await psdocmas.update({
-          psdoctyp: "11"
+          psdoctyp: type
         }, {
           where: {
             id: doc.id
@@ -78,8 +86,20 @@ function get_document_path(type) {
     else if (type == 9) DIR = constant.applicantImage;
     else if (type == 10) DIR = constant.applicationDocument;
     else if (type == 11) DIR = constant.paymentDocument;
+    else if (type == 12) DIR = constant.profileImagePath;
 
     return resolve(DIR);
+  })
+}
+
+function map_type(extension) {
+  return new Promise((resolve, reject) => {
+    extension = extension.replace(/./g, '');
+    let type = "";
+
+    if (extension == 'jpg' || extension == 'jpeg' || extension == 'png') type = "IMG"
+    else type = "DOC";
+    return resolve(type);
   })
 }
 

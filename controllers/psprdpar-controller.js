@@ -12,6 +12,8 @@ const fs = require("fs");
 // Table File
 const psprdpar = db.psprdpar;
 const psprdimg = db.psprdimg;
+const psprdtyp = db.psprdtyp;
+const psprdcat = db.psprdcat;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -41,6 +43,8 @@ exports.list = async (req, res) => {
                 { psprdcde: req.query.search },
                 { psprdnme: { [Op.like]: '%' + req.query.search + '%' } },
                 { psprdnme: req.query.search },
+                { psprdsku: { [Op.like]: '%' + req.query.search + '%' } },
+                { psprdsku: req.query.search },
             ]
         }
     }
@@ -64,7 +68,7 @@ exports.list = async (req, res) => {
         offset: from,
         order: [['psprdcde', 'ASC']],
         where: option,
-        raw: true, attributes: [['id', 'id'], 'psprdcde', 'psprdcat', 'psprdnme', 'psprddsc', 'psprdsts', 'psprdref', 'psprdlds', 'psprdgrp', 'psprdtyp', 'psprdast']
+        raw: true, attributes: [['id', 'id'], 'psprdcde', 'psprdcat', 'psprdnme', 'psprddsc', 'psprdsts', 'psprdref', 'psprdlds', 'psprdgrp', 'psprdtyp', 'psprdast','psprdmcn','psprddst']
     });
 
     let newRows = [];
@@ -74,19 +78,27 @@ exports.list = async (req, res) => {
             let mdlsts = await common.retrieveSpecificGenCodes(req, 'YESORNO', obj.psprdsts);
             obj.psprdstsdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
         }
+        if (!_.isEmpty(obj.psprddst)) {
+            let mdlsts = await common.retrieveSpecificGenCodes(req, 'DSCTYPE', obj.psprddst);
+            obj.psprddstdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
+        }
+        if (!_.isEmpty(obj.psprdmcn)) {
+            let mdlsts = await common.retrieveSpecificGenCodes(req, 'CNTRY', obj.psprdmcn);
+            obj.psprdmcndsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
+        }
 
 
         if (!_.isEmpty(obj.psprdcat)) {
-            let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdcat);
+            let mdlsts = await common.retrieveSpecificGenCodes(req, 'PRDCAT', obj.psprdcat);
             obj.psprdcatdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
         }
         if (!_.isEmpty(obj.psprdgrp)) {
-            let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdgrp);
+            let mdlsts = await common.retrieveSpecificGenCodes(req, 'PRDGRP', obj.psprdgrp);
             obj.psprdgrpdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
         }
 
         if (!_.isEmpty(obj.psprdtyp)) {
-            let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', obj.psprdtyp);
+            let mdlsts = await common.retrieveSpecificGenCodes(req, 'PRDTYPE', obj.psprdtyp);
             obj.psprdtypdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
         }
         newRows.push(obj);
@@ -107,20 +119,20 @@ exports.findOne = async (req, res) => {
             if (found) {
 
                 if (!_.isEmpty(found.psprdtyp)) {
-                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprdtyp);
+                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'PRDTYPE', found.psprdtyp);
                     found.psprdtypdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
                 }
                 if (!_.isEmpty(found.psprdgrp)) {
-                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprdgrp);
+                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'PRDGRP', found.psprdgrp);
                     found.psprdgrpdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
                 }
 
                 if (!_.isEmpty(found.psprdcat)) {
-                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprdcat);
+                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'PRDCAT', found.psprdcat);
                     found.psprdcatdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
                 }
                 if (!_.isEmpty(found.psprddst)) {
-                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'KIV', found.psprddst);
+                    let mdlsts = await common.retrieveSpecificGenCodes(req, 'DSCTYPE', found.psprddst);
                     found.psprddstdsc = mdlsts.prgedesc ? mdlsts.prgedesc : '';
                 }
                 if (!_.isEmpty(found.psprdsts)) {
@@ -181,13 +193,24 @@ exports.create = async (req, res) => {
         return returnError(req, 400, errors1, res);
     }
     if (req.body.psprdtyp) {
-        const description1 = await psprdtyp.findOne({
-            where: {
-                pstypcde: req.body.psprdtyp
-            }, raw: true, attributes: ['pstypdsc']
-        })
-        if (!description1 || _.isEmpty(description1.pstypdsc)) {
+        const description2 = await common.retrieveSpecificGenCodes(
+            req,
+            "PRDTYPE",
+            req.body.psprdtyp
+        );
+        if (!description2 || _.isEmpty(description2.prgedesc)) {
             return returnError(req, 400, { psprdtyp: "INVALIDDATAVALUE" }, res);
+        }
+    }
+
+    if (req.body.psprdcat) {
+        const description2 = await common.retrieveSpecificGenCodes(
+            req,
+            "PRDCAT",
+            req.body.psprdcat
+        );
+        if (!description2 || _.isEmpty(description2.prgedesc)) {
+            return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
         }
     }
 
@@ -200,19 +223,12 @@ exports.create = async (req, res) => {
         return returnError(req, 400, { psprdsts: "INVALIDDATAVALUE" }, res);
     }
 
-    const description3 = await common.retrieveSpecificGenCodes(
-        req,
-        "KIV",
-        req.body.psprdcat
-    );
-    if (!description3 || _.isEmpty(description3.prgedesc)) {
-        return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
-    }
+   
 
     if (req.body.psprddst) {
         const description4 = await common.retrieveSpecificGenCodes(
             req,
-            "KIV",
+            "DSCTYPE",
             req.body.psprddst
         );
         if (!description4 || _.isEmpty(description4.prgedesc)) {
@@ -231,7 +247,7 @@ exports.create = async (req, res) => {
 
     const description = await common.retrieveSpecificGenCodes(
         req,
-        "KIV",
+        "PRDGRP",
         req.body.psprdgrp
     );
     if (!description || _.isEmpty(description.prgedesc)) {
@@ -377,15 +393,26 @@ exports.update = async (req, res) => {
     const psprdcde = req.body.psprdcde;
 
     if (req.body.psprdtyp) {
-        const description1 = await common.retrieveSpecificGenCodes(
+        const description2 = await common.retrieveSpecificGenCodes(
             req,
-            "KIV",
+            "PRDTYPE",
             req.body.psprdtyp
         );
-        if (!description1 || _.isEmpty(description1.prgedesc)) {
+        if (!description2 || _.isEmpty(description2.prgedesc)) {
             return returnError(req, 400, { psprdtyp: "INVALIDDATAVALUE" }, res);
         }
     }
+    if (req.body.psprdcat) {
+        const description2 = await common.retrieveSpecificGenCodes(
+            req,
+            "PRDCAT",
+            req.body.psprdcat
+        );
+        if (!description2 || _.isEmpty(description2.prgedesc)) {
+            return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
+        }
+    }
+    
 
     const description2 = await common.retrieveSpecificGenCodes(
         req,
@@ -396,19 +423,12 @@ exports.update = async (req, res) => {
         return returnError(req, 400, { psprdsts: "INVALIDDATAVALUE" }, res);
     }
 
-    const description3 = await common.retrieveSpecificGenCodes(
-        req,
-        "KIV",
-        req.body.psprdcat
-    );
-    if (!description3 || _.isEmpty(description3.prgedesc)) {
-        return returnError(req, 400, { psprdcat: "INVALIDDATAVALUE" }, res);
-    }
+   
 
     if (req.body.psprddst) {
         const description4 = await common.retrieveSpecificGenCodes(
             req,
-            "KIV",
+            "DSCTYPE",
             req.body.psprddst
         );
         if (!description4 || _.isEmpty(description4.prgedesc)) {
@@ -427,7 +447,7 @@ exports.update = async (req, res) => {
 
     const description = await common.retrieveSpecificGenCodes(
         req,
-        "KIV",
+        "PRDGRP",
         req.body.psprdgrp
     );
     if (!description || _.isEmpty(description.prgedesc)) {
@@ -575,7 +595,7 @@ exports.update = async (req, res) => {
                                 prdimgaddmntlog[k]
                             );
                         }
-                        common.writeMntLog('psprdpar', found, await psprdpar.findByPk(found.id, { raw: true }), found.psprdcat + "-" + found.psprdcde, 'C', req.user.psusrunm);
+                        common.writeMntLog('psprdpar', found, await psprdpar.findByPk(found.id, { raw: true }), found.psprdcde, 'C', req.user.psusrunm);
 
                     } else {
                         await t.rollback();

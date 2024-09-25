@@ -204,10 +204,10 @@ exports.update = async (req, res) => {
     await pstblmas.findOne({
         where: {
             pstblnme: req.body.pstblnme
-        }, raw: true, attributes: { exclude: ['mntuser',  'createdAt'] }
+        }, raw: true, attributes: { exclude: ['mntuser', 'createdAt'] }
     }).then(found => {
         if (found) {
-            if(isNaN(new Date(req.body.updatedAt))||(new Date(found.updatedAt).getTime()!==new Date(req.body.updatedAt).getTime())) return returnError(req,500,"RECORDOUTOFSYNC",res)
+            if (isNaN(new Date(req.body.updatedAt)) || (new Date(found.updatedAt).getTime() !== new Date(req.body.updatedAt).getTime())) return returnError(req, 500, "RECORDOUTOFSYNC", res)
 
             // if (req.body.pstblnme && req.body.pstblnme != found.pstblnme) return returnError(req, 400, { pstblnme: 'NORECORDFOUND' }, res);
 
@@ -315,12 +315,19 @@ exports.key_detail = async (req, res) => {
         where: {
             id: req.query.id
         }, raw: true
-    }).then(tblkey => {
+    }).then(async tblkey => {
         if (tblkey) {
+           tblkey.pstblkyndsc =  doesVariableExist(tblkey.pstblkyn);
+
+
             return returnSuccess(200, tblkey, res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
     });
 }
+
+function doesVariableExist(variableName) {
+    return fieldNames.hasOwnProperty(variableName) ? fieldNames[variableName] : "";
+  }
 
 exports.key_create = async (req, res) => {
     //Validation

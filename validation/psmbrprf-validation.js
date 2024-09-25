@@ -38,7 +38,7 @@ module.exports = function validatePsmbrprfInput(data, action) {
 
   if (Validator.isEmpty('' + data.psmbrdob)) {
     errors.psmbrdob = "FIELDISREQUIRED";
-  } else if (data.psmbrdob.length > 8) errors.psmbrdob = 'INVALIDVALUELENGTH&8';
+  } else if (data.psmbrdob.length > 10) errors.psmbrdob = 'INVALIDVALUELENGTH&10';
 
   if (action != "C") {
     if (Validator.isEmpty(data.psmbrpwd)) {

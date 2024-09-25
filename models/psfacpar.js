@@ -1,7 +1,7 @@
 // Facility Parameter
 
 module.exports = (sequelize, Sequelize) => {
-  const psenthis = sequelize.define(
+  const psfacpar = sequelize.define(
     "psfacpar",
     {
       psfaccde: {
@@ -78,5 +78,5 @@ module.exports = (sequelize, Sequelize) => {
     }
   );
 
-  return psenthis;
+  return psfacpar;
 };

@@ -26,16 +26,16 @@ const backup = db.backup;
 // @access  Private
 router.post("/backup", authenticateRoute, async (req, res) => {
     let start = new Date();
-    const filename = `huangfu-${start.getFullYear() + _.padStart((start.getMonth() + 1), 2, 0) + start.getDate() + '-' + _.padStart(start.getHours(), 2, '0') + _.padStart(start.getMinutes(), 2, '0') + _.padStart(start.getSeconds(), 2, '0')}`;
-    const command = " mysqldump --user=" + config.username + " --password=" + config.password + " --host=localhost --routines --events --triggers --single-transaction --no-tablespaces " + config.database + " | openssl smime -encrypt -binary -text -aes256 -out .//backups//" + filename + ".sql.enc -outform DER .//config//mysqldump-key.pub.pem";
-
+    const filename = `goclub-${start.getFullYear() + _.padStart((start.getMonth() + 1), 2, 0) + start.getDate() + '-' + _.padStart(start.getHours(), 2, '0') + _.padStart(start.getMinutes(), 2, '0') + _.padStart(start.getSeconds(), 2, '0')}`;
+    const command = " mysqldump --user=" + config.DB_USERNAME + " --password=" + config.DB_PASSWORD + " --host=localhost --routines --events --triggers --single-transaction --no-tablespaces " + config.database + " | openssl smime -encrypt -binary -text -aes256 -out .//backups//" + filename + ".sql.enc -outform DER .//config//mysqldump-key.pub.pem";
     exec(command, async function (error, stdout, stderr) {
         console.log(stderr);
         if (error) {
             console.log(error);
             await backup.create({
                 filename: filename + ".sql.enc",
-                mode: "FAILED",
+                mode:"MANU",
+                status: "FAL",
                 user: req.user.psusrunm
             }).catch(err => console.log(err));
             return returnError(req, 500, "UNEXPECTEDERROR", res);
@@ -52,7 +52,7 @@ router.post("/backup", authenticateRoute, async (req, res) => {
 
         // Check If need to remove file
         let dir = "./backups";
-        let max_file = await common.retrieveSpecificGenCodes('BACKUP', 'DAY');
+        let max_file = await common.retrieveSpecificGenCodes(req,'BACKUP', 'DAY');
         if (!max_file && _.isEmpty(max_file.prgedesc) && !isNaN(parseInt(max_file.prgedesc))) max_file = 7;
         else max_file = parseInt(max_file.prgedesc);
 

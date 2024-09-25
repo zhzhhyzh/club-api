@@ -35,8 +35,11 @@ module.exports = (sequelize, Sequelize) => {
       },
       psdocfnm: {
         type: Sequelize.STRING(255),
-        allowNull: false,
         // Firearm License Document
+      },
+      psdoclic: {
+        type: Sequelize.STRING(255),
+        // Firearm License Number
       },
       crtuser: {
         type: Sequelize.STRING(255),
@@ -52,7 +55,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ["psfapsnm"],
+          fields: ["psaplref", "psmbruid", "psfapsnm"],
         },
       ],
     }
