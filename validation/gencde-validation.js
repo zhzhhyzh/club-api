@@ -6,7 +6,7 @@ module.exports = function validateGencdeInput(data, type) {
   data.prgtycde = !isEmpty(data.prgtycde) ? data.prgtycde : '';
   data.prgecode = !isEmpty(data.prgecode) ? data.prgecode : '';
   data.prgedesc = !isEmpty(data.prgedesc) ? data.prgedesc : '';
-  data.prgeldes = !isEmpty(data.prgeldsc) ? data.prgeldes : '';
+  data.prgeldes = !isEmpty(data.prgeldes) ? data.prgeldes : '';
 
   if (Validator.isEmpty(data.prgtycde)) {
     errors.prgtycde = "GENTYPCDISREQUIRED";
@@ -27,7 +27,7 @@ module.exports = function validateGencdeInput(data, type) {
     if (data.prgedesc.length > 50) errors.prgedesc = 'INVALIDVALUELENGTH&50';
   }
 
-  if (data.prgeldsc.length > 50) errors.prgeldsc = 'INVALIDVALUELENGTH&50';
+  if (data.prgeldes.length > 50) errors.prgeldes = 'INVALIDVALUELENGTH&50';
 
 
   return {
