@@ -8,7 +8,7 @@ const psdocmas = db.psdocmas;
 // Constant
 const constant = require("../constant/generalConfig");
 
-function retrieve_document(docfnm) {
+function retrieve_document(docfnm, map_type) {
   return new Promise(async (resolve, reject) => {
     let doc = await psdocmas.findOne({
       where: {
@@ -23,7 +23,11 @@ function retrieve_document(docfnm) {
 
       // Check Document Existence
       let exist = fs.existsSync(dir);
-      if (exist) return resolve(doc)
+      if (exist) {
+        if (map_type) doc.type = await map_type(doc.psdocext);
+
+        return resolve(doc)
+      }
       else return reject("NORECORDFOUND")
     }
   });
@@ -81,6 +85,17 @@ function get_document_path(type) {
     else if (type == 12) DIR = constant.profileImagePath;
 
     return resolve(DIR);
+  })
+}
+
+function map_type(extension) {
+  return new Promise((resolve, reject) => {
+    extension = extension.replace(/./g, '');
+    let type = "";
+
+    if (extension == 'jpg' || extension == 'jpeg' || extension == 'png') type = "IMG"
+    else type = "DOC";
+    return resolve(type);
   })
 }
 
