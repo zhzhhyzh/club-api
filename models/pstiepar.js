@@ -18,7 +18,6 @@ module.exports = (sequelize, Sequelize) => {
             defaultValue: ''
             // Tier Code Local Description
         },
-
         pstiesqn: {
             type: Sequelize.INTEGER,
             allowNull: false,
@@ -44,13 +43,12 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.DECIMAL(15, 2),
             // Tier Renewal Fee
         },
-
         pstierft: {
             type: Sequelize.STRING(10),
             // Tier Renewal Fee Type
         },
         pstiefew: {
-            type: Sequelize.DECIMAL(15,2),
+            type: Sequelize.DECIMAL(15, 5),
             // Fee % to eWallet
         },
         pscrdfce: {

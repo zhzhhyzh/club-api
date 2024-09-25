@@ -8,6 +8,7 @@ const fs = require("fs");
 // Table File
 const pstiepar = db.pstiepar;
 const pstiepri = db.pstiepri;
+const psmbrprf = db.psmbrprf;
 
 // Common Function
 const Op = db.Sequelize.Op;

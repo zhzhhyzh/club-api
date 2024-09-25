@@ -25,6 +25,7 @@ const applicationCommon = require("../common/application_common");
 const generalConfig = require("../constant/generalConfig");
 const notification_common = require("../common/notification_common");
 const file_common = require("../common/file_common");
+const order_common = require("../common/order_common");
 
 // Input Validation
 const validateApplicationInput = require("../validation/application-validation");
@@ -1669,6 +1670,7 @@ exports.document_detail = async (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 };
+
 exports.list_documents = async (req, res) => {
   let limit = 10;
   if (req.query.limit) limit = req.query.limit;
@@ -1818,6 +1820,7 @@ exports.update_document = async (req, res) => {
       } else return returnError(req, 500, "NORECORDFOUND", res);
     });
 };
+
 exports.delete_document = (req, res) => {
   const id = req.body.id;
   if (!id) return returnError(req, 400, { id: "RECORDIDISREQUIRED" }, res);
@@ -1870,15 +1873,17 @@ exports.delete_document = (req, res) => {
 };
 
 exports.app_application = async (req, res) => {
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
   let plan = req.body.plan ? req.body.plan : "";
+  let selected_plan = "";
   if (!plan || _.isEmpty(plan)) return returnError(req, 400, { plan: "FIELDISREQUIRED" }, res);
   else {
     // Validate Plan
-    let member = await psmbrprf.findOne({
-      where: {
-        psmbruid: req.user.psmbruid
-      }, raw: true
-    });
     if (member && member.psmbrtyp) {
       let myTier = await pstiepar.findOne({
         where: {
@@ -1886,7 +1891,7 @@ exports.app_application = async (req, res) => {
         }, raw: true
       });
 
-      let selected_plan = await pstiepar.findOne({
+      selected_plan = await pstiepar.findOne({
         where: {
           pstiecde: plan
         }, raw: true
@@ -1910,8 +1915,16 @@ exports.app_application = async (req, res) => {
   let addr_line2 = req.body.addr_line2 ? req.body.addr_line2 : ""; // Optional
   let addr_city = req.body.addr_city ? req.body.addr_city : "";
   let addr_state = req.body.addr_state ? req.body.addr_state : "";
-  let addr_postcode = req.body.addr_postcode ? req.body.addr_post_code : "";
+  let addr_postcode = req.body.addr_postcode ? req.body.addr_postcode : "";
   let dob = req.body.dob ? req.body.dob : "";
+
+  // Check Existence
+  let exist = await psmbrapl.findOne({
+    where: {
+      psmbruid: member.psmbruid
+    }, raw: true, attributes: ['psaplref']
+  });
+  if (exist) return returnError(req, 500, "MULTIPLESUBMISSION", res);
 
   // Other Documents
   let doc_err = false;
@@ -1922,6 +1935,11 @@ exports.app_application = async (req, res) => {
     let other_document = other_documents[i];
     doc_err_idx = i;
     // Check Existence
+    if (!other_document.file_name || _.isEmpty('' + other_document.file_name)) {
+      doc_err = true;
+      break;
+    }
+
     let exist = await file_common.retrieve_document(other_document.file_name);
     if (!exist) {
       doc_err = true;
@@ -1929,7 +1947,7 @@ exports.app_application = async (req, res) => {
     } else {
       formatted_documents.push({
         name: other_document.file_name,
-        remarks: other_document.remarks,
+        remarks: other_document.remarks ? other_document.remarks : "",
         type: exist.type
       })
     }
@@ -1950,7 +1968,9 @@ exports.app_application = async (req, res) => {
     addr_city,
     addr_state,
     addr_postcode,
-    dob
+    dob,
+    phone_number: member.psmbrphn,
+    email_address: member.psmbreml
   }
 
   let company_body = {
@@ -1993,20 +2013,27 @@ exports.app_application = async (req, res) => {
 
   // Validate Firearm
   let validate_firearm = await validate_firearm_information(req, req.body.firearms, member.psmbruid);
-  if (validate_firearm.error) return returnError(req, 400, validate_firearm.errors, res, "", "", { index: validate_firearm.err_idx });
+  if (validate_firearm.error) return returnError(req, 400, validate_firearm.errors, res, "", "", { index: validate_firearm.index });
 
-  let application = await create_application_information(req, t, applicant_body, plan, member.psmbruid, plan, company_body, spouse_ind, spouse_body).catch(err => {
+  const t = await connection.sequelize.transaction();
+
+  let application = await create_application_information(req, t, applicant_body, plan, member.psmbruid, company_body, spouse_ind, spouse_body).catch(err => {
     console.log("Submit Application Error", err);
     return false;
   });
 
-  if (!application || !application.error) {
+  if (!application || application.error) {
     await t.rollback();
 
     if (!application)
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     else return returnError(req, 400, application.errors, res);
   } else {
+    if (application.error) {
+      await t.rollback();
+      return returnError(req, 400, application.errors, res);
+    }
+
     let application_resp = application.resp;
 
     // create firearm
@@ -2026,7 +2053,7 @@ exports.app_application = async (req, res) => {
     for (var i = 0; i < checklist_items.length; i++) {
       let created = await psaplckl
         .create({
-          psaplref: application_resp.application.psaplref,
+          psaplref: application_resp.psaplref,
           pschkcde: checklist_items[i].prgecode,
           pschksts: "N",
         }, { transaction: t }).catch(err => {
@@ -2042,10 +2069,12 @@ exports.app_application = async (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     }
 
-    // Write Other Document
-    let move_other_doc = await createApplicationDocument(t, formatted_documents, reference, member.psmbruid);
-
     await t.commit();
+
+    // Write Other Document
+    let move_other_doc = "";
+    if (formatted_documents.length > 0)
+      await createApplicationDocument(t, formatted_documents, reference, member.psmbruid);
 
     if (firearm_resp && firearm_resp.toMove.length > 0) {
       for (var i = 0; i < firearm_resp.toMove.length; i++) {
@@ -2106,8 +2135,8 @@ exports.app_application = async (req, res) => {
     common.writeMntLog(
       "psmbrapl",
       null,
-      application_resp.application,
-      application_resp.application.psaplref,
+      application_resp,
+      application_resp.psaplref,
       "A",
       member.psmbruid,
       "Membership Application", // Actually Useless
@@ -2117,8 +2146,8 @@ exports.app_application = async (req, res) => {
     common.writeMntLog(
       "psmbradr",
       null,
-      application_resp.address,
-      application_resp.application.psaplref + application_resp.address.psadrtyp,
+      application.address,
+      application_resp.psaplref + application.address.psadrtyp,
       "A",
       member.psmbruid,
       "Member Address Information", // Actually Useless
@@ -2128,8 +2157,8 @@ exports.app_application = async (req, res) => {
     common.writeMntLog(
       "psmbrcom",
       null,
-      application_resp.company,
-      application_resp.application.psaplref,
+      application.company,
+      application_resp.psaplref,
       "A",
       member.psmbruid,
       "Member Company Information", // Actually useless
@@ -2167,7 +2196,7 @@ exports.app_application = async (req, res) => {
     // Send Email & Push Notification -- Pending Templates
     let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
     if (notipf) {
-      let receivers = await common.formatReceiver([requester], "PSH");
+      let receivers = await common.formatReceiver([member.psmbreml], "PSH");
       let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
 
       if (members_with_lang.length > 0) {
@@ -2175,14 +2204,14 @@ exports.app_application = async (req, res) => {
         let toSend = await common.formatPushRecvContent(
           members_with_lang, notipf,
           {
-            psaplsal: application_resp.application.psaplsal,
-            psaplnme: application_resp.application.psaplnme,
-            psaplref: application_resp.application.psaplref,
-            psapltyp: application_resp.application.psapltyp,
-            psapldat: await common.formatDateTime(application_resp.application.psapldat, "12")
+            psaplsal: application_resp.psaplsal,
+            psaplnme: application_resp.psaplnme,
+            psaplref: application_resp.psaplref,
+            psapltyp: application_resp.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
           },
           {
-            id: application_resp.application.psaplref
+            id: application_resp.psaplref
           }
         )
         console.log("Push notification tosend", toSend);
@@ -2191,16 +2220,16 @@ exports.app_application = async (req, res) => {
 
       notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
       if (notipf) {
-        receivers = await common.formatReceiver([requester], "EML");
+        receivers = await common.formatReceiver([member.psmbreml], "EML");
         members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
 
         if (members_with_lang.length > 0) {
           let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
-            psaplsal: application_resp.application.psaplsal,
-            psaplnme: application_resp.application.psaplnme,
-            psaplref: application_resp.application.psaplref,
-            psapltyp: application_resp.application.psapltyp,
-            psapldat: await common.formatDateTime(application_resp.application.psapldat, "12")
+            psaplsal: application_resp.psaplsal,
+            psaplnme: application_resp.psaplnme,
+            psaplref: application_resp.psaplref,
+            psapltyp: application_resp.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
           });
           await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
             console.log("Send Email Error", err);
@@ -2211,14 +2240,30 @@ exports.app_application = async (req, res) => {
     }
 
     // Get Application Status
-    let description = await common.retrieveSpecificGenCodes(req, "APRV", application_resp.application.psaplsts);
+    let description = await common.retrieveSpecificGenCodes(req, "APRV", application_resp.psaplsts);
     if (description && !_.isEmpty('' + description.prgedesc)) description = description.prgedesc;
-    else description = application_resp.application.psaplsts;
+    else description = application_resp.psaplsts;
+
+    // Generate Application Order 
+    let sst_rate = await common.retrieveSpecificGenCodes(req, 'TAX', "SST");
+    if (!sst_rate || _.isEmpty(sst_rate.prgedesc)) sst_rate = 0;
+
+    let service_rate = await common.retrieveSpecificGenCodes(req, 'TAX', 'SERVICE');
+    if (!service_rate || _.isEmpty(service_rate.prgedesc)) service_rate = 0;
+
+    let order_id = "";
+    if (parseFloat(selected_plan.pstiembf) > 0) {
+      await order_common.create_order(member.psmbruid, plan, sst_rate, service_rate).catch(err => {
+        console.log("Create Order Error", err);
+        return "";
+      })
+    }
 
     return returnSuccess(200, {
-      application_number: application_resp.application.psaplref,
-      application_date: await common.formatDateTime(application_resp.application.psapldat, "24"),
-      application_status: description
+      application_number: application_resp.psaplref,
+      application_date: await common.formatDateTime(application_resp.psapldat, "24"),
+      application_status: description,
+      order_reference: order_id
     }, res);
   }
 }
@@ -2317,7 +2362,10 @@ function create_application_information(req, t, applicant_information, plan, mem
       errors.personal_picture = "FIELDISREQUIRED"
     } else {
       // Check Document Existence
-      let exist = await file_common.retrieve_document(applicant_information.personal_picture);
+      let exist = await file_common.retrieve_document(applicant_information.personal_picture).catch(err => {
+        console.log("Profile Picture not found");
+        return false;
+      });
       if (!exist) {
         err_ind = true;
         errors.personal_picture = "DOCUMENTNOTFOUND";
@@ -2414,7 +2462,9 @@ function create_application_information(req, t, applicant_information, plan, mem
       psaplsal: applicant_information.salutation,
       psmbruid: member_id,
       psaplsps: spouse_ind ? "Y" : "N",
-      psaplcom: company_ind ? "Y" : "N",
+      psaplcom: "Y",
+      psaplphn: applicant_information.phone_number,
+      psapleml: applicant_information.email_address,
       crtuser: member_id,
       mntuser: member_id,
     }, { transaction: t }).catch(err => {
@@ -2453,7 +2503,7 @@ function create_application_information(req, t, applicant_information, plan, mem
         return false;
       })
     }
-    if (!spou_resp) return reject(false);
+    if (spouse_ind && !spou_resp) return reject(false);
 
     return resolve({
       error: false,
