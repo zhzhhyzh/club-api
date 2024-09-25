@@ -8,7 +8,7 @@ const psdocmas = db.psdocmas;
 // Constant
 const constant = require("../constant/generalConfig");
 
-function retrieve_document(docfnm, map_type) {
+function retrieve_document(docfnm, map_type, doc_type) {
   return new Promise(async (resolve, reject) => {
     let doc = await psdocmas.findOne({
       where: {
@@ -18,7 +18,11 @@ function retrieve_document(docfnm, map_type) {
 
     if (doc) {
       // Format Path
-      let dir = await get_document_path(doc.psdoctyp);
+      let document_type = "";
+      if (doc_type && !_.isEmpty('' + doc_type)) document_type = doc_type;
+      else document_type = doc.psdoctyp;
+
+      let dir = await get_document_path(document_type);
       dir = dir + doc.psdocfnm;
 
       // Check Document Existence
