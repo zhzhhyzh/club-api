@@ -95,7 +95,7 @@ exports.list = async (req, res) => {
     }
 
     obj.pspriefd = await common.formatDate(obj.pspriefd, "-");
-    obj.pspriexp = await common.formatDate(obj.pspriexp, "-");
+    obj.pspriexd = await common.formatDate(obj.pspriexd, "-");
 
     // obj.pspritrm = req.headers['locale'] && req.headers['locale'].toLowerCase() == 'zh' ? obj.pspriltr : obj.pspritrm;
 
@@ -128,7 +128,7 @@ exports.findOne = (req, res) => {
       })
       .then(async (tiepri) => {
         if (tiepri) {
-          tiepri.id = tiepri.pspricde;
+          // tiepri.id = tiepri.pspricde;
 
           if (!_.isEmpty(tiepri.psprityp)) {
             let gencode = await common.retrieveSpecificGenCodes(
@@ -143,8 +143,8 @@ exports.findOne = (req, res) => {
               ? tiepri.pspriltr
               : tiepri.pspritrm;
 
-          tiepri.pspriefd = await common.formatDate(tiepri.pspriefd, "-");
-          tiepri.pspriexp = await common.formatDate(tiepri.pspriexp, "-");
+          // tiepri.pspriefd = await common.formatDate(tiepri.pspriefd, "-");
+          // tiepri.pspriexp = await common.formatDate(tiepri.pspriexp, "-");
 
           return returnSuccess(200, tiepri, res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
