@@ -34,6 +34,14 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.DATE,
             //Privilege Value 1
         },
+        pspriiid: {
+            type: Sequelize.STRING(255),
+            // Privilege Local Description
+        },
+        pspriaid: {
+            type: Sequelize.STRING(255),
+            // Privilege Local Description
+        },
         crtuser: {
             type: Sequelize.STRING(255)
             // Creation User
