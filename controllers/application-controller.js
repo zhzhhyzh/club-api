@@ -1063,11 +1063,11 @@ exports.update = async (req, res) => {
                           if (spo.psspopic !== req.body.psspopic) {
                             if (
                               fs.existsSync(
-                                generalConfig.applicantImage + apl.psspopic
+                                generalConfig.applicantImage + spo.psspopic
                               )
                             ) {
                               fs.unlink(
-                                generalConfig.applicantImage + apl.psspopic,
+                                generalConfig.applicantImage + spo.psspopic,
                                 (err) => {
                                   if (err) {
                                     console.log(err);

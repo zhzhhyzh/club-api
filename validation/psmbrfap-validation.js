@@ -12,6 +12,7 @@ module.exports = function validatePsmbrfapInput(data, action) {
   data.psfapmke = !isEmpty(data.psfapmke) ? data.psfapmke : '';
   data.psfapsnm = !isEmpty(data.psfapsnm) ? data.psfapsnm : '';
   data.psdocfnm = !isEmpty( data.psdocfnm) ? data.psdocfnm : '';
+  data.psdoclic = !isEmpty( data.psdoclic) ? data.psdoclic : '';
 
  
 
@@ -31,8 +32,11 @@ module.exports = function validatePsmbrfapInput(data, action) {
     errors.psfapsnm = "FIELDISREQUIRED";
   }else if (data.psfapsnm.length > 255) errors.psfapsnm = "INVALIDVALUELENGTH&255";
   if (Validator.isEmpty(data.psdocfnm)) {
-    errors.psdocfnm = "FIELDISREQUIRED";
+    // errors.psdocfnm = "FIELDISREQUIRED";
   }else if (data.psdocfnm.length > 255) errors.psdocfnm = "INVALIDVALUELENGTH&255";
+  if (Validator.isEmpty(data.psdoclic)) {
+    // errors.psdocfnm = "FIELDISREQUIRED";
+  }else if (data.psdoclic.length > 255) errors.psdoclic = "INVALIDVALUELENGTH&255";
 
 
   return {
