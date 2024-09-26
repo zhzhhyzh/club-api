@@ -58,6 +58,12 @@ module.exports = (sequelize, Sequelize) => {
         defaultValue: "",
         // Applicant Member ID
       },
+      psaplmst: {
+        type: Sequelize.STRING(10),
+        allowNull:false,
+        defaultValue: "",
+        // Member Marital Status (MARITAL)
+      },
       psaplsps: {
         type: Sequelize.STRING(1),
         defaultValue: "",

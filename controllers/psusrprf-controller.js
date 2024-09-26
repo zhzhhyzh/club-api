@@ -17,6 +17,7 @@ const psusrscb = db.psusrscb;
 const psmbrprf = db.psmbrprf;
 const prpwdpol = db.prpwdpol;
 const pssyspar = db.pssyspar;
+const psnotipf = db.psnotipf;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -1025,6 +1026,8 @@ exports.change_password = async (req, res) => {
         return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 }
+
+
 
 exports.create = async (req, res) => {
     //Validation

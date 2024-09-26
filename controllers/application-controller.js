@@ -314,6 +314,7 @@ exports.create = async (req, res) => {
           psaplcom: req.body.psaplcom,
           psaplphn: req.body.psaplphn,
           psapleml: req.body.psapleml,
+          psaplmts: req.body.psaplmts,
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         },
