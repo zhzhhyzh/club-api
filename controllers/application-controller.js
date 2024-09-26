@@ -411,7 +411,7 @@ exports.create = async (req, res) => {
                         );
                         await common.writeImage(
                           generalConfig.documentTempPath,
-                          generalConfig.applicantSpouseImage,
+                          generalConfig.applicantImage,
                           req.body.psspopic,
                           req.user.psusrunm,
                           9
@@ -904,12 +904,12 @@ exports.update = async (req, res) => {
                                     if (apl.psspopic !== req.body.psspopic) {
                                       if (
                                         fs.existsSync(
-                                          generalConfig.applicantSpouseImage +
+                                          generalConfig.applicantImage +
                                             apl.psspopic
                                         )
                                       ) {
                                         fs.unlink(
-                                          generalConfig.applicantSpouseImage +
+                                          generalConfig.applicantImage +
                                             apl.psspopic,
                                           (err) => {
                                             if (err) {
@@ -928,7 +928,7 @@ exports.update = async (req, res) => {
                                       try {
                                         await common.writeImage(
                                           generalConfig.documentTempPath,
-                                          generalConfig.applicantSpouseImage,
+                                          generalConfig.applicantImage,
                                           req.body.psspopic,
                                           req.user.psusurnm,
                                           9
