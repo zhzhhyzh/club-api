@@ -314,7 +314,7 @@ exports.create = async (req, res) => {
           psaplcom: req.body.psaplcom,
           psaplphn: req.body.psaplphn,
           psapleml: req.body.psapleml,
-          psaplmts: req.body.psaplmts,
+          psaplmst: req.body.psaplmst,
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         },
@@ -335,6 +335,7 @@ exports.create = async (req, res) => {
               psspoeml: req.body.psspoeml,
               psspophn: req.body.psspophn,
               psspopic: req.body.psspopic,
+              psspogen: req.body.psspogen,
               crtuser: req.user.psusrunm,
               mntuser: req.user.psusrunm,
             },
@@ -677,6 +678,7 @@ exports.update = async (req, res) => {
             psaplnat: req.body.psaplnat,
             psaplphn: req.body.psaplphn,
             psapleml: req.body.psapleml,
+            psaplmst: req.body.psaplmst,
             // crtuser: req.user.psusrunm,
             mntuser: req.user.psusrunm,
           };
@@ -721,6 +723,7 @@ exports.update = async (req, res) => {
                     psspoeml: req.body.psspoeml,
                     psspophn: req.body.psspophn,
                     psspopic: req.body.psspopic,
+                    psspogen: req.body.psspogen,
                     mntuser: req.user.psusrunm,
                   };
 
@@ -739,7 +742,7 @@ exports.update = async (req, res) => {
                       });
                   } else {
                     await psmbrspo
-                      .create(new_spo, {
+                      .create({...new_spo,crtuser:req.user.psusrunm}, {
                         where: {
                           id: spo.id,
                         },
@@ -806,7 +809,7 @@ exports.update = async (req, res) => {
                           });
                       } else {
                         await psmbradr
-                          .create(new_adr, {
+                          .create({...new_adr, crtuser:req.user.psusrunm}, {
                             where: {
                               id: adr.id,
                             },
@@ -934,7 +937,7 @@ exports.update = async (req, res) => {
                               });
                           } else {
                             await psmbrcom
-                              .create(new_com, {
+                              .create({...new_com,crtuser:req.user.psusrunm}, {
                                 // where: {
                                 //   id: com.id,
                                 // },
@@ -999,7 +1002,7 @@ exports.update = async (req, res) => {
                               });
                           } else {
                             await psmbradr
-                              .create(new_adr_home, {
+                              .create({...new_adr_home, crtuser:req.user.psusrunm}, {
                                 where: {
                                   id: homeAdr.id,
                                 },
