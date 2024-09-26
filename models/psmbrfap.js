@@ -39,6 +39,8 @@ module.exports = (sequelize, Sequelize) => {
       },
       psdoclic: {
         type: Sequelize.STRING(255),
+        allowNull: false,
+
         // Firearm License Number
       },
       crtuser: {

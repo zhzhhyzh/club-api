@@ -1170,7 +1170,7 @@ exports.update = async (req, res) => {
 
         if (item.psdocfnm !== old.psdocfnm) {
           fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
-        }
+        
 
         common
           .writeImage(
@@ -1180,13 +1180,13 @@ exports.update = async (req, res) => {
             req.user.psusrunm,
             8
           )
-
+        
           .catch(async (err) => {
             await t.rollback();
             console.log(err);
             return returnError(req, 500, "UNEXPECTEDERROR", res);
           });
-
+        }
         updateMntlog.push({
           oldData: old,
           id: old.id,
@@ -1206,6 +1206,25 @@ exports.update = async (req, res) => {
           .then(async (data) => {
             let created = data.get({ plain: true });
             addMntlog.push(created.psfapsnm);
+            if (item.psdocfnm ) {
+              // fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
+            
+    
+            common
+              .writeImage(
+                generalConfig.documentTempPath,
+                generalConfig.firearmImagePath,
+                item.psdocfnm,
+                req.user.psusrunm,
+                8
+              )
+            
+              .catch(async (err) => {
+                await t.rollback();
+                console.log(err);
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+              });
+            }
           })
           .catch(async (err) => {
             await t.rollback();
@@ -1226,8 +1245,11 @@ exports.update = async (req, res) => {
             where: { id: item.id },
           })
           .then(() => {
-            fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
 
+            if (item.psdocfnm ) {
+
+            fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
+            }
             delMntlog.push(item.psmbrfap);
           })
           .catch(async (err) => {
