@@ -13,6 +13,7 @@ const prgencde = db.prgencde;
 const psaplckl = db.psaplckl;
 const psmbrprf = db.psmbrprf;
 const pstiepar = db.pstiepar;
+const psfappar = db.psfappar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -2819,12 +2820,21 @@ function validate_firearm_information(req, firearms, member_id) {
           error = true;
           errors.firearm_type = "INVALIDDATAVALUE"
         }
-        error = true;
-        errors.firearm_type = "INVALIDVALUELENGTH&255"
       }
 
       if (firearm.firearm_type && !_.isEmpty('' + firearm.firearm_type) && firearm.firearm_caliber && !_.isEmpty('' + firearm.firearm_caliber)) {
         // To Be Continue, Check Type + Caliber Existence
+        let description = await psfappar.findOne({
+          where: {
+            psfaptyp: firearm.firearm_type,
+            psfapcal: firearm.firearm_caliber
+          }, raw: true
+        });
+        if (!description || _.isEmpty('' + description.prgedesc)) {
+          error = true;
+          errors.firearm_type = "INVALIDDATAVALUE"
+          errors.firearm_caliber = "INVALIDDATAVALUE"
+        }
       }
 
       // Validate Make
