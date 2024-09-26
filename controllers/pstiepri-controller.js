@@ -399,7 +399,7 @@ exports.update = async (req, res) => {
 exports.delete = async (req, res) => {
   if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-  //   const t = await connection.sequelize.transaction();
+    const t = await connection.sequelize.transaction();
   pstiepri
     .findOne({
       where: {
