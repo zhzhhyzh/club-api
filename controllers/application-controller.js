@@ -732,14 +732,14 @@ exports.update = async (req, res) => {
                         },
                         transaction: t,
                       })
-                      .then(async () => {})
+                      // .then(async () => {})
                       .catch((err) => {
                         console.log(err);
                         return returnError(req, 500, "UNEXPECTEDERROR", res);
                       });
                   } else {
                     await psmbrspo
-                      .update(new_spo, {
+                      .create(new_spo, {
                         where: {
                           id: spo.id,
                         },
@@ -794,7 +794,7 @@ exports.update = async (req, res) => {
                             },
                             transaction: t,
                           })
-                          .then(async () => {})
+                          // .then(async () => {})
                           .catch((err) => {
                             console.log(err);
                             return returnError(
@@ -812,7 +812,7 @@ exports.update = async (req, res) => {
                             },
                             transaction: t,
                           })
-                          .then(async () => {})
+                          // .then(async () => {})
                           .catch((err) => {
                             console.log(err);
                             return returnError(
@@ -866,63 +866,63 @@ exports.update = async (req, res) => {
                                 },
                                 transaction: t,
                               })
-                              .then(async () => {
-                                // await t.commit();
-                                // common.writeMntLog(
-                                //   "psmbrapl",
-                                //   apl,
-                                //   await psmbrapl.findByPk(apl.id, {
-                                //     raw: true,
-                                //   }),
-                                //   apl.psaplref,
-                                //   "C",
-                                //   req.user.psusrunm,
-                                //   "Membership Application",
-                                //   apl.psaplref
-                                // );
-                                // common.writeMntLog(
-                                //   "psmbrspo",
-                                //   spo,
-                                //   await psmbrspo.findByPk(spo.id, {
-                                //     raw: true,
-                                //   }),
-                                //   spo.psaplref,
-                                //   "C",
-                                //   req.user.psusrunm,
-                                //   "Member Spouse",
-                                //   spo.psaplref
-                                // );
-                                // common.writeMntLog(
-                                //   "psmbradr",
-                                //   adr,
-                                //   await psmbradr.findByPk(adr.id, {
-                                //     raw: true,
-                                //   }),
-                                //   adr.psaplref,
-                                //   "C",
-                                //   req.user.psusrunm,
-                                //   "Member Address",
-                                //   adr.psaplref
-                                // );
-                                // common.writeMntLog(
-                                //   "psmbrcom",
-                                //   com,
-                                //   await psmbrcom.findByPk(com.id, {
-                                //     raw: true,
-                                //   }),
-                                //   com.psaplref,
-                                //   "C",
-                                //   req.user.psusrunm,
-                                //   "Member Company",
-                                //   com.psaplref
-                                // );
-                                // return returnSuccessMessage(
-                                //   req,
-                                //   200,
-                                //   "RECORDUPDATED",
-                                //   res
-                                // );
-                              })
+                              // .then(async () => {
+                              //   // await t.commit();
+                              //   // common.writeMntLog(
+                              //   //   "psmbrapl",
+                              //   //   apl,
+                              //   //   await psmbrapl.findByPk(apl.id, {
+                              //   //     raw: true,
+                              //   //   }),
+                              //   //   apl.psaplref,
+                              //   //   "C",
+                              //   //   req.user.psusrunm,
+                              //   //   "Membership Application",
+                              //   //   apl.psaplref
+                              //   // );
+                              //   // common.writeMntLog(
+                              //   //   "psmbrspo",
+                              //   //   spo,
+                              //   //   await psmbrspo.findByPk(spo.id, {
+                              //   //     raw: true,
+                              //   //   }),
+                              //   //   spo.psaplref,
+                              //   //   "C",
+                              //   //   req.user.psusrunm,
+                              //   //   "Member Spouse",
+                              //   //   spo.psaplref
+                              //   // );
+                              //   // common.writeMntLog(
+                              //   //   "psmbradr",
+                              //   //   adr,
+                              //   //   await psmbradr.findByPk(adr.id, {
+                              //   //     raw: true,
+                              //   //   }),
+                              //   //   adr.psaplref,
+                              //   //   "C",
+                              //   //   req.user.psusrunm,
+                              //   //   "Member Address",
+                              //   //   adr.psaplref
+                              //   // );
+                              //   // common.writeMntLog(
+                              //   //   "psmbrcom",
+                              //   //   com,
+                              //   //   await psmbrcom.findByPk(com.id, {
+                              //   //     raw: true,
+                              //   //   }),
+                              //   //   com.psaplref,
+                              //   //   "C",
+                              //   //   req.user.psusrunm,
+                              //   //   "Member Company",
+                              //   //   com.psaplref
+                              //   // );
+                              //   // return returnSuccessMessage(
+                              //   //   req,
+                              //   //   200,
+                              //   //   "RECORDUPDATED",
+                              //   //   res
+                              //   // );
+                              // })
                               .catch((err) => {
                                 console.log(err);
                                 return returnError(
@@ -940,9 +940,9 @@ exports.update = async (req, res) => {
                                 // },
                                 transaction: t,
                               })
-                              .then(async () => {
+                              // .then(async () => {
                          
-                              })
+                              // })
                               .catch((err) => {
                                 console.log(err);
                                 return returnError(
@@ -987,7 +987,7 @@ exports.update = async (req, res) => {
                                 },
                                 transaction: t,
                               })
-                              .then(async () => {})
+                              // .then(async () => {})
                               .catch((err) => {
                                 console.log(err);
                                 return returnError(
@@ -1005,7 +1005,7 @@ exports.update = async (req, res) => {
                                 },
                                 transaction: t,
                               })
-                              .then(async () => {})
+                              // .then(async () => {})
                               .catch((err) => {
                                 console.log(err);
                                 return returnError(
