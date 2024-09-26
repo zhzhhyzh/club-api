@@ -1060,7 +1060,7 @@ exports.update = async (req, res) => {
                               );
                             }
                           }
-                          if (apl.psspopic !== req.body.psspopic) {
+                          if (spo.psspopic !== req.body.psspopic) {
                             if (
                               fs.existsSync(
                                 generalConfig.applicantImage + apl.psspopic
