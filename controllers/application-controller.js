@@ -953,7 +953,69 @@ exports.update = async (req, res) => {
                                 );
                               });
                           }
+                          let homeAdr = await psmbradr
+                          .findOne({
+                            where: {
+                              psaplref: req.body.id,
+                              psadrtyp: "HOME",
+                            },
+                            raw: true,
+                            attributes: {
+                              exclude: ["mntuser" /*, 'updatedAt'*/, "createdAt"],
+                            },
+                          })
 
+                          const new_adr_home = {
+                            // psaplref,
+                            psmbruid: req.body.psmbruid,
+                            psadrtyp: "HOME",
+                            psadrad1: req.body.psadrad1h,
+                            psadrad2: req.body.psadrad2h,
+                            psadrad3: req.body.psadrad3h,
+                            psadrad4: req.body.psadrad4h,
+                            psadradp: req.body.psadradph,
+                            psadradc: req.body.psadradch,
+                            psadrads: req.body.psadradsh,
+    
+                            mntuser: req.user.psusrunm,
+                          };
+                          if (homeAdr) {
+                            await psmbradr
+                              .update(new_adr_home, {
+                                where: {
+                                  id: homeAdr.id,
+                                },
+                                transaction: t,
+                              })
+                              .then(async () => {})
+                              .catch((err) => {
+                                console.log(err);
+                                return returnError(
+                                  req,
+                                  500,
+                                  "UNEXPECTEDERROR",
+                                  res
+                                );
+                              });
+                          } else {
+                            await psmbradr
+                              .create(new_adr_home, {
+                                where: {
+                                  id: homeAdr.id,
+                                },
+                                transaction: t,
+                              })
+                              .then(async () => {})
+                              .catch((err) => {
+                                console.log(err);
+                                return returnError(
+                                  req,
+                                  500,
+                                  "UNEXPECTEDERROR",
+                                  res
+                                );
+                              });
+                          }
                           if (apl.psaplpic !== req.body.psaplpic) {
                             if (
                               fs.existsSync(
