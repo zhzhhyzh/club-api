@@ -255,7 +255,7 @@ exports.findOne = async (req, res) => {
               raw: true,
             });
 
-            let newArr = []
+            let arr = []
 
             let checklistGen = await prgencde.findAll({where:{prgtycde:'CHKCDE'}})
             for (var i=0;i<checklistGen.length;i++){
@@ -266,7 +266,14 @@ exports.findOne = async (req, res) => {
 
 
 
-            obj.checklist = [...checklist,...newArr];
+            let oldArr = [...checklist,...arr];
+            let newArr = []
+            for(var i =0;i<oldArr.length;i++){
+              let obj = oldArr[i]
+              let gencode = await common.retrieveSpecificGenCodes(req, "CHKCDE", obj.pschkcde);
+              if (!gencode || _.isEmpty(gencode.prgedesc)) obj.pschkdsc = "";
+              else obj.pschkdsc = gencode.prgedesc;
+            }
             return returnSuccess(200, obj, res);
           } else return returnError(req, 500, "NORECORDFOUND", res);
         })
