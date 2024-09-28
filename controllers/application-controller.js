@@ -260,7 +260,7 @@ exports.findOne = async (req, res) => {
             let checklistGen = await prgencde.findAll({where:{prgtycde:'CHKCDE'}})
             for (var i=0;i<checklistGen.length;i++){
               if(!checklist.find((ck)=>ck.pschkcde===checklistGen[i].prgecode)){
-                newArr.push({psaplref:id,pschkcde:checklistGen[i].prgecode,pschksts:"N"})
+                oldArr.push({psaplref:id,pschkcde:checklistGen[i].prgecode,pschksts:"N"})
               }
             }
 
@@ -273,7 +273,10 @@ exports.findOne = async (req, res) => {
               let gencode = await common.retrieveSpecificGenCodes(req, "CHKCDE", obj.pschkcde);
               if (!gencode || _.isEmpty(gencode.prgedesc)) obj.pschkdsc = "";
               else obj.pschkdsc = gencode.prgedesc;
+              newArr.push(obj)
             }
+
+            obj.checklist=newArr
             return returnSuccess(200, obj, res);
           } else return returnError(req, 500, "NORECORDFOUND", res);
         })
