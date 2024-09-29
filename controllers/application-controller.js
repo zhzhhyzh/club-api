@@ -260,7 +260,7 @@ exports.findOne = async (req, res) => {
             let checklistGen = await prgencde.findAll({where:{prgtycde:'CHKCDE'}})
             for (var i=0;i<checklistGen.length;i++){
               if(!checklist.find((ck)=>ck.pschkcde===checklistGen[i].prgecode)){
-                oldArr.push({psaplref:id,pschkcde:checklistGen[i].prgecode,pschksts:"N"})
+                arr.push({psaplref:id,pschkcde:checklistGen[i].prgecode,pschksts:"N"})
               }
             }
 
@@ -1356,14 +1356,14 @@ exports.update = async (req, res) => {
               pschkcde: item.pschkcde,
               pschksts: item.pschksts,
             },
-            { where: { id: ckl.id }, transaction: t }
+            {  transaction: t }
           )
           .catch(async (err) => {
             console.log(err);
             await t.rollback();
             return returnError(req, 500, "UNEXPECTEDERROR", res);
           });
-        addMntlog.push(ckl.psaplref + "-" + ckl.pschkcde);
+        addMntlog.push(req.body.id + "-" + item.pschkcde);
       }
     }
 
