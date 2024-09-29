@@ -73,7 +73,7 @@ function complete_order(order_reference, amount_paid, payment_method, payment_do
     });
 
     if (!order) return reject("NORECORDFOUND");
-    else if (order.psodrsts != 'P') return reject("INVALIDSTATUS");
+    else if (order.psodrsts != 'PEN') return reject("INVALIDSTATUS");
     else {
       if (amount_paid < order.psodramt) return returnError(req, 400, { psodrpmt: "INVALIDDATAVALUE" }, res);
 
@@ -81,7 +81,7 @@ function complete_order(order_reference, amount_paid, payment_method, payment_do
         psodrpmt: amount_paid,
         psodrpmd: payment_method,
         psdocnme: payment_document,
-        psodrsts: "C",
+        psodrsts: "APV",
         psodrstd: new Date(),
         pswltref: wallet_id
       }, { where: { id: order.id } });
@@ -161,6 +161,7 @@ function calculate_discount_price(product, quantity) {
     return resolve(discounted_price);
   })
 }
+
 module.exports = {
   create_order,
   complete_order

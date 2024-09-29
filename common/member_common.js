@@ -10,6 +10,7 @@ const pstiepar = db.pstiepar;
 const psmbrapp = db.psmbrapp;
 const pstrcpar = db.pstrcpar;
 const psmbrapl = db.psmbrapl;
+const psmbrrmd = db.psmbrrmd;
 
 // Constant
 
@@ -109,8 +110,87 @@ function member_application(member_id, pending_ind) {
   })
 }
 
+function setup_reminder(member_id, type, key, date) {
+  return new Promise(async (resolve, reject) => {
+    let reminder_date = new Date(date);
+    let start_time = new Date(reminder_date);
+    let end_time = new Date(reminder_date);
+    start_time.setHours(0, 0, 0, 0);
+    end_time.setHours(23, 59, 59, 999);
+
+    // Check Reminder Existence
+    let dup_check = await psmbrrmd.findOne({
+      where: {
+        psmbruid: member_id,
+        psrmdtyp: type,
+        psrmddat: {
+          [Op.and]: [
+            { [Op.gte]: start_time },
+            { [Op.lte]: end_time }
+          ]
+        }
+      }, raw: true
+    });
+    if (dup_check) {
+      console.log("Record Exists")
+      return resolve(false);
+    }
+
+    let reminder_body = {
+      psmbruid: member_id,
+      psrmdtyp: type,
+      psrmdkey: key,
+      psrmddat: reminder_date
+    }
+
+    await psmbrrmd.create(reminder_body);
+
+    return resolve(true);
+  })
+}
+
+function adjust_member_tier(member_id, tier) {
+  return new Promise(async (resolve, reject) => {
+    let current_tier = await psmbrths.findAll({
+      where: {
+        psmbruid: member_id
+      }, raw: true, attributes: ['psmbrtie'], limit: 1, order: [['createdAt', 'desc']]
+    });
+    if (current_tier && current_tier.length > 0) current_tier = current_tier[0];
+    else current_tier = "";
+
+    // Find Current Tier
+    let tier_obj = await pstiepar.findOne({
+      where: {
+        pstiecde: tier
+      }, raw: true
+    });
+    if (!tier_obj) {
+      console.log("Tier Not Found");
+      return resolve(false);
+    }
+
+    let create_option = {
+      psmbrtie: tier,
+      psmbrind: "U",
+      pstieacm: 0
+    }
+    if (!current_tier && !_.isEmpty('' + current_tier)) create_option.psmbrpte = current_tier.psmbrtie;
+
+    await psmbrths.create(create_option, {
+      where: {
+        psmbruid: member_id
+      }
+    });
+
+    return resolve(true);
+  })
+}
+
 module.exports = {
   member_current_tier,
   member_appointment,
-  member_application
+  member_application,
+  setup_reminder,
+  adjust_member_tier
 };
