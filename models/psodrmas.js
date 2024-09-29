@@ -12,6 +12,11 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false
       // Order Reference
     },
+    psodrtyp: {
+      type: Sequelize.STRING(10),
+      defaultValue: "N"
+      // Order Type (ODRTYPE: N - Normal Order, M - Membership order, P - Pass Order)
+    },
     psodramt: {
       type: Sequelize.DECIMAL(15, 2),
       defaultValue: 0
@@ -75,7 +80,7 @@ module.exports = (sequelize, Sequelize) => {
     psodrsts: {
       type: Sequelize.STRING(10),
       defaultValue: 'P',
-      // Order Status - (ODRSTS: P - Pending, C - Completed, V - Voided)
+      // Order Status - (ODRSTS: P - Pending, C - Completed, V - Voided, R - Rejected, A - Pending Approval)
     },
     psodrstd: {
       type: Sequelize.DATE,

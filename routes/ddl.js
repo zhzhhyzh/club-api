@@ -655,10 +655,24 @@ router.get("/firearm", async (req, res) => {
   }
 
   let firearms = await psfappar.findAll({
-    where: option, raw: true, order: [['psfapcde', 'asc']]
+    where: option, raw: true, order: [['psfapcal', 'asc']], attributes: ['psfaptyp', 'psfapcal']
   });
 
-  return returnSuccess(200, firearms, res);
+  let newRows = [];
+  for (var i = 0; i < firearms.length; i++) {
+    let obj = firearms[i];
+
+    let description = await common.retrieveSpecificGenCodes(req, "FAPCAL", obj.psfapcal);
+    if (description && description.prgedesc) obj.prgedesc = description.prgedesc;
+    else obj.prgedesc = obj.psfapcal;
+
+    newRows.push({
+      prgecode: obj.psfapcal,
+      prgedesc: obj.prgedesc
+    })
+  }
+
+  return returnSuccess(200, newRows, res);
 });
 // @route   POST api/ddl/psnotipf
 // @desc    Notification Template

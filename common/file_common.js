@@ -103,7 +103,37 @@ function map_type(extension) {
   })
 }
 
+function remove_document(docfnm) {
+  return new Promise(async (resolve, reject) => {
+    let doc = await psdocmas.findOne({
+      where: {
+        psdocfnm: docfnm
+      }, raw: true
+    });
+
+    if (doc) {
+      let dir = await get_document_path(document_type);
+      dir = dir + doc.psdocfnm;
+
+      // Check Document Existence
+      let exist = fs.existsSync(dir);
+      if (exist) {
+        fs.unlinkSync(dir);
+      }
+
+      await psdocmas.destroy({
+        where: {
+          id: doc.id
+        }
+      });
+
+      return resolve(true);
+    } else return resolve(false);
+  })
+
+}
 module.exports = {
   retrieve_document,
-  move_document
+  move_document,
+  remove_document
 };
