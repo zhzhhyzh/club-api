@@ -80,8 +80,8 @@ router.get("/psmbrprf", authenticateRoute, async (req, res) => {
       [Op.or]: [
         { psmbruid: req.query.search },
         { psmbruid: { [Op.like]: "%" + req.query.search + "%" } },
-        { psmbrnam: req.query.search },
-        { psmbrnam: { [Op.like]: "%" + req.query.search + "%" } },
+        { psmbrnme: req.query.search },
+        { psmbrnme: { [Op.like]: "%" + req.query.search + "%" } },
         { psmbrphn: req.query.search },
         { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
       ],
@@ -91,7 +91,7 @@ router.get("/psmbrprf", authenticateRoute, async (req, res) => {
     .findAll({
       where: option,
       raw: true,
-      attributes: ["psmbruid", "psmbrnam", "psmbrphn", "psmbreml"],
+      attributes: ["psmbruid", "psmbrnme", "psmbrphn", "psmbreml"],
     })
     .then((mbr) => {
       if (mbr) return returnSuccess(200, { data: mbr }, res);

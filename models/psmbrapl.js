@@ -58,6 +58,11 @@ module.exports = (sequelize, Sequelize) => {
         defaultValue: "",
         // Applicant Member ID
       },
+      psmbridn: {
+        type: Sequelize.STRING(255),
+        defaultValue: "",
+        // Applicant Lucky Number
+      },
       psaplmst: {
         type: Sequelize.STRING(10),
         allowNull:false,

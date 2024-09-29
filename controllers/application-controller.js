@@ -334,6 +334,7 @@ exports.create = async (req, res) => {
       .create(
         {
           psaplref,
+          psmbridn: req.body.psmbridn,
           psapldob: req.body.psapldob,
           psaplnat: req.body.psaplnat,
           psaplpic: req.body.psaplpic,
@@ -380,6 +381,13 @@ exports.create = async (req, res) => {
           )
 
           .then(async (data2) => {
+            await psmbrprf.update({psmbridn:req.body.psmbridn},{where:{psmbruid:apl.psmbruid},raw:true,transaction:t})
+            .catch(async err=>{
+              await t.rollback()
+              console.log(err)
+              return returnError(req,500,'UNEXPECTEDERROR',res)
+            })
+
             await psmbradr
               .create(
                 {
@@ -702,11 +710,12 @@ exports.update = async (req, res) => {
             psaplnme: req.body.psaplnme,
             psaplidn: req.body.psaplidn,
             psaplidt: req.body.psaplidt,
+            psmbridn: req.body.psmbridn,
             // psapldat: new Date(),
             psapltyp: req.body.psapltyp,
             // psaplsts: req.body.psaplsts,
             // psaplstd: new Date(),
-            psmbruid: req.body.psmbruid,
+            // psmbruid: req.body.psmbruid,
             psaplsps: req.body.psaplsps,
             psaplcom: req.body.psaplcom,
             psapldob: req.body.psapldob,
@@ -728,6 +737,14 @@ exports.update = async (req, res) => {
               transaction: t,
             })
             .then(async () => {
+
+              await psmbrprf.update({psmbridn:req.body.psmbridn},{where:{psmbruid:apl.psmbruid},raw:true,transaction:t})
+              .catch(async err=>{
+                await t.rollback()
+                console.log(err)
+                return returnError(req,500,'UNEXPECTEDERROR',res)
+              })
+
               await psmbrspo
                 .findOne({
                   where: {
