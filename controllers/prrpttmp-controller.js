@@ -28,12 +28,22 @@ exports.list = async (req, res) => {
     // let option = {
     //     prrptcde: req.query.prrptcde
     // };
-
+    let option={}
+    if (req.query.search && !_.isEmpty(req.query.search)) {
+        option = {
+            [Op.or]: [
+                { prrptcde: { [Op.eq]: req.query.search } },
+                { prrptcde: { [Op.like]: '%' + req.query.search + '%' } },
+                { prrptscd: { [Op.like]: '%' + req.query.search + '%' } },
+                { prrptscd: { [Op.like]: '%' + req.query.search + '%' } },
+            ]
+        }
+    }
 
     const { count, rows } = await prrpttmp.findAndCountAll({
         limit: parseInt(limit),
         offset: from,
-        // where: option,
+        where: option,
         order: [['id', 'ASC']],
         raw: true,
         attributes: [['prrptcde','id'], 'prrptcde','prrptscd', 'prrpttyp', 'prrptttl', 'prrptsts']

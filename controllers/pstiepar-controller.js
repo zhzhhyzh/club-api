@@ -364,7 +364,7 @@ exports.update = async (req, res) => {
           })
           .then(async () => {
             if (req.body.pscrdfce !== tiecde.pscrdfce) {
-              fs.unlink(generalConfig.tierCardImage + req.body.pscrdfce);
+              if(fs.existsSync(generalConfig.tierCardImage + req.body.pscrdfce))fs.unlinkSync(generalConfig.tierCardImage + req.body.pscrdfce);
               if (
                 fs.existsSync(
                   generalConfig.documentTempPath + req.body.pscrdfce
@@ -439,7 +439,7 @@ exports.delete = (req, res) => {
             if (
               fs.existsSync(generalConfig.documentTempPath + req.body.pscrdfce)
             )
-              fs.unlink(generalConfig.tierCardImage + req.body.pscrdfce);
+              fs.unlinkSync(generalConfig.tierCardImage + req.body.pscrdfce);
 
             common.writeMntLog(
               "pstiepar",

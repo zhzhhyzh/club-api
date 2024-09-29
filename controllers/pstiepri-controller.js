@@ -79,6 +79,7 @@ exports.list = async (req, res) => {
       "psprityp",
       "pspriefd",
       "pspriexd",
+      "pspriqty",
     ],
   });
 
@@ -183,13 +184,13 @@ exports.create = async (req, res) => {
         if (!pritype || _.isEmpty(pritype.prgedesc))
           ddlErrors.pritype = "INVALIDDATAVALUE";
 
-        let tiepar = await pstiepar.findOne({
-          where: { pstiecde: req.body.pstiecde },
-          raw: true,
-          attributes: ["pstiecde"],
-        });
+        // let tiepar = await pstiepar.findOne({
+        //   where: { pstiecde: req.body.pstiecde },
+        //   raw: true,
+        //   attributes: ["pstiecde"],
+        // });
 
-        if (!tiepar) ddlErrors.pstiecde = "INVALIDDATAVALUE";
+        // if (!tiepar) ddlErrors.pstiecde = "INVALIDDATAVALUE";
         if (!fs.existsSync(generalConfig.documentTempPath + req.body.pspriicn))
           ddlErrors.pspriicn = "IMAGENOTFOUND";
         if (!fs.existsSync(generalConfig.documentTempPath + req.body.pspriicf))
@@ -206,6 +207,7 @@ exports.create = async (req, res) => {
           pspriefd: req.body.pspriefd,
           pspriexd: req.body.pspriexd,
           pspriicn: req.body.pspriicn,
+          pspriqty: req.body.pspriqty,
           pspriicf: req.body.pspriicf,
 
           crtuser: req.user.psusrunm,
@@ -322,6 +324,7 @@ exports.update = async (req, res) => {
           pspriexd: req.body.pspriexd,
           pspriicn: req.body.pspriicn,
           pspriicf: req.body.pspriicf,
+          pspriqty: req.body.pspriqty,
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
         };
