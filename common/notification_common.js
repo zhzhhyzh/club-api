@@ -1115,7 +1115,7 @@ async function expoSendPush(
             }
           } else isSilent = false;
 
-          let push_status = await sendPushNotification("", recv.content, recv.title, recv.type, pushNotkeyBody, isSilent);
+          let push_status = await sendPushNotification(user.psapptkn, recv.content, recv.title, recv.type, pushNotkeyBody, isSilent);
           if (push_status) {
             sent = sent + 1;
             success = true;

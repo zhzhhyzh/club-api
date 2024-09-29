@@ -2635,6 +2635,7 @@ exports.app_application = async (req, res) => {
     // Generate Application Order
     let sst_rate = await common.retrieveSpecificGenCodes(req, "TAX", "SST");
     if (!sst_rate || _.isEmpty(sst_rate.prgedesc)) sst_rate = 0;
+    else sst_rate = parseInt(sst_rate.prgedesc);
 
     let service_rate = await common.retrieveSpecificGenCodes(
       req,
@@ -2642,6 +2643,7 @@ exports.app_application = async (req, res) => {
       "SERVICE"
     );
     if (!service_rate || _.isEmpty(service_rate.prgedesc)) service_rate = 0;
+    else service_rate = parseInt(service_rate.prgedesc);
 
     let order_id = "";
     if (parseFloat(selected_plan.pstiembf) > 0) {
@@ -2695,7 +2697,8 @@ function create_application_information(
   member_id,
   company,
   spouse_ind,
-  spouse
+  spouse,
+  selected_plan
 ) {
   return new Promise(async (resolve, reject) => {
     // Validate Fields
