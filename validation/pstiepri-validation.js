@@ -51,7 +51,7 @@ module.exports = function validatePstiepriInput(data, type) {
   if (Validator.isEmpty(''+data.pspriqty)) {
     errors.pspriqty = "FIELDISREQUIRED";
   } else {
-    if (parseInt(data.pspriqty)) errors.pspriqty = 'INVALIDDATAVALUE';
+    if (!parseInt(data.pspriqty)) errors.pspriqty = 'INVALIDDATAVALUE';
   }
   if (Validator.isEmpty(''+data.pspriefd)) {
     // errors.pspriefd = "FIELDISREQUIRED";
