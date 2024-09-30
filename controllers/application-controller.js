@@ -14,6 +14,8 @@ const psaplckl = db.psaplckl;
 const psmbrprf = db.psmbrprf;
 const pstiepar = db.pstiepar;
 const psfappar = db.psfappar;
+const psnotipf = db.psnotipf;
+const pstrcpar = db.pstrcpar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -24,6 +26,7 @@ const common = require("../common/common");
 const connection = require("../common/db");
 const applicationCommon = require("../common/application_common");
 const generalConfig = require("../constant/generalConfig");
+const general = require("../common/general");
 const notification_common = require("../common/notification_common");
 const file_common = require("../common/file_common");
 const order_common = require("../common/order_common");
@@ -255,28 +258,40 @@ exports.findOne = async (req, res) => {
               raw: true,
             });
 
-            let arr = []
+            let arr = [];
 
-            let checklistGen = await prgencde.findAll({ where: { prgtycde: 'CHKCDE' } })
+            let checklistGen = await prgencde.findAll({
+              where: { prgtycde: "CHKCDE" },
+            });
             for (var i = 0; i < checklistGen.length; i++) {
-              if (!checklist.find((ck) => ck.pschkcde === checklistGen[i].prgecode)) {
-                arr.push({ psaplref: id, pschkcde: checklistGen[i].prgecode, pschksts: "N" })
+              if (
+                !checklist.find(
+                  (ck) => ck.pschkcde === checklistGen[i].prgecode
+                )
+              ) {
+                arr.push({
+                  psaplref: id,
+                  pschkcde: checklistGen[i].prgecode,
+                  pschksts: "N",
+                });
               }
             }
 
-
-
             let oldArr = [...checklist, ...arr];
-            let newArr = []
+            let newArr = [];
             for (var i = 0; i < oldArr.length; i++) {
-              let obj = oldArr[i]
-              let gencode = await common.retrieveSpecificGenCodes(req, "CHKCDE", obj.pschkcde);
+              let obj = oldArr[i];
+              let gencode = await common.retrieveSpecificGenCodes(
+                req,
+                "CHKCDE",
+                obj.pschkcde
+              );
               if (!gencode || _.isEmpty(gencode.prgedesc)) obj.pschkdsc = "";
               else obj.pschkdsc = gencode.prgedesc;
-              newArr.push(obj)
+              newArr.push(obj);
             }
 
-            obj.checklist = newArr
+            obj.checklist = newArr;
             return returnSuccess(200, obj, res);
           } else return returnError(req, 500, "NORECORDFOUND", res);
         })
@@ -831,12 +846,15 @@ exports.update = async (req, res) => {
                           });
                       } else {
                         await psmbradr
-                          .create({ ...new_adr, crtuser: req.user.psusrunm }, {
-                            where: {
-                              id: adr.id,
-                            },
-                            transaction: t,
-                          })
+                          .create(
+                            { ...new_adr, crtuser: req.user.psusrunm },
+                            {
+                              where: {
+                                id: adr.id,
+                              },
+                              transaction: t,
+                            }
+                          )
                           // .then(async () => {})
                           .catch((err) => {
                             console.log(err);
@@ -959,12 +977,15 @@ exports.update = async (req, res) => {
                               });
                           } else {
                             await psmbrcom
-                              .create({ ...new_com, crtuser: req.user.psusrunm }, {
-                                // where: {
-                                //   id: com.id,
-                                // },
-                                transaction: t,
-                              })
+                              .create(
+                                { ...new_com, crtuser: req.user.psusrunm },
+                                {
+                                  // where: {
+                                  //   id: com.id,
+                                  // },
+                                  transaction: t,
+                                }
+                              )
                               // .then(async () => {
 
                               // })
@@ -978,17 +999,19 @@ exports.update = async (req, res) => {
                                 );
                               });
                           }
-                          let homeAdr = await psmbradr
-                            .findOne({
-                              where: {
-                                psaplref: req.body.id,
-                                psadrtyp: "HOME",
-                              },
-                              raw: true,
-                              attributes: {
-                                exclude: ["mntuser" /*, 'updatedAt'*/, "createdAt"],
-                              },
-                            })
+                          let homeAdr = await psmbradr.findOne({
+                            where: {
+                              psaplref: req.body.id,
+                              psadrtyp: "HOME",
+                            },
+                            raw: true,
+                            attributes: {
+                              exclude: [
+                                "mntuser" /*, 'updatedAt'*/,
+                                "createdAt",
+                              ],
+                            },
+                          });
 
                           const new_adr_home = {
                             // psaplref,
@@ -1024,12 +1047,15 @@ exports.update = async (req, res) => {
                               });
                           } else {
                             await psmbradr
-                              .create({ ...new_adr_home, crtuser: req.user.psusrunm }, {
-                                where: {
-                                  id: homeAdr.id,
-                                },
-                                transaction: t,
-                              })
+                              .create(
+                                { ...new_adr_home, crtuser: req.user.psusrunm },
+                                {
+                                  where: {
+                                    id: homeAdr.id,
+                                  },
+                                  transaction: t,
+                                }
+                              )
                               // .then(async () => {})
                               .catch((err) => {
                                 console.log(err);
@@ -1126,7 +1152,12 @@ exports.update = async (req, res) => {
                             }
                           }
                           await t.commit();
-                          return returnSuccessMessage(req, 200, "RECORDUPDATED", res)
+                          return returnSuccessMessage(
+                            req,
+                            200,
+                            "RECORDUPDATED",
+                            res
+                          );
                           //   } else {
                           //     // return returnError(req, 500, "NORECORDFOUND", res);
                           //   }
@@ -1194,7 +1225,6 @@ exports.update = async (req, res) => {
         if (item.psdocfnm !== old.psdocfnm) {
           fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
 
-
           common
             .writeImage(
               generalConfig.documentTempPath,
@@ -1232,7 +1262,6 @@ exports.update = async (req, res) => {
             if (item.psdocfnm) {
               // fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
 
-
               common
                 .writeImage(
                   generalConfig.documentTempPath,
@@ -1268,9 +1297,7 @@ exports.update = async (req, res) => {
             where: { id: item.id },
           })
           .then(() => {
-
             if (item.psdocfnm) {
-
               fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
             }
             delMntlog.push(item.psmbrfap);
@@ -1375,7 +1402,11 @@ exports.update = async (req, res) => {
     if (req.body.psaplsts !== application.psaplsts) {
       await psmbrapl
         .update(
-          { psaplsts: req.body.psaplsts },
+          {
+            psaplsts: req.body.psaplsts,
+            psaplrmk: req.body.psaplrmk,
+            psaplapv: req.user.psusrunm,
+          },
           { where: { id: application.id } }
         )
         .catch(async (err) => {
@@ -1383,6 +1414,77 @@ exports.update = async (req, res) => {
           await t.rollback();
           return returnError(req, 500, "UNEXPECTEDERROR");
         });
+    }
+
+    if (req.body.psaplsts === "APV" || req.body.psaplsts === "REJ") {
+      let member = await psmbrprf.findOne({
+        where: { psmbruid: req.body.psmbruid },
+        raw: true,
+        attributes: ["psmbrcls"],
+      });
+      if (member.psmbrcls === "Y") {
+        let notipf = await psnotipf.findOne({
+          where: {
+            psnotcde:
+              req.body.psaplsts.psrqtsts === "APV" ? "APLAPC" : "APLREJ",
+          },
+          raw: true,
+        });
+        let user = await psusrprf.findOne({
+          where: { psmbruid: application.psmbruid },
+          raw: true,
+          attributes: ["psusreml"],
+        });
+
+        let message = "";
+        if (req.body.psaplsts == "APV") {
+          let trc = await pstrcpar.findOne({
+            where: { pstrccde: "SAFETY" },
+            raw: true,
+            attributes: ["pstrcdsc"],
+          });
+          message = await common.formatTemplate(notipf, 1, {
+            pstrcdsc: trc.pstrcdsc,
+          });
+        } else message = await common.formatTemplate(notipf, 1, {});
+
+        await general
+          .sendEmail(
+            req,
+            user.psusreml,
+            message.title,
+            message.msg,
+            "MBR",
+            true,
+            "",
+            "",
+            "",
+            [],
+            ""
+          )
+          .catch(async (err) => {
+            // await t.rollback();
+            // errFlag = true;
+
+            console.log("Send Email Error");
+            console.log(err);
+            // return returnError(req, 500, "SENDEMAILERROR", res);
+          });
+
+        await general
+          .appPush(
+            message.title,
+            message.msg,
+            application.psmbruid,
+            "SYS",
+            user.psapptkn
+          )
+          .catch((err) => {
+            console.log("Send Notification Error");
+            console.log(err);
+            return returnError(req, 500, "SENDNOTIFICATIONERROR", res);
+          });
+      }
     }
     await t.commit();
 
@@ -2221,8 +2323,8 @@ exports.app_application = async (req, res) => {
     dob,
     phone_number: member.psmbrphn,
     email_address: member.psmbreml,
-    occupation
-  }
+    occupation,
+  };
 
   let company_body = {
     company_name: req.body.company_name,
@@ -2545,10 +2647,19 @@ exports.app_application = async (req, res) => {
 
     let order_id = "";
     if (parseFloat(selected_plan.pstiembf) > 0) {
-      order_id = await order_common.create_order(member.psmbruid, plan, sst_rate, service_rate, "M", application_resp.psaplref).catch(err => {
-        console.log("Create Order Error", err);
-        return "";
-      })
+      order_id = await order_common
+        .create_order(
+          member.psmbruid,
+          plan,
+          sst_rate,
+          service_rate,
+          "M",
+          application_resp.psaplref
+        )
+        .catch((err) => {
+          console.log("Create Order Error", err);
+          return "";
+        });
     }
 
     return returnSuccess(
