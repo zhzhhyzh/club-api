@@ -35,12 +35,12 @@ module.exports = (sequelize, Sequelize) => {
       },
       psdocfnm: {
         type: Sequelize.STRING(255),
+        defaultValue: ""
         // Firearm License Document
       },
       psdoclic: {
         type: Sequelize.STRING(255),
-        allowNull: false,
-
+        defaultValue: ""
         // Firearm License Number
       },
       crtuser: {

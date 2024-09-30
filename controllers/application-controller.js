@@ -257,18 +257,18 @@ exports.findOne = async (req, res) => {
 
             let arr = []
 
-            let checklistGen = await prgencde.findAll({where:{prgtycde:'CHKCDE'}})
-            for (var i=0;i<checklistGen.length;i++){
-              if(!checklist.find((ck)=>ck.pschkcde===checklistGen[i].prgecode)){
-                oldArr.push({psaplref:id,pschkcde:checklistGen[i].prgecode,pschksts:"N"})
+            let checklistGen = await prgencde.findAll({ where: { prgtycde: 'CHKCDE' } })
+            for (var i = 0; i < checklistGen.length; i++) {
+              if (!checklist.find((ck) => ck.pschkcde === checklistGen[i].prgecode)) {
+                oldArr.push({ psaplref: id, pschkcde: checklistGen[i].prgecode, pschksts: "N" })
               }
             }
 
 
 
-            let oldArr = [...checklist,...arr];
+            let oldArr = [...checklist, ...arr];
             let newArr = []
-            for(var i =0;i<oldArr.length;i++){
+            for (var i = 0; i < oldArr.length; i++) {
               let obj = oldArr[i]
               let gencode = await common.retrieveSpecificGenCodes(req, "CHKCDE", obj.pschkcde);
               if (!gencode || _.isEmpty(gencode.prgedesc)) obj.pschkdsc = "";
@@ -276,7 +276,7 @@ exports.findOne = async (req, res) => {
               newArr.push(obj)
             }
 
-            obj.checklist=newArr
+            obj.checklist = newArr
             return returnSuccess(200, obj, res);
           } else return returnError(req, 500, "NORECORDFOUND", res);
         })
@@ -764,7 +764,7 @@ exports.update = async (req, res) => {
                       });
                   } else {
                     await psmbrspo
-                      .create({...new_spo,crtuser:req.user.psusrunm}, {
+                      .create({ ...new_spo, crtuser: req.user.psusrunm }, {
                         where: {
                           id: spo.id,
                         },
@@ -831,7 +831,7 @@ exports.update = async (req, res) => {
                           });
                       } else {
                         await psmbradr
-                          .create({...new_adr, crtuser:req.user.psusrunm}, {
+                          .create({ ...new_adr, crtuser: req.user.psusrunm }, {
                             where: {
                               id: adr.id,
                             },
@@ -959,14 +959,14 @@ exports.update = async (req, res) => {
                               });
                           } else {
                             await psmbrcom
-                              .create({...new_com,crtuser:req.user.psusrunm}, {
+                              .create({ ...new_com, crtuser: req.user.psusrunm }, {
                                 // where: {
                                 //   id: com.id,
                                 // },
                                 transaction: t,
                               })
                               // .then(async () => {
-                         
+
                               // })
                               .catch((err) => {
                                 console.log(err);
@@ -979,16 +979,16 @@ exports.update = async (req, res) => {
                               });
                           }
                           let homeAdr = await psmbradr
-                          .findOne({
-                            where: {
-                              psaplref: req.body.id,
-                              psadrtyp: "HOME",
-                            },
-                            raw: true,
-                            attributes: {
-                              exclude: ["mntuser" /*, 'updatedAt'*/, "createdAt"],
-                            },
-                          })
+                            .findOne({
+                              where: {
+                                psaplref: req.body.id,
+                                psadrtyp: "HOME",
+                              },
+                              raw: true,
+                              attributes: {
+                                exclude: ["mntuser" /*, 'updatedAt'*/, "createdAt"],
+                              },
+                            })
 
                           const new_adr_home = {
                             // psaplref,
@@ -1001,7 +1001,7 @@ exports.update = async (req, res) => {
                             psadradp: req.body.psadradph,
                             psadradc: req.body.psadradch,
                             psadrads: req.body.psadradsh,
-    
+
                             mntuser: req.user.psusrunm,
                           };
                           if (homeAdr) {
@@ -1024,7 +1024,7 @@ exports.update = async (req, res) => {
                               });
                           } else {
                             await psmbradr
-                              .create({...new_adr_home, crtuser:req.user.psusrunm}, {
+                              .create({ ...new_adr_home, crtuser: req.user.psusrunm }, {
                                 where: {
                                   id: homeAdr.id,
                                 },
@@ -1104,28 +1104,29 @@ exports.update = async (req, res) => {
                               );
                             }
 
-                            if(req.body.psspopic){
-                            try {
-                              await common.writeImage(
-                                generalConfig.documentTempPath,
-                                generalConfig.applicantImage,
-                                req.body.psspopic,
-                                req.user.psusurnm,
-                                9
-                              );
-                            } catch (err) {
-                              await t.rollback();
-                              console.log(err);
-                              return returnError(
-                                req,
-                                500,
-                                "UNEXPECTEDERROR",
-                                res
-                              );
-                            }}
+                            if (req.body.psspopic) {
+                              try {
+                                await common.writeImage(
+                                  generalConfig.documentTempPath,
+                                  generalConfig.applicantImage,
+                                  req.body.psspopic,
+                                  req.user.psusurnm,
+                                  9
+                                );
+                              } catch (err) {
+                                await t.rollback();
+                                console.log(err);
+                                return returnError(
+                                  req,
+                                  500,
+                                  "UNEXPECTEDERROR",
+                                  res
+                                );
+                              }
+                            }
                           }
                           await t.commit();
-                          return returnSuccessMessage(req,200,"RECORDUPDATED",res)
+                          return returnSuccessMessage(req, 200, "RECORDUPDATED", res)
                           //   } else {
                           //     // return returnError(req, 500, "NORECORDFOUND", res);
                           //   }
@@ -1192,22 +1193,22 @@ exports.update = async (req, res) => {
 
         if (item.psdocfnm !== old.psdocfnm) {
           fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
-        
 
-        common
-          .writeImage(
-            generalConfig.documentTempPath,
-            generalConfig.firearmImagePath,
-            item.psdocfnm,
-            req.user.psusrunm,
-            8
-          )
-        
-          .catch(async (err) => {
-            await t.rollback();
-            console.log(err);
-            return returnError(req, 500, "UNEXPECTEDERROR", res);
-          });
+
+          common
+            .writeImage(
+              generalConfig.documentTempPath,
+              generalConfig.firearmImagePath,
+              item.psdocfnm,
+              req.user.psusrunm,
+              8
+            )
+
+            .catch(async (err) => {
+              await t.rollback();
+              console.log(err);
+              return returnError(req, 500, "UNEXPECTEDERROR", res);
+            });
         }
         updateMntlog.push({
           oldData: old,
@@ -1228,24 +1229,24 @@ exports.update = async (req, res) => {
           .then(async (data) => {
             let created = data.get({ plain: true });
             addMntlog.push(created.psfapsnm);
-            if (item.psdocfnm ) {
+            if (item.psdocfnm) {
               // fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
-            
-    
-            common
-              .writeImage(
-                generalConfig.documentTempPath,
-                generalConfig.firearmImagePath,
-                item.psdocfnm,
-                req.user.psusrunm,
-                8
-              )
-            
-              .catch(async (err) => {
-                await t.rollback();
-                console.log(err);
-                return returnError(req, 500, "UNEXPECTEDERROR", res);
-              });
+
+
+              common
+                .writeImage(
+                  generalConfig.documentTempPath,
+                  generalConfig.firearmImagePath,
+                  item.psdocfnm,
+                  req.user.psusrunm,
+                  8
+                )
+
+                .catch(async (err) => {
+                  await t.rollback();
+                  console.log(err);
+                  return returnError(req, 500, "UNEXPECTEDERROR", res);
+                });
             }
           })
           .catch(async (err) => {
@@ -1268,9 +1269,9 @@ exports.update = async (req, res) => {
           })
           .then(() => {
 
-            if (item.psdocfnm ) {
+            if (item.psdocfnm) {
 
-            fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
+              fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
             }
             delMntlog.push(item.psmbrfap);
           })
@@ -1545,7 +1546,7 @@ exports.delete = (req, res) => {
                                                             );
                                                             fs.unlinkSync(
                                                               generalConfig.applicantImage +
-                                                                apl.psaplpic
+                                                              apl.psaplpic
                                                             );
 
                                                             if (spo)
@@ -1578,8 +1579,8 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 id +
-                                                                  adr[i]
-                                                                    .psadrtyp,
+                                                                adr[i]
+                                                                  .psadrtyp,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1592,8 +1593,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.firearmImagePath +
-                                                                  fap[i]
-                                                                    .psdocfnm
+                                                                fap[i]
+                                                                  .psdocfnm
                                                               );
 
                                                               common.writeMntLog(
@@ -1617,9 +1618,9 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 ckls[i]
                                                                   .psaplref +
-                                                                  "-" +
-                                                                  ckls[i]
-                                                                    .pschkcde,
+                                                                "-" +
+                                                                ckls[i]
+                                                                  .pschkcde,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1632,8 +1633,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.applicationDocument +
-                                                                  docs[i]
-                                                                    .psdocnme
+                                                                docs[i]
+                                                                  .psdocnme
                                                               );
                                                               common.writeMntLog(
                                                                 "psapldoc",
@@ -2174,7 +2175,7 @@ exports.app_application = async (req, res) => {
 
     let exist = await file_common.retrieve_document(
       other_document.file_name,
-      false,
+      true,
       1
     );
     if (!exist) {
@@ -2278,7 +2279,8 @@ exports.app_application = async (req, res) => {
     member.psmbruid,
     company_body,
     spouse_ind,
-    spouse_body
+    spouse_body,
+    selected_plan
   ).catch((err) => {
     console.log("Submit Application Error", err);
     return false;
@@ -2339,17 +2341,17 @@ exports.app_application = async (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     }
 
-    await t.commit();
-
     // Write Other Document
     let move_other_doc = "";
     if (formatted_documents.length > 0)
       await createApplicationDocument(
         t,
         formatted_documents,
-        reference,
+        application_resp.psaplref,
         member.psmbruid
       );
+
+    await t.commit();
 
     if (firearm_resp && firearm_resp.toMove.length > 0) {
       for (var i = 0; i < firearm_resp.toMove.length; i++) {
@@ -2805,15 +2807,15 @@ function create_application_information(
       err_ind = true;
       errors.occupation = "FIELDISREQUIRED";
     } else {
-      let description = await common.retrieveSpecificGenCodes(
-        req,
-        "",
-        applicant_information.occupation
-      );
-      if (!description || _.isEmpty("" + description.prgedesc)) {
-        err_ind = true;
-        errors.occupation = "INVALIDDATAVALUE";
-      }
+      // let description = await common.retrieveSpecificGenCodes(
+      //   req,
+      //   "",
+      //   applicant_information.occupation
+      // );
+      // if (!description || _.isEmpty("" + description.prgedesc)) {
+      //   err_ind = true;
+      //   errors.occupation = "INVALIDDATAVALUE";
+      // }
     }
 
     if (err_ind) return resolve({ error: true, errors });
@@ -2836,6 +2838,10 @@ function create_application_information(
     else next_sqn = prefix + "-" + date + "-" + next_sqn;
     const psaplref = next_sqn;
 
+    let application_status = "";
+    if (selected_plan && selected_plan.pstiembf > 0) application_status = "PPY";
+    else application_status = "PEN";
+
     // Create Applicant Information
     let resp = await psmbrapl.create({
       psaplref,
@@ -2848,7 +2854,7 @@ function create_application_information(
       psaplidt: applicant_information.id_type,
       psapldat: new Date(),
       psapltyp: plan,
-      psaplsts: "PPY",
+      psaplsts: application_status,
       psaplstd: new Date(),
       psaplsal: applicant_information.salutation,
       psmbruid: member_id,
@@ -3444,7 +3450,7 @@ function create_firearm_information(
             psfapmke: firearm.firearm_make,
             psfapsnm: firearm.firearm_serial,
             psdocfnm: firearm.firearm_document,
-            psfaplic: firearm_license,
+            psfaplic: firearm.firearm_license,
             crtuser: member_id,
             mntuser: member_id,
           },
@@ -3455,9 +3461,10 @@ function create_firearm_information(
           err = true;
         });
       if (err) break;
-
-      created.push(resp.get({ plain: true }));
-      toMove.push(firearm.firearm_document);
+      else {
+        created.push(resp.get({ plain: true }));
+        toMove.push(firearm.firearm_document);
+      }
     }
 
     if (err) return resolve({ error: true });
@@ -3471,7 +3478,7 @@ function createApplicationDocument(t, other_documents, reference, member_id) {
     for (var d = 0; d < other_documents.length; d++) {
       let doc = other_documents[d];
 
-      let last_running = await psmbrapl.findAll({
+      let last_running = await psapldoc.findAll({
         where: {
           psaplref: reference,
         },
@@ -3485,7 +3492,7 @@ function createApplicationDocument(t, other_documents, reference, member_id) {
 
       last_running = last_running + 1;
 
-      await psmbrapl.create(
+      await psapldoc.create(
         {
           psaplref: reference,
           psdocnme: doc.name,
