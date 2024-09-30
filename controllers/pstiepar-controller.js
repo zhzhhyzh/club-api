@@ -114,7 +114,7 @@ exports.list = async (req, res) => {
       obj.pstiembf = await common.format_number(obj.pstiembf);
 
     }
-   
+
     if (!_.isEmpty(obj.pstiernf)) {
       obj.pstiernf = await common.format_number(obj.pstiernf);
     }
@@ -122,7 +122,7 @@ exports.list = async (req, res) => {
       obj.pstieacc = await common.format_number(obj.pstieacc);
     }
     newRows.push(obj);
-  } 
+  }
 
   if (count > 0)
     return returnSuccess(
@@ -489,7 +489,7 @@ exports.list_tiers = async (req, res) => {
     let tier_benefits = await pstiepri.findAll({
       where: {
         pstiecde: tier.pstiecde
-      }, raw: true, attributes:['pspridsc','psprilds','psprityp','pspriiid','pspriaid']
+      }, raw: true, attributes: ['pspridsc', 'psprilds', 'psprityp', 'pspriicn', 'pspriicf']
     });
 
     for (var j = 0; j < tier_benefits.length; j++) {
