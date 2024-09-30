@@ -14,7 +14,7 @@ const pstiepar = db.pstiepar;
 // Common
 const wallet_common = require("./wallet_common");
 
-function create_order(member_id, item_code, sst_rate, service_rate) {
+function create_order(member_id, item_code, sst_rate, service_rate, order_type, appl_reference) {
   return new Promise(async (resolve, reject) => {
     let reference = uuidv4();
     let total_payable = 0;
@@ -48,11 +48,13 @@ function create_order(member_id, item_code, sst_rate, service_rate) {
 
     await psodrmas.create({
       psmbruid: member_id,
+      psodrtyp: order_type,
       psodrref: reference,
       psodramt: total_payable,
       psodrgmt: total_gross,
       psodrsst: sst_value,
-      psodrstx: service_value
+      psodrstx: service_value,
+      psodrerf: appl_reference
     });
 
     await psodritm.create(order_item);

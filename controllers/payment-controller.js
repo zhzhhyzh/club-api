@@ -1,0 +1,216 @@
+// Import
+const db = require("../models");
+const _ = require("lodash");
+
+// Table File
+const psmbrprf = db.psmbrprf;
+const psodrmas = db.psodrmas;
+const psodritm = db.psodritm;
+const pspmtmas = db.pspmtmas;
+const psmbrspt = db.psmbrspt; // Member Spending
+const psprdpar = db.psprdpar; // Product Parameter
+const pspympar = db.pspympar;
+const psmbrapl = db.psmbrapl;
+
+// Common Function
+const Op = db.Sequelize.Op;
+const returnError = require('../common/error');
+const returnSuccess = require('../common/success');
+const returnSuccessMessage = require('../common/successMessage');
+const common = require('../common/common');
+const { v4: uuidv4 } = require('uuid')
+const file_common = require("../common/file_common");
+const wallet_common = require("../common/wallet_common");
+const product_common = require("../common/product_common");
+
+exports.list_payment = async (req, res) => {
+    let limit = 10;
+    if (req.query.limit) limit = req.query.limit;
+
+    let from = 0;
+    if (!req.query.page) from = 0;
+    else from = parseInt(req.query.page) * parseInt(limit);
+
+    let option = {}
+    if (req.query.psodrtyp) option.psodrtyp = req.query.psodrtyp;
+    if (req.query.psodrsts) option.psodrsts = req.query.psodrsts;
+    if (req.query.from && !_.isEmpty(req.query.from)) {
+        let from_date = new Date(req.query.from);
+        from_date.setHours(0, 0, 0, 0);
+
+        if (req.query.to && !_.isEmpty(req.query.to)) {
+            let to = new Date(req.query.to);
+            to.setHours(23, 59, 59, 999);
+            option.psodrdat = {
+                [Op.and]: [
+                    { [Op.gte]: from_date },
+                    { [Op.lte]: to_date }
+                ]
+            }
+        } else {
+            option.psodrdat = { [Op.gte]: from_date }
+        }
+    } else if (req.query.to && !_.isEmpty(req.query.to)) {
+        let to_date = new Date(req.query.to);
+        to_date.setHours(23, 59, 59, 999);
+        option.psodrdat = { [Op.lte]: to_date }
+    }
+
+    const { count, rows } = await psodrmas.findAndCountAll({
+        limit: parseInt(limit),
+        offset: from,
+        where: option,
+        order: [['id', 'DESC']],
+        raw: true, attributes: ['psodrref', 'psodrtyp', 'psodramt', 'psodrdat', 'psodrsts']
+    });
+
+    let newRows = [];
+    for (var i = 0; i < rows.length; i++) {
+        let obj = rows[i];
+
+        let description = await common.retrieveSpecificGenCodes(req, 'ODRTYPE', obj.psodrtyp);
+        if (description && !_.isEmpty(description.prgedesc)) obj.psodrtypdsc = description.prgedesc
+        else obj.psodrtypdsc = obj.psodrtyp;
+
+        description = await common.retrieveSpecificGenCodes(req, 'ODRSTS', obj.psodrsts);
+        if (description && !_.isEmpty(description.prgedesc)) obj.psodrstsdsc = description.prgedesc
+        else obj.psodrstsdsc = obj.psodrsts;
+
+        newRows.push({
+            order_reference: obj.psodrref,
+            order_type: obj.psodrtyp,
+            type_description: obj.psodrtypdsc,
+            order_amount: obj.psodramt,
+            order_date: obj.psodrdat,
+            order_status: obj.psodrsts,
+            status_description: psodrstsdsc
+        });
+    }
+
+    if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: {} }, res);
+    else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
+exports.view_payment = async (req, res) => {
+    let reference = req.query.order_reference ? req.query.order_reference : "";
+    if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+    let order = await psodrmas.findOne({
+        where: {
+            psodrref: reference
+        }, raw: true
+    });
+    if (!order) return returnError(req, 500, "NORECORDFOUND", res);
+    else {
+        let formatted = {};
+
+        formatted.order_reference = order.psodrref;
+        formatted.order_amount = order.psodramt;
+        formatted.order_gross = order.psodrgmt;
+        formatted.sst_tax = order.psodrsst;
+        formatted.service_tax = order.psodrstx;
+        formatted.discounted_amount = order.psodrdsa;
+        formatted.member_discount = order.psodrmds;
+        formatted.amount_paid = order.psodrpmt;
+        formatted.payment_method = order.psodrpmd;
+        formatted.payment_document = order.psdocnme;
+        formatted.order_status = order.psodrsts;
+        formatted.receipt = order.psodrrcp;
+        formatted.external_reference = order.psodrerf;
+
+        let sst_rate = await common.retrieveSpecificGenCodes(req, 'TAX', 'SST');
+        sst_rate = sst_rate && sst_rate.prgedesc ? parseInt(sst_rate.prgedesc) : 0;
+        let service_rate = await common.retrieveSpecificGenCodes(req, 'TAX', 'SERVICE');
+        service_rate = service_rate && service_rate.prgedesc ? parseInt(service_rate.prgedesc) : 0;
+
+        formatted.sst_rate = sst_rate;
+        formatted.service_rate = service_rate;
+        return returnSuccess(200, formatted, res);
+    }
+}
+
+exports.payment = async (req, res) => {
+    let reference = req.body.order_reference ? req.body.order_reference : "";
+    if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+    let document = req.body.payment_document ? req.body.payment_document : "";
+    if (!document || _.isEmpty('' + document)) {
+        return returnError(req, 400, { document: "FIELDISREQUIRED" }, res);
+    } else {
+        // Find Document Existence
+        let doc_obj = await file_common.retrieve_document(document).catch(err => { return false; });
+        if (!doc_obj) return returnError(req, 400, { document: "DOCUMENTNOTFOUND" }, res);
+    }
+
+
+    // Find Order
+    let order = await psodrmas.findOne({
+        where: {
+            psodrref: reference
+        }, raw: true
+    });
+    if (order.psodrsts != 'P' && order.psodrsts != 'R') return returnError(req, 500, "INVALIDSTATUS", res);
+    else if (order.psodrtyp != 'M') return returnError(req, 500, "INVALIDORDER", res);
+    else {
+        await psodrmas.update({
+            psodrpmd: "TRNF",
+            psdocnme: document,
+            psodrsts: "A",
+            psodrstd: new Date(),
+        });
+
+        // Check Order Type
+        if (order.psodrtyp == 'M') await complete_application_payment(order);
+        else if (order.psodrtyp == 'P') await complete_pass_payment(order);
+        else {
+            // Work in Progress
+        }
+        await file_common.move_document(document, 12);
+        if (order.psdocnme && !_.isEmpty(order.psdocnme)) {
+            // Delete Old Document
+            await file_common.remove_document(order.psdocnme);
+        }
+
+        return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+    }
+
+}
+
+function complete_application_payment(order) {
+    return new Promise(async (resolve, reject) => {
+        // Find Application
+        let application = await psmbrapl.findOne({
+            where: {
+                psaplref: order.psodrerf
+            }, raw: true, attributes: ['id']
+        });
+        await psmbrapl.update({
+            psaplsts: "PEN"
+        }, {
+            where: {
+                id: application.id
+            }
+        });
+
+        return resolve(true);
+    })
+}
+
+function complete_pass_payment(order) {
+    return new Promise(async (resolve, reject) => {
+        // Find Application
+        let application = await psmbrapl.findOne({
+            where: {
+                psaplref: order.psodrerf
+            }, raw: true, attributes: ['id']
+        });
+        await psmbrapl.update({
+            psaplsts: "PEN"
+        }, {
+            where: {
+                id: application.id
+            }
+        });
+
+        return resolve(true);
+    })
+}

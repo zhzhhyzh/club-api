@@ -2144,6 +2144,7 @@ exports.app_application = async (req, res) => {
   let addr_state = req.body.addr_state ? req.body.addr_state : "";
   let addr_postcode = req.body.addr_postcode ? req.body.addr_postcode : "";
   let dob = req.body.dob ? req.body.dob : "";
+  let occupation = req.body.occupation ? req.body.occupation : "";
 
   // Check Existence
   let exist = await psmbrapl.findOne({
@@ -2215,7 +2216,8 @@ exports.app_application = async (req, res) => {
     dob,
     phone_number: member.psmbrphn,
     email_address: member.psmbreml,
-  };
+    occupation
+  }
 
   let company_body = {
     company_name: req.body.company_name,
@@ -2535,12 +2537,10 @@ exports.app_application = async (req, res) => {
 
     let order_id = "";
     if (parseFloat(selected_plan.pstiembf) > 0) {
-      order_id = await order_common
-        .create_order(member.psmbruid, plan, sst_rate, service_rate)
-        .catch((err) => {
-          console.log("Create Order Error", err);
-          return "";
-        });
+      order_id = await order_common.create_order(member.psmbruid, plan, sst_rate, service_rate, "M", application_resp.psaplref).catch(err => {
+        console.log("Create Order Error", err);
+        return "";
+      })
     }
 
     return returnSuccess(
@@ -2837,37 +2837,32 @@ function create_application_information(
     const psaplref = next_sqn;
 
     // Create Applicant Information
-    let resp = await psmbrapl
-      .create(
-        {
-          psaplref,
-          psapldob: dob_formatted,
-          psaplnat: applicant_information.nationality,
-          psaplpic: applicant_information.personal_picture,
-          psaplgen: applicant_information.gender,
-          psaplnme: applicant_information.name,
-          psaplidn: applicant_information.id_number,
-          psaplidt: applicant_information.id_type,
-          psapldat: new Date(),
-          psapltyp: plan,
-          psaplsts: "PEN",
-          psaplstd: new Date(),
-          psaplsal: applicant_information.salutation,
-          psmbruid: member_id,
-          psaplsps: spouse_ind ? "Y" : "N",
-          psaplcom: "Y",
-          psaplphn: applicant_information.phone_number,
-          psapleml: applicant_information.email_address,
-          psaplocp: applicant_information.occupation,
-          crtuser: member_id,
-          mntuser: member_id,
-        },
-        { transaction: t }
-      )
-      .catch((err) => {
-        console.log("Create Applicant Information Error", err);
-        return false;
-      });
+    let resp = await psmbrapl.create({
+      psaplref,
+      psapldob: dob_formatted,
+      psaplnat: applicant_information.nationality,
+      psaplpic: applicant_information.personal_picture,
+      psaplgen: applicant_information.gender,
+      psaplnme: applicant_information.name,
+      psaplidn: applicant_information.id_number,
+      psaplidt: applicant_information.id_type,
+      psapldat: new Date(),
+      psapltyp: plan,
+      psaplsts: "PPY",
+      psaplstd: new Date(),
+      psaplsal: applicant_information.salutation,
+      psmbruid: member_id,
+      psaplsps: spouse_ind ? "Y" : "N",
+      psaplcom: "Y",
+      psaplphn: applicant_information.phone_number,
+      psapleml: applicant_information.email_address,
+      psaplocp: applicant_information.occupation,
+      crtuser: member_id,
+      mntuser: member_id,
+    }, { transaction: t }).catch(err => {
+      console.log("Create Applicant Information Error", err);
+      return false;
+    });
     if (resp) resp = resp.get({ plain: true });
     else return reject(false);
 
