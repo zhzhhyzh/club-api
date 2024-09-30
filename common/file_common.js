@@ -31,8 +31,13 @@ function retrieve_document(docfnm, type_ind, doc_type) {
         if (type_ind) doc.type = await map_type(doc.psdocext);
 
         return resolve(doc)
+      } else {
+        console.log("File Object Not Found")
+        return resolve(false)
       }
-      else return reject("NORECORDFOUND")
+    } else {
+      console.log("File Record Not Found");
+      return resolve(false)
     }
   });
 }
@@ -67,7 +72,7 @@ function move_document(docfnm, type) {
         });
         return resolve(true);
       }
-      else return reject("NORECORDFOUND")
+      else { return reject("NORECORDFOUND") }
     }
   })
 }
