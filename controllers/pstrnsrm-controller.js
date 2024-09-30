@@ -398,11 +398,11 @@ exports.delete = async (req, res) => {
               "pstrnsrm",
               null,
               null,
-              trnsrm.pstrnsrm,
+              trnsrm.pstrnscd + "-" + trnsrm.psprdcde,
               "D",
               req.user.psusrunm,
               "",
-              trnsrm.pstrnsrm
+              trnsrm.pstrnscd + "-" + trnsrm.psprdcde,
             );
             return returnSuccessMessage(req, 200, "RECORDDELETED", res);
           })
