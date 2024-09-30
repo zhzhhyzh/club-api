@@ -248,8 +248,8 @@ const pstrxter = "Member Tier";
 const pstrxorf = "Other References";
 const pstrxrmk = "Remarks";
 //pstrnsrm
-const pssrmdsc = "Description";
-const pssrmlds = "Local Description";
+const pssrmdsc = "Statement Description";
+const pssrmlds = "Statement Local Description";
 const pssrmnot = "Notification Template Code";
 // psmbrtrv
 // const psmbruid = "Member ID"
