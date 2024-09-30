@@ -79,8 +79,8 @@ module.exports = (sequelize, Sequelize) => {
     },
     psodrsts: {
       type: Sequelize.STRING(10),
-      defaultValue: 'P',
-      // Order Status - (ODRSTS: P - Pending, C - Completed, V - Voided, R - Rejected, A - Pending Approval)
+      defaultValue: 'PPY',
+      // Order Status - (APRV: PPY - Pending Payment, PEN - Pending Approval, REJ - Rejected, APV - Approved)
     },
     psodrstd: {
       type: Sequelize.DATE,

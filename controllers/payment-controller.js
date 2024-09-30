@@ -72,7 +72,7 @@ exports.list_payment = async (req, res) => {
         if (description && !_.isEmpty(description.prgedesc)) obj.psodrtypdsc = description.prgedesc
         else obj.psodrtypdsc = obj.psodrtyp;
 
-        description = await common.retrieveSpecificGenCodes(req, 'ODRSTS', obj.psodrsts);
+        description = await common.retrieveSpecificGenCodes(req, 'APRV', obj.psodrsts);
         if (description && !_.isEmpty(description.prgedesc)) obj.psodrstsdsc = description.prgedesc
         else obj.psodrstsdsc = obj.psodrsts;
 
@@ -148,14 +148,18 @@ exports.payment = async (req, res) => {
             psodrref: reference
         }, raw: true
     });
-    if (order.psodrsts != 'P' && order.psodrsts != 'R') return returnError(req, 500, "INVALIDSTATUS", res);
+    if (order.psodrsts != 'PEN' && order.psodrsts != 'REJ') return returnError(req, 500, "INVALIDSTATUS", res);
     else if (order.psodrtyp != 'M') return returnError(req, 500, "INVALIDORDER", res);
     else {
         await psodrmas.update({
             psodrpmd: "TRNF",
             psdocnme: document,
-            psodrsts: "A",
+            psodrsts: "PEN",
             psodrstd: new Date(),
+        }, {
+            where: {
+                id: order.id
+            }
         });
 
         // Check Order Type
@@ -183,13 +187,18 @@ function complete_application_payment(order) {
                 psaplref: order.psodrerf
             }, raw: true, attributes: ['id']
         });
-        await psmbrapl.update({
-            psaplsts: "PEN"
-        }, {
-            where: {
-                id: application.id
-            }
-        });
+
+        if (application) {
+            await psmbrapl.update({
+                psaplsts: "PEN"
+            }, {
+                where: {
+                    id: application.id
+                }
+            });
+        } else {
+            console.log("Exception, Have Order but Application is missing");
+        }
 
         return resolve(true);
     })
