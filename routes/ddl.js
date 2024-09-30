@@ -22,6 +22,8 @@ const prawrkgp = db.prawrkgp;
 const pstiepar = db.pstiepar;
 const psusrprf = db.psusrprf;
 const psfappar = db.psfappar;
+const psnotipf = db.psnotipf;
+const psprdpar = db.psprdpar;
 
 const Op = db.Sequelize.Op;
 
@@ -672,5 +674,49 @@ router.get("/firearm", async (req, res) => {
 
   return returnSuccess(200, newRows, res);
 });
+// @route   POST api/ddl/psnotipf
+// @desc    Notification Template
+// @access  Private
+router.get("/psnotipf", authenticateRoute, async (req, res) => {
+  psnotipf
+    .findAll({
+      where: { psnotist: "Y" },
+      raw: true,
+      attributes: ["psnotcde", "psnotdsc"],
+    })
+    .then((notipf) => {
+      if (notipf) return returnSuccess(200, { data: notipf }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
+});
 
+// @route   GET api/ddl/psrwprdp
+// @desc   Reward Product
+// @access  Private
+router.get("/psrwprdp", authenticateRoute, async (req, res) => {
+  let option = {};
+  if (req.query.psprdcid) {
+    option.psprdcid = req.query.psprdcid;
+  }
+
+  await psprdpar
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["psprdcde", "psprddsc"],
+      order: [["psprdcde", "ASC"]],
+    })
+    .then((rwprdp) => {
+      if (rwprdp) return returnSuccess(200, { data: rwprdp }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
+});
 module.exports = router;

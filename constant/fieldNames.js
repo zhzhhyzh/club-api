@@ -98,6 +98,11 @@ const psanntyp = "Announcement Type";
 const psannsts = "Announcement Status";
 const psannnot = "Announcement Notified";
 const psanndat = "Announcement Date Time";
+//pstblmas
+const pstblnme= "Table Name";
+const pstbltyp = "Table Type";
+const pstblkyn = "Table Key Name";
+const pstblkys = "Table Key Sequence"
 //psusrprf
 const psusrunm = "Username";
 const psusrnam = "User's Name";
@@ -164,17 +169,17 @@ const pspricde = "Privilege Code";
 const pspridsc = "Privilege Description";
 const psprilds = "Privielege Local Description";
 const psprityp = "Privilege Type";
-const psprivl1 = "Privilege Value 1";
-const psprivl2 = "Privilege Value 2";
-const psprivl3 = "Privilege Value 3";
-const psprivl4 = "Privilege Value 4";
-const psprivl5 = "Privilege Value 5";
-const psprists = "Privilege Status";
-const psprirtp = "Privilege Reward Type";
-const pspriicn = "Privilege Reward Icon - Unlocked";
-const pspriic2 = "Privilege Reward Icon - Locked";
-const pspritrm = "Privilege Term";
-const pspriltr = "Privilege Alternative Term";
+// const psprivl1 = "Privilege Value 1";
+// const psprivl2 = "Privilege Value 2";
+// const psprivl3 = "Privilege Value 3";
+// const psprivl4 = "Privilege Value 4";
+// const psprivl5 = "Privilege Value 5";
+// const psprists = "Privilege Status";
+// const psprirtp = "Privilege Reward Type";
+const pspriicn = "Icon Image On";
+const pspriicf = "Icon Image Off";
+const pspriefd = "Effective Date"
+const pspriexd =  "Expiry Date"
 // psmbrprf
 const psmbruid = "Member ID";
 const psmbrnam = "Name";
@@ -304,13 +309,14 @@ const psentpgm = "Entitlement Program Code";
 const pstrnscd = "Transaction Code";
 const pstrndsc = "Description";
 const pstrnlds = "Local Description";
-const pstrnaft = "Affect Code";
+const pstrnaf1 = "Transaction Affect Code";
 const pstrnaf2 = "Transaction Affect Code 2";
 const pstrnaf3 = "Transaction Affect Code 3";
 const pstrndrc = "Debit / Credit";
 const pstrnrec = "Transaction Related Code";
 const pstrnarb = "Excluded From Statement";
 const pstrnect = "Error Correction TC";
+const pstrntyp = "Transaction Type";
 //psvchpar
 // const psvchcde = "Voucher Code"
 const psvchdsc = "Voucher Description";
@@ -355,7 +361,7 @@ const pstiembf = "Membership Fee";
 const pstiembt = "Membership Fee Type";
 const pstiernf = "Renewal Fee";
 const pstierft = "Renewal Fee Type";
-const pstiefew = "Fee % to eWallet";
+const pstiefew = "Cashback % to Wallet";
 const pscrdfce = "Card Face";
 const pstieacc = "Tier Up Spending Amount";
 const pstiests = "Status";
@@ -497,6 +503,7 @@ const psspodob = "Spouse DOB";
 const pssponat = "Spouse Nationality";
 const psspoeml = "Spouse Email Address";
 const psspophn = "Spouse Phone Number";
+const psspopic = "Spouse Profile Picture";
 //psmbrcom
 const pscomnme = "Company Name";
 const pscomad1 = "Company Address Line 1";
@@ -680,17 +687,11 @@ module.exports = {
   pspridsc,
   psprilds,
   psprityp,
-  psprivl1,
-  psprivl2,
-  psprivl3,
-  psprivl4,
-  psprivl5,
-  psprists,
-  psprirtp,
+ 
+  pspriefd,
+  pspriexd,
   pspriicn,
-  pspriic2,
-  pspritrm,
-  pspriltr,
+  pspriicf,
   // psmbrprf
   psmbruid,
   psmbrnam,
@@ -816,15 +817,7 @@ module.exports = {
   psentrs4,
   psentrs5,
   psentpgm,
-  //pstrnscd
-  pstrnscd,
-  pstrndsc,
-  pstrnlds,
-  pstrnaft,
-  pstrnaf2,
-  pstrnaf3,
-  pstrndrc,
-  pstrnrec,
+
   //psvchpar
   // psvchcde,
   psvchdsc,
@@ -935,6 +928,11 @@ module.exports = {
   psrskunp,
   psrskven,
   psrskref,
+  //pstblmas
+  pstblkyn,
+  pstblkys,
+  pstblnme,
+  pstbltyp,
   //psprdimg
   psdocfnm,
   psimgsqn,
@@ -977,16 +975,18 @@ module.exports = {
   pspymchg,
   pspymrcp,
   //pstrnscd
+  pstrnaf1,
   pstrnscd,
   pstrndsc,
   pstrnlds,
-  pstrnaft,
+  pstrnaf1,
   pstrnaf2,
   pstrnaf3,
   pstrndrc,
   pstrnrec,
   pstrnarb,
   pstrnect,
+  pstrntyp,
   //pscmkpar
   pscmkcde: pscmkcde,
   pscmkdsc: pscmkdsc,
@@ -1042,6 +1042,7 @@ module.exports = {
   pssponat,
   psspoeml,
   psspophn,
+  psspopic,
   // psmbrcom
   pscomnme,
   pscomad1,

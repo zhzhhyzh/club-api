@@ -631,6 +631,7 @@ function get_document_path(type) {
         else if (type == 9) DIR = constant.applicantImage;
         else if (type == 10) DIR = constant.applicationDocument;
         else if (type == 11) DIR = constant.paymentDocument;
+        // else if (type == 12) DIR = constant.applicantSpouseImage;
 
         return resolve(DIR);
     })

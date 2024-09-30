@@ -17,6 +17,7 @@ const psusrscb = db.psusrscb;
 const psmbrprf = db.psmbrprf;
 const prpwdpol = db.prpwdpol;
 const pssyspar = db.pssyspar;
+const psnotipf = db.psnotipf;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -33,6 +34,7 @@ const userCreationValidation = require('../validation/user-creation');
 const prUpdateProfileValidation = require('../validation/user-update');
 const prResetPassValidation = require('../validation/prrstpwd-validation');
 const validateLoginInput = require('../validation/user-login');
+const validateAdminResetPassword = require("../validation/resetpwd-validation");
 
 // Constant
 
@@ -1025,6 +1027,8 @@ exports.change_password = async (req, res) => {
     });
 }
 
+
+
 exports.create = async (req, res) => {
     //Validation
     const { errors, isValid } = userCreationValidation(req.body, 'N');
@@ -1696,6 +1700,94 @@ exports.change_admin_pwd = async (req, res) => {
         });
     }
 }
+
+exports.admin_reset = async (req, res) => {
+    //Validation
+    const { errors, isValid } = validateAdminResetPassword(req.body);
+    if (!isValid) return returnError(req, 400, errors, res);
+
+    //Check if merchant exist
+    let user = await psusrprf.findOne({
+        where: {
+            //psusrunm: req.body.username
+            psusreml: req.body.email
+        }, raw: true, attributes: {
+            exclude: ['createdAt', 'updatedAt', 'crtuser', 'mntuser', 'psusrpwd']
+        }
+    });
+
+    if (user && user.psusrsts != "C") {
+        //if (user.psusreml != req.body.email) return returnSuccessMessage(req, 200, "EMAILSENTIFEXIST", res);
+        // Generate new Password
+        let newPwd = await common.generatePassword(12);
+        if (!newPwd || _.isEmpty("" + newPwd)) {
+            newPwd = user.psusrunm
+        }
+
+        bcrypt.genSalt(10, (err, salt) => {
+            if (err) throw err;
+            bcrypt.hash(newPwd, salt, (err, hash) => {
+                if (err) throw err;
+                psusrprf.update({
+                    psusrpwd: hash,
+                    pschgpwd: true,
+                    psusrsts: "A",
+                    mntuser: user.psusrunm,
+                }, {
+                    where: {
+                        id: user.id
+                    }
+                }).then(async () => {
+                    common.writeMntLog('psusrprf', user, await psusrprf.findOne({ where: { psusrunm: user.psusrunm }, raw: true }), user.psusrunm, 'C', user.psusrunm);
+
+                    let notipf = await psnotipf.findOne({
+                        where: {
+                            psnotcde: "ADMRSTPWD",
+                            psnotchn: "EML",
+                        }, raw: true
+                    });
+                    if (notipf) {
+                        // Get Channel to Send From (Gateway)
+                        let channel = await common.getTemplateChannel(notipf.psnotcde, notipf.psnotchn);
+                        if (!channel) channel = "TCNOREPLY";
+
+                        // Format Receivers
+                        let receivers = await common.formatReceiver([req.body.email], "EML");
+                        let members_with_lang = receivers.members_lang;
+                        if (members_with_lang.length > 0) {
+                            let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psusrnam: user.psusrnam, psusrpwd: newPwd });
+                            await common.bulkSendEmail(toSend, "ADH", "SYS", channel, notipf.psnotcde).catch(err => {
+                                console.log("Send Email Error", err);
+                            });
+                        } else if (receivers.not_found.length > 0) {
+                            let toSend = await common.formatEmailRecvContent(receivers.not_found, notipf, { psusrpwd: newPwd, psusrnam: user.psusrunm, weburl: process.env.LIMAU_URL });
+                            await common.bulkSendEmail(toSend, "ADH", "SYS", channel, notipf.psnotcde).catch(err => {
+                                console.log("Send Email Error", err);
+                            });
+                        }
+                        return returnSuccessMessage(req, 200, "EMAILSENTIFEXIST", res);
+
+                        // let message = await common.formatTemplate(notipf, '1', { psusrnam: user.psusrnam, psusrpwd: newPwd });
+                        // if (message && !_.isEmpty(message.msg)) {
+                        //     // await general.sendEmail(req, username, message.title, message.msg, "MBR", true, "", "", [], "");
+                        //     await common.sendEmail("TCNOREPLY", user.psusreml, "", "", message.title, message.msg, message.messageObj, "", notipf.psnotcde, "ADH", user.psusreml || "SYS");
+                        // }
+                        // return returnSuccessMessage(req, 200, "EMAILSENTIFEXIST", res);
+                    } else {
+                        console.log("Success but No Email Sent");
+                        return returnSuccessMessage(req, 200, "EMAILSENTIFEXIST", res);//return returnError(req, 500, "TEMPLATENOTFOUND", res);
+                    }
+                }).catch(err => {
+                    console.log(err);
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                });
+            });
+        });
+    } else {
+        return returnSuccessMessage(req, 200, "NOCHANGES", res);
+    }
+}
+
 
 // Internal Function
 async function searchFunction(req, item, selected, counter) {

@@ -44,7 +44,7 @@ module.exports = function validateTierCodeInput(data, type) {
     if (data.pstievtm.length > 10 ) errors.pstievtm = 'INVALIDVALUELENGTH&10';
   }
   if (Validator.isEmpty(''+data.pstiembf) ) {
-    errors.pstiembf = "FIELDISREQUIRED";
+    // errors.pstiembf = "FIELDISREQUIRED";
   } else {
     // if (data.pstields.length > 255 ) errors.pstields = 'INVALIDVALUELENGTH&255';
   }

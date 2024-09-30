@@ -167,14 +167,18 @@ exports.update = async (req, res) => {
             where: {
                 pscatcde: pscatcde
             }, raw: true, attributes: { exclude: ['mntuser', 'createdAt'] }
-        }).then(found => {
+        }).then(async found => {
             if (found) {
 
                 if (req.body.pscatcde && req.body.pscatcde != found.pscatcde) return returnError(req, 400, { pscatcde: 'NORECORDFOUND' }, res);
                 if (isNaN(new Date(req.body.updatedAt)) || (new Date(found.updatedAt).getTime() !== new Date(req.body.updatedAt).getTime())) return returnError(req, 500, "RECORDOUTOFSYNC", res)
                 const parsedPscatstd = new Date(found.pscatstd);
                 const today = new Date();
-
+                const found1 = await psprdcat.findOne({
+                    where: {
+                        pscatcde: pscatcde
+                    }, raw: true, attributes: { exclude: ['mntuser', 'createdAt','updatedAt'] }
+                })
                 // Extract the day, month, and year from both dates
                 const pscatstdDay = parsedPscatstd.getDate();
                 const pscatstdMonth = parsedPscatstd.getMonth() + 1; // Adjust for 0-based months
@@ -184,7 +188,7 @@ exports.update = async (req, res) => {
                 const todayMonth = today.getMonth() + 1;
                 const todayYear = today.getFullYear();
                 var newDate = new Date();
-                
+
                 if (pscatstdDay === todayDay && pscatstdMonth === todayMonth && pscatstdYear === todayYear) {
                     // If the dates are the same, keep the original pscatstd value
                     newDate = found.pscatstd;
@@ -204,7 +208,7 @@ exports.update = async (req, res) => {
                             id: found.id
                         }
                     }).then(async () => {
-                        common.writeMntLog('psprdcat', found, await psprdcat.findByPk(found.id, { raw: true }), found.pstypcde + "-" + found.pscatcde, 'C', req.user.psusrunm);
+                        common.writeMntLog('psprdcat', found1, await psprdcat.findByPk(found.id, { raw: true }), found.pstypcde + "-" + found.pscatcde, 'C', req.user.psusrunm);
                         return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
                     }).catch(err => {
                         console.log(err);

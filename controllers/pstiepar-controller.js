@@ -93,21 +93,36 @@ exports.list = async (req, res) => {
       );
       obj.pstiestsdsc = sts.prgedesc ? sts.prgedesc : "";
     }
+    if (!_.isEmpty(obj.pstierft)) {
+      let feetype = await common.retrieveSpecificGenCodes(
+        req,
+        "FEETYPE",
+        obj.pstierft
+      );
+      obj.pstierftdsc = feetype.prgedesc ? feetype.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.pstiembt)) {
+      let feetype = await common.retrieveSpecificGenCodes(
+        req,
+        "FEETYPE",
+        obj.pstiembt
+      );
+      obj.pstiembtdsc = feetype.prgedesc ? feetype.prgedesc : "";
+    }
 
     if (!_.isEmpty(obj.pstiembf)) {
       obj.pstiembf = await common.format_number(obj.pstiembf);
 
     }
-    if (!_.isEmpty(obj.pstiembt)) {
-      obj.pstiembt = await common.format_number(obj.pstiembt);
-
-      newRows.push(obj);
-    }
+   
     if (!_.isEmpty(obj.pstiernf)) {
       obj.pstiernf = await common.format_number(obj.pstiernf);
     }
-  }
-  newRows.push(obj);
+    if (!_.isEmpty(obj.pstieacc)) {
+      obj.pstieacc = await common.format_number(obj.pstieacc);
+    }
+    newRows.push(obj);
+  } 
 
   if (count > 0)
     return returnSuccess(

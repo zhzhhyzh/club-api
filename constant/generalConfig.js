@@ -10,6 +10,7 @@ const bannerImagePath = "./documents/banner_image/";
 const privilegeImagePath = "./documents/privilege_image/";
 const RoomImagePath = "./documents/room_image/";
 const applicantImage = "./documents/applicant_image/";
+// const applicantSpouseImage = "./documents/applicant_spouse_image/";
 const applicationDocument = "./documents/application_document/";
 const tierCardImage = "./documents/tier_card_image/";
 const orderDocumentPath = "./documents/order_document/";
@@ -29,5 +30,6 @@ module.exports = {
     applicationDocument,
     tierCardImage,
     orderDocumentPath
+    // applicantSpouseImage,
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }

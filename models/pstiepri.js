@@ -34,13 +34,17 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.DATE,
             //Privilege Value 1
         },
-        pspriiid: {
+        pspriicn: {
             type: Sequelize.STRING(255),
-            // Privilege Local Description
+            allowNull: false,
+
+            // Icon Image On
         },
-        pspriaid: {
+        pspriicf: {
             type: Sequelize.STRING(255),
-            // Privilege Local Description
+            allowNull: false,
+
+            // Icon Image Off
         },
         crtuser: {
             type: Sequelize.STRING(255)

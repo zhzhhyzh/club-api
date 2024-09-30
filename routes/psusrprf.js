@@ -125,4 +125,9 @@ router.post('/change_admin_pwd', psusrprf.change_admin_pwd);
 // @access  Public
 router.post('/request_reset', psusrprf.request_reset);
 
+// @route   POST api/psusrprf/admin_reset
+// @desc    Reset Password - For Admin
+// @access  Public
+router.post('/admin_reset', psusrprf.admin_reset);
+
 module.exports = router;
