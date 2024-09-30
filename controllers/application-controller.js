@@ -257,10 +257,10 @@ exports.findOne = async (req, res) => {
 
             let arr = []
 
-            let checklistGen = await prgencde.findAll({where:{prgtycde:'CHKCDE'}})
-            for (var i=0;i<checklistGen.length;i++){
-              if(!checklist.find((ck)=>ck.pschkcde===checklistGen[i].prgecode)){
-                arr.push({psaplref:id,pschkcde:checklistGen[i].prgecode,pschksts:"N"})
+            let checklistGen = await prgencde.findAll({ where: { prgtycde: 'CHKCDE' } })
+            for (var i = 0; i < checklistGen.length; i++) {
+              if (!checklist.find((ck) => ck.pschkcde === checklistGen[i].prgecode)) {
+                arr.push({ psaplref: id, pschkcde: checklistGen[i].prgecode, pschksts: "N" })
               }
             }
 
@@ -1357,7 +1357,7 @@ exports.update = async (req, res) => {
               pschkcde: item.pschkcde,
               pschksts: item.pschksts,
             },
-            {  transaction: t }
+            { transaction: t }
           )
           .catch(async (err) => {
             console.log(err);
@@ -2177,7 +2177,11 @@ exports.app_application = async (req, res) => {
       other_document.file_name,
       true,
       1
-    );
+    ).catch(err => {
+      console.log("Document Error", err);
+      exist = false;
+    });
+
     if (!exist) {
       doc_err = true;
       break;
