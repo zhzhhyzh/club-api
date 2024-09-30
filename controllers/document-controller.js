@@ -44,6 +44,8 @@ exports.detail = async (req, res) => {
     else if (type == 10) DIR = constant.applicationDocument;
     else if (type == 11) DIR = constant.tierCardImage;
     else if (type == 12) DIR = constant.orderDocumentPath;
+    else if (type == 13) DIR = constant.serverIconPath;
+     
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist

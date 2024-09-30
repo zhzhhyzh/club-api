@@ -114,7 +114,7 @@ exports.create = async (req, res) => {
                             created.pscncflg,
                             // uuidv4(),
                             req.user.psusrunm,
-                            10
+                            13
                         )
                     await t.commit();
 
@@ -184,7 +184,7 @@ exports.update = async (req, res) => {
                                     req.body.pscncflg,
                                     // uuidv4(),
                                     req.user.psusrunm,
-                                    10
+                                    13
                                 );
                         }
                         await t.commit();
