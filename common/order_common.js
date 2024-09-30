@@ -23,7 +23,9 @@ function create_order(member_id, item_code, sst_rate, service_rate, order_type, 
     if (item.psprdsts != 'Y') return reject("Item not Available");
     // Get Discounted Price
     let discounted_price = await calculate_discount_price(item, 1);
-    total_payable = total_payable + discounted_price;
+    if (discounted_price > 0)
+      total_payable = total_payable + discounted_price;
+    else total_payable = total_payable + item.psprdprc;
 
     let order_item = "";
     order_item = {
@@ -43,7 +45,7 @@ function create_order(member_id, item_code, sst_rate, service_rate, order_type, 
     else service_rate = parseInt(service_rate) / 100;
     let service_value = total_payable * service_rate;
 
-    total_gross = total_gross + total_payable;
+    let total_gross = total_payable;
     total_payable = total_payable + parseFloat(sst_value) + parseFloat(service_rate);
 
     await psodrmas.create({
