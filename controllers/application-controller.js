@@ -1918,6 +1918,7 @@ exports.app_application = async (req, res) => {
   let addr_state = req.body.addr_state ? req.body.addr_state : "";
   let addr_postcode = req.body.addr_postcode ? req.body.addr_postcode : "";
   let dob = req.body.dob ? req.body.dob : "";
+  let occupation = req.body.occupation ? req.body.occupation : "";
 
   // Check Existence
   let exist = await psmbrapl.findOne({
@@ -1971,7 +1972,8 @@ exports.app_application = async (req, res) => {
     addr_postcode,
     dob,
     phone_number: member.psmbrphn,
-    email_address: member.psmbreml
+    email_address: member.psmbreml,
+    occupation
   }
 
   let company_body = {
@@ -2252,7 +2254,7 @@ exports.app_application = async (req, res) => {
 
     let order_id = "";
     if (parseFloat(selected_plan.pstiembf) > 0) {
-      order_id = await order_common.create_order(member.psmbruid, plan, sst_rate, service_rate).catch(err => {
+      order_id = await order_common.create_order(member.psmbruid, plan, sst_rate, service_rate, "M", application_resp.psaplref).catch(err => {
         console.log("Create Order Error", err);
         return "";
       })
@@ -2468,7 +2470,7 @@ function create_application_information(req, t, applicant_information, plan, mem
       psaplidt: applicant_information.id_type,
       psapldat: new Date(),
       psapltyp: plan,
-      psaplsts: "PEN",
+      psaplsts: "PPY",
       psaplstd: new Date(),
       psaplsal: applicant_information.salutation,
       psmbruid: member_id,

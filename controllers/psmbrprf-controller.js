@@ -26,6 +26,7 @@ const psmbrpem = db.psmbrpem;
 const psmbrnpm = db.psmbrnpm;
 const pstrcpar = db.pstrcpar;
 const pstrcpcr = db.pstrcpcr;
+const psodrmas = db.psodrmas;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -735,6 +736,15 @@ exports.get_header_information = async (req, res) => {
   data.invited_member = 3;
   data.points_earned = await common.formatDecimal(3000);
 
+  // Find Pending Payment
+  let member_orders = await psodrmas.count({
+    where: {
+      psmbruid: req.user.psmbruid,
+      psodrsts: ['R', 'P']
+    }
+  });
+
+  data.pending_payment_count = member_orders;
   return returnSuccess(200, data, res);
 }
 

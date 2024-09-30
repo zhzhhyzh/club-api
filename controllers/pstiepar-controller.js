@@ -474,7 +474,7 @@ exports.list_tiers = async (req, res) => {
     let tier_benefits = await pstiepri.findAll({
       where: {
         pstiecde: tier.pstiecde
-      }, raw: true
+      }, raw: true, attributes:['pspridsc','psprilds','psprityp','pspriiid','pspriaid']
     });
 
     for (var j = 0; j < tier_benefits.length; j++) {

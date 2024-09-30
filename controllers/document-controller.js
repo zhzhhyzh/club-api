@@ -43,6 +43,7 @@ exports.detail = async (req, res) => {
     else if (type == 9) DIR = constant.applicantImage;
     else if (type == 10) DIR = constant.applicationDocument;
     else if (type == 11) DIR = constant.tierCardImage;
+    else if (type == 12) DIR = constant.orderDocumentPath;
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist
@@ -285,13 +286,13 @@ exports.upload = async (req, res) => {
                 if (file_exist) {
                     let stat = fs.statSync(inputpath);
                     let file_size = stat.size;
-                    if (rawtype == "image" && file_size > 5000000) {
+                    if (rawtype == "image" && file_size > 10000000) {
                         let errmsg = "";
                         if (req.headers['locale'] && req.headers['locale'].toLowerCase() == 'zh') errmsg = errorMsgCN['INVALIDFILELENGTH'];
                         else errmsg = errorMsg['INVALIDFILELENGTH'];
 
                         errmsg = errmsg.split("&length");
-                        return returnError(req, 500, "", res, "INVALIDFILELENGTH", errmsg[0] + "5" + errmsg[1]);
+                        return returnError(req, 500, "", res, "INVALIDFILELENGTH", errmsg[0] + "10" + errmsg[1]);
                     }
                     let sysfnm = prdmainfilename;
                     newRows = { sysfnm: sysfnm, orgfnm: orgfnm, ext: ext.toString().toLowerCase() }
@@ -500,7 +501,7 @@ exports.bulk_upload = async (req, res) => {
                         || filetype == "application/vnd.ms-powerpoint" || filetype == "application/vnd.openxmlformats-officedocument.presentationml.presentation"
                         || filetype == "text/plain" || filetype == "audio/wav" || filetype == "application/msword" || filetype == "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-                    if (rawtype == "image" && file_size > 5000000) {
+                    if (rawtype == "image" && file_size > 10000000) {
                         let errmsg = "";
                         if (req.headers['locale'] && req.headers['locale'].toLowerCase() == 'zh') errmsg = errorMsgCN['INVALIDFILELENGTH'];
                         else errmsg = errorMsg['INVALIDFILELENGTH'];
@@ -508,7 +509,7 @@ exports.bulk_upload = async (req, res) => {
 
                         errIdx = (0 + i);
                         errors.code = "INVALIDFILELENGTH";
-                        errors.msg = errmsg[0] + "5" + errmsg[1];
+                        errors.msg = errmsg[0] + "10" + errmsg[1];
                         break;
                     } else if (!isValidFormat) {
                         console.log('Only .png, .jpg .jpeg .pdf .csv .xls .xlsx and .mp4 format allowed!');

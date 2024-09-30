@@ -12,7 +12,7 @@ const RoomImagePath = "./documents/room_image/";
 const applicantImage = "./documents/applicant_image/";
 const applicationDocument = "./documents/application_document/";
 const tierCardImage = "./documents/tier_card_image/";
-
+const orderDocumentPath = "./documents/order_document/";
 
 module.exports = {
     documentTempPath: documentTempPath,
@@ -28,5 +28,6 @@ module.exports = {
     applicantImage: applicantImage,
     applicationDocument,
     tierCardImage,
+    orderDocumentPath
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }
