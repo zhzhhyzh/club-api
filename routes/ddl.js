@@ -6,6 +6,7 @@ const logging = require("../common/logging");
 
 // Models
 const prnotmda = db.prnotmda;
+const pscncpar = db.pscncpar;
 const psmbrprf = db.psmbrprf;
 const pscrdpar = db.pscrdpar;
 const mcmercat = db.mcmercat;
@@ -559,6 +560,38 @@ router.get("/productType", async (req, res) => {
 
     });
 });
+
+router.get("/country", async (req, res) => {
+  await pscncpar
+    .findAll({
+      raw: true,
+      attributes: ["pscnccde", "pscncnme", "pscncflg"], // pscncflg holds the image path
+      order: [["pscnccde", "ASC"]],
+    })
+    .then((countries) => {
+      if (countries && countries.length > 0) {
+        const countryData = countries.map((country) => {
+          const flagUrl = country.pscncflg
+            ? `${req.protocol}://${req.get('host')}/api/document/detail?type=13&document=${country.pscncflg}` // Adjust to your actual icon URL
+            : null; 
+
+          return {
+            ...country,
+            flagUrl, 
+          };
+        });
+
+        return returnSuccess(200, { data: countryData }, res);
+      } else {
+        return returnSuccess(200, { data: [] }, res);
+      }
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+});
+
 
 router.get("/productCat", async (req, res) => {
   await psprdcat

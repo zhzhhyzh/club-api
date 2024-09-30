@@ -21,6 +21,7 @@ const prfunacs = require('./routes/prfunacs');
 const pssysann = require("./routes/pssysann");
 const psusrprf = require("./routes/psusrprf");
 const psprdtyp = require("./routes/psprdtyp");
+const pscncpar = require("./routes/pscncpar");
 const psprdcat = require("./routes/psprdcat");
 const psvchpar = require("./routes/psvchpar");
 const psprdpar = require("./routes/psprdpar")
@@ -143,6 +144,7 @@ app.use('/api/psrompar', psrompar);
 app.use('/api/psromjnp', psromjnp);
 app.use('/api/psromimg', psromimg);
 app.use('/api/psresvpf', psresvpf);
+app.use('/api/pscncpar', pscncpar);
 app.use('/api/psrbkpar', psrbkpar);
 app.use('/api/psrstpar', psrstpar);
 app.use('/api/psresvwl', psresvwl);
