@@ -83,7 +83,7 @@ exports.list_payment = async (req, res) => {
             order_amount: obj.psodramt,
             order_date: obj.psodrdat,
             order_status: obj.psodrsts,
-            status_description: psodrstsdsc
+            status_description: obj.psodrstsdsc
         });
     }
 
