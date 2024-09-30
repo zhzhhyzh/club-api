@@ -209,13 +209,24 @@ exports.findOne = async (req, res) => {
               where: { psaplref: id, psadrtyp: "HOME" },
               raw: true,
             });
-            obj.psadrad1h = psmbradrh.psadrad1;
-            obj.psadrad2h = psmbradrh.psadrad2;
-            obj.psadrad3h = psmbradrh.psadrad3;
-            obj.psadrad4h = psmbradrh.psadrad4;
-            obj.psadradph = psmbradrh.psadradp;
-            obj.psadradch = psmbradrh.psadradc;
-            obj.psadradsh = psmbradrh.psadrads;
+            if(psmbradrh){
+              obj.psadrad1h = psmbradrh.psadrad1;
+              obj.psadrad2h = psmbradrh.psadrad2;
+              obj.psadrad3h = psmbradrh.psadrad3;
+              obj.psadrad4h = psmbradrh.psadrad4;
+              obj.psadradph = psmbradrh.psadradp;
+              obj.psadradch = psmbradrh.psadradc;
+              obj.psadradsh = psmbradrh.psadrads;
+            }else{
+              obj.psadrad1h = ""
+              obj.psadrad2h = ""
+              obj.psadrad3h = ""
+              obj.psadrad4h = ""
+              obj.psadradph = ""
+              obj.psadradch = ""
+              obj.psadradsh = ""
+            }
+            
 
             let psmbrcomobj = await psmbrcom.findOne({
               where: { psaplref: id },
