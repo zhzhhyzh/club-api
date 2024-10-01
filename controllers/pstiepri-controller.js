@@ -95,8 +95,8 @@ exports.list = async (req, res) => {
       obj.pspritypdsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
 
-    obj.pspriefd = await common.formatDate(obj.pspriefd, "-");
-    obj.pspriexd = await common.formatDate(obj.pspriexd, "-");
+    if(obj.pspriefd)obj.pspriefd = await common.formatDate(obj.pspriefd, "-");
+    if(obj.pspriexd)obj.pspriexd = await common.formatDate(obj.pspriexd, "-");
 
     // obj.pspritrm = req.headers['locale'] && req.headers['locale'].toLowerCase() == 'zh' ? obj.pspriltr : obj.pspritrm;
 
