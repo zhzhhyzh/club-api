@@ -33,7 +33,7 @@ const publicVapidKey = process.env.PUBLIC_VAPID_KEY;
 const privateVapidKey = process.env.PRIVATE_VAPID_KEY;
 
 // Common
-const common = require("./common");
+// const common = require("./common");
 
 async function randomInRange(req, from, to) {
   var r = Math.random();
@@ -1235,7 +1235,7 @@ async function getCustomerByEmail(email) {
 async function onesignalAppPush(title, body, receiver, reference, templateCode, type, priorityInd, bulkInd) {
   return new Promise(async (resolve, reject) => {
     // 1. Write Header
-    let pRef = reference && !_.isEmpty(reference) ? reference : uuidv4();
+    /*let pRef = reference && !_.isEmpty(reference) ? reference : uuidv4();
 
     await psnotdvh.create({
       psnothrf: pRef,
@@ -1294,7 +1294,7 @@ async function onesignalAppPush(title, body, receiver, reference, templateCode, 
         psnotcif: receiver.psmbrpid
       });
       return resolve(false);
-    });
+    });*/
   })
 }
 
@@ -1329,7 +1329,7 @@ async function tcSendEmail(receiver_object, type, sender, channel, template_code
       let bulkInd = recv_obj.receivers.length > 1 ? true : false;
 
       // Receiver Information
-      
+
       if (!bulkInd) {
         receiver_count = receiver_count + recv_obj.receivers.length;
         receiver_count = receiver_count + recv_obj.cc_recv.length;
@@ -1434,6 +1434,7 @@ async function tcSendEmail(receiver_object, type, sender, channel, template_code
 
 async function infoBipWhatsapp(to, template, type, sender, channel, incoming) {
   return Promise(async (resolve, reject) => {
+    /*
     let pRef = uuidv4();
     let url = channel.pschnenp + "/whatsapp/1/message/template";
     let headers = {
@@ -1512,7 +1513,7 @@ async function infoBipWhatsapp(to, template, type, sender, channel, incoming) {
     }).catch(err => {
       console.log("Send Whatsapp Template Error", err);
       return reject(err);
-    });
+    });*/
   });
 }
 
@@ -1546,7 +1547,7 @@ async function aliSendEmail(receiver_object, type, sender, channel, template_cod
       let bulkInd = recv_obj.receivers.length > 1 ? true : false;
 
       // Receiver Information
-      
+
       if (!bulkInd) {
         receiver_count = receiver_count + recv_obj.receivers.length;
         receiver_count = receiver_count + recv_obj.cc_recv.length;
