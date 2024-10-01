@@ -247,6 +247,10 @@ const pstrxdrf = "Discount References";
 const pstrxter = "Member Tier";
 const pstrxorf = "Other References";
 const pstrxrmk = "Remarks";
+//pstrnsrm
+const pssrmdsc = "Statement Description";
+const pssrmlds = "Statement Local Description";
+const pssrmnot = "Notification Template Code";
 // psmbrtrv
 // const psmbruid = "Member ID"
 // const psordref = "Order Reference Number"
@@ -1080,5 +1084,9 @@ module.exports = {
   pstrcrmk,
   pstrcven,
   pstrcmax,
+  //pstrnsrm
+  pssrmdsc,
+  pssrmlds,
+  pssrmnot,
 
 };
