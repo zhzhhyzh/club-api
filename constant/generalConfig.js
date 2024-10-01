@@ -14,7 +14,7 @@ const applicantImage = "./documents/applicant_image/";
 const applicationDocument = "./documents/application_document/";
 const tierCardImage = "./documents/tier_card_image/";
 const orderDocumentPath = "./documents/order_document/";
-
+const serverIconPath = "/var/www/public/icons";
 module.exports = {
     documentTempPath: documentTempPath,
     cardLayoutPath: cardLayoutPath,
@@ -29,7 +29,8 @@ module.exports = {
     applicantImage: applicantImage,
     applicationDocument,
     tierCardImage,
-    orderDocumentPath
+    orderDocumentPath,
+    serverIconPath:serverIconPath,
     // applicantSpouseImage,
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }

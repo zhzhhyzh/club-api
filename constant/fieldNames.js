@@ -12,6 +12,10 @@ const prgtycat = "General Type Category";
 const prgecode = "General Code";
 const prgedesc = "General Code Description";
 const prgeldes = "General Code Local Description";
+//pscncpar
+const pscnccde = "Country Code";
+const pscncnme = "Country Name";
+const pscncflg = "Country Flag";
 //prusrprf
 // const psusrunm = "Username";
 const prusrname = "User Name";
