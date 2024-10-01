@@ -152,7 +152,7 @@ exports.update = async (req, res) => {
         if (found) {
             if (req.body.pspymcde && req.body.pspymcde != found.pspymcde) return returnError(req, 400, { pspymcde: 'NORECORDFOUND' }, res);
             if (isNaN(new Date(req.body.updatedAt)) || (new Date(found.updatedAt).getTime() !== new Date(req.body.updatedAt).getTime())) return returnError(req, 500, "RECORDOUTOFSYNC", res)
-
+            delete found.updatedAt;
             const new_found = {
                 pspymdsc: req.body.pspymdsc,
                 pspymlds: req.body.pspymlds,

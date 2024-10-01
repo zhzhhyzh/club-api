@@ -43,8 +43,8 @@ exports.list = async (req, res) => {
                 { psprdcde: req.query.search },
                 { psprdnme: { [Op.like]: '%' + req.query.search + '%' } },
                 { psprdnme: req.query.search },
-                { psprdsku: { [Op.like]: '%' + req.query.search + '%' } },
-                { psprdsku: req.query.search },
+                { psprdref: { [Op.like]: '%' + req.query.search + '%' } },
+                { psprdref: req.query.search },
             ]
         }
     }
@@ -68,7 +68,7 @@ exports.list = async (req, res) => {
         offset: from,
         order: [['psprdcde', 'ASC']],
         where: option,
-        raw: true, attributes: [['id', 'id'], 'psprdcde', 'psprdcat', 'psprdnme', 'psprddsc', 'psprdsts', 'psprdref', 'psprdlds', 'psprdgrp', 'psprdtyp', 'psprdast','psprdmcn','psprddst']
+        raw: true, attributes: [['psprdcde', 'id'], 'psprdcde', 'psprdcat', 'psprdnme', 'psprddsc', 'psprdsts', 'psprdref', 'psprdlds', 'psprdgrp', 'psprdtyp', 'psprdast','psprdmcn','psprddst']
     });
 
     let newRows = [];
