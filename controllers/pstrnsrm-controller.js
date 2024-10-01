@@ -5,7 +5,7 @@ const _ = require("lodash");
 // Table File
 const pstrnsrm = db.pstrnsrm;
 const pstrnscd = db.pstrnscd;
-const psrwprdp = db.psrwprdp;
+const psprdpar = db.psprdpar;
 const psnotipf = db.psnotipf;
 
 // Common Function
@@ -100,7 +100,7 @@ exports.list = async (req, res) => {
     }
 
     if (!_.isEmpty(obj.psprdcde)) {
-      let description = await psrwprdp.findOne({
+      let description = await psprdpar.findOne({
         where: { psprdcde: obj.psprdcde },
         raw: true,
         attributes: ["psprddsc"],
@@ -147,7 +147,7 @@ exports.findOne = async (req, res) => {
         }
 
         if (!_.isEmpty(obj.psprdcde)) {
-          let description = await psrwprdp.findOne({
+          let description = await psprdpar.findOne({
             where: { psprdcde: obj.psprdcde },
             raw: true,
             attributes: ["psprddsc"],
@@ -230,7 +230,7 @@ exports.create = async (req, res) => {
         }
       
 
-        let rwprdp = await psrwprdp.findOne({
+        let rwprdp = await psprdpar.findOne({
           where: { psprdcde: req.body.psprdcde },
           raw: true,
           attributes: ["psprddsc"],
@@ -328,7 +328,7 @@ exports.update = async (req, res) => {
             err_ind = true;
           }
         }
-        // let rwprdp = await psrwprdp.findOne({
+        // let rwprdp = await psprdpar.findOne({
         //   where: { psprdcde: req.body.psprdcde },
         //   raw: true,
         //   attributes: ["psprddsc"],
@@ -398,11 +398,11 @@ exports.delete = async (req, res) => {
               "pstrnsrm",
               null,
               null,
-              trnsrm.pstrnsrm,
+              trnsrm.pstrnscd + "-" + trnsrm.psprdcde,
               "D",
               req.user.psusrunm,
               "",
-              trnsrm.pstrnsrm
+              trnsrm.pstrnscd + "-" + trnsrm.psprdcde,
             );
             return returnSuccessMessage(req, 200, "RECORDDELETED", res);
           })

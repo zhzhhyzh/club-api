@@ -173,6 +173,7 @@ const pspricde = "Privilege Code";
 const pspridsc = "Privilege Description";
 const psprilds = "Privielege Local Description";
 const psprityp = "Privilege Type";
+const pspriqty = "Quantity";
 // const psprivl1 = "Privilege Value 1";
 // const psprivl2 = "Privilege Value 2";
 // const psprivl3 = "Privilege Value 3";
@@ -696,6 +697,7 @@ module.exports = {
   pspriexd,
   pspriicn,
   pspriicf,
+  pspriqty,
   // psmbrprf
   psmbruid,
   psmbrnam,

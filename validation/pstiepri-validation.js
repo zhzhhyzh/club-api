@@ -8,6 +8,7 @@ module.exports = function validatePstiepriInput(data, type) {
   data.pspridsc = !isEmpty(data.pspridsc) ? data.pspridsc : '';
   data.psprilds = !isEmpty(data.psprilds) ? data.psprilds : '';
   data.psprityp = !isEmpty(data.psprityp) ? data.psprityp : '';
+  data.pspriqty = !isEmpty(''+data.pspriqty) ? data.pspriqty : '';
   data.pspriefd = !isEmpty(''+data.pspriefd) ? data.pspriefd : '';
   data.pspriexd = !isEmpty(''+data.pspriexd) ? data.pspriexd : '';
 
@@ -46,6 +47,11 @@ module.exports = function validatePstiepriInput(data, type) {
     errors.pspriicf = "FIELDISREQUIRED";
   } else {
     if (data.pspriicf.length > 255) errors.pspriicf = 'INVALIDVALUELENGTH&255';
+  }
+  if (Validator.isEmpty(''+data.pspriqty)) {
+    errors.pspriqty = "FIELDISREQUIRED";
+  } else {
+    if (parseInt(data.pspriqty)) errors.pspriqty = 'INVALIDDATAVALUE';
   }
   if (Validator.isEmpty(''+data.pspriefd)) {
     // errors.pspriefd = "FIELDISREQUIRED";

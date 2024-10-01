@@ -46,6 +46,12 @@ module.exports = (sequelize, Sequelize) => {
 
             // Icon Image Off
         },
+        pspriqty: {
+            type: Sequelize.INTEGER,
+            allowNull: false,
+
+            // Quantity
+        },
         crtuser: {
             type: Sequelize.STRING(255)
             // Creation User

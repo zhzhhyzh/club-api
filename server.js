@@ -70,6 +70,7 @@ const pstrcpar = require("./routes/pstrcpar");
 const prawrkgrp = require("./routes/prawrkgrp");
 const pstrnsrm = require("./routes/pstrnsrm");
 const payment = require("./routes/payment");
+const prrpttmp = require("./routes/prrpttmp");
 
 // MISC Routes
 const document = require('./routes/document');
@@ -168,6 +169,7 @@ app.use('/api/pstrcpar', pstrcpar);
 app.use('/api/prawrkgrp', prawrkgrp);
 app.use('/api/pstrnsrm', pstrnsrm);
 app.use('/api/payment', payment);
+app.use('/api/prrpttmp', prrpttmp);
 
 // MISC Routes
 app.use('/api/document', document);
