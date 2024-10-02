@@ -1293,6 +1293,8 @@ exports.update = async (req, res) => {
     let delMntlog = [];
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
       let item = req.body.psmbrfap[i];
+      item.psfapsnm = item.psfapsnm.toUpperCase()
+      item.psdoclic = item.psdoclic.toUpperCase()
       let old = firearms.find((firearm) => firearm.psfapsnm === item.psfapsnm);
       if (old) {
         await psmbrfap.update(
@@ -1304,8 +1306,8 @@ exports.update = async (req, res) => {
         );
 
         if (item.psdocfnm !== old.psdocfnm) {
-          fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
-
+          if(fs.existsSync(generalConfig.firearmImagePath + old.psdocfnm))fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
+          if(item.psdocfnm)
           common
             .writeImage(
               generalConfig.documentTempPath,
