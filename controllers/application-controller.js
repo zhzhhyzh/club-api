@@ -76,13 +76,24 @@ exports.list = async (req, res) => {
     };
   }
 
-  if (req.query.psaplsts) option.psaplsts = req.query.psaplsts;
+  if (req.query.psapldat) {
+    let date = new Date();
+    let start = date;
+    let end = date;
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+    option.psapldat = {
+      [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: end }],
+    };
+  }
+  if (req.query.psaplsts&&req.query.psaplsts !== "NEW") option.psaplsts = req.query.psaplsts;
   if (req.query.psapltyp) option.psapltyp = req.query.psapltyp;
-  if (req.quer.psaplsts === "NEW") {
+  if (req.query.psaplsts === "NEW") {
     let start = new Date();
     start.setHours(0, 0, 0, 0);
     let end = new Date();
     end.setHours(23, 59, 59, 999);
+
     option.psapldat = {
       [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: end }],
     };
