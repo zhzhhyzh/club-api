@@ -468,7 +468,7 @@ exports.create = async (req, res) => {
                         if (
                           fs.existsSync(
                             generalConfig.documentTempPath,
-                            req.body.psaplpic
+                            req.body.psaplpic 
                           )
                         )
                           await common.writeImage(
@@ -479,7 +479,8 @@ exports.create = async (req, res) => {
                             9
                           );
                           if (
-                            fs.existsSync(
+                            fs.existsSync(                              req.body.psspopic
+&&
                               generalConfig.documentTempPath,
                               req.body.psspopic
                             )
