@@ -391,16 +391,19 @@ exports.create = async (req, res) => {
           )
 
           .then(async (data2) => {
-            await psmbrprf
+            if(req.body.psmbridn){
+              await psmbrprf
               .update(
                 { psmbridn: req.body.psmbridn },
-                { where: { psmbruid: apl.psmbruid }, raw: true, transaction: t }
+                { where: { psmbruid: req.body.psmbruid }, raw: true, transaction: t }
               )
               .catch(async (err) => {
                 await t.rollback();
                 console.log(err);
                 return returnError(req, 500, "UNEXPECTEDERROR", res);
               });
+            }
+        
 
             await psmbradr
               .create(
