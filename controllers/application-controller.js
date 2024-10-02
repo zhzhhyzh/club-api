@@ -1308,7 +1308,7 @@ exports.update = async (req, res) => {
         );
 
         if (item.psdocfnm !== old.psdocfnm) {
-          if(fs.existsSync(generalConfig.firearmImagePath + old.psdocfnm))fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
+          if(old.psdocfnm&&fs.existsSync(generalConfig.firearmImagePath + old.psdocfnm))fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
           if(item.psdocfnm)
           common
             .writeImage(
