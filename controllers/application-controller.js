@@ -77,7 +77,16 @@ exports.list = async (req, res) => {
   }
 
   if (req.query.psaplsts) option.psaplsts = req.query.psaplsts;
-
+  if (req.query.psapltyp) option.psapltyp = req.query.psapltyp;
+  if (req.quer.psaplsts === "NEW") {
+    let start = new Date();
+    start.setHours(0, 0, 0, 0);
+    let end = new Date();
+    end.setHours(23, 59, 59, 999);
+    option.psapldat = {
+      [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: end }],
+    };
+  }
   const { count, rows } = await psmbrapl.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
@@ -354,7 +363,7 @@ exports.create = async (req, res) => {
           psaplidt: req.body.psaplidt,
           psapldat: new Date(),
           psapltyp: req.body.psapltyp,
-          psaplsts: "PEN",
+          psaplsts: "PPY",
           psaplstd: new Date(),
           psaplsal: req.body.psaplsal,
           psmbruid: req.body.psmbruid,
@@ -391,19 +400,22 @@ exports.create = async (req, res) => {
           )
 
           .then(async (data2) => {
-            if(req.body.psmbridn){
+            if (req.body.psmbridn) {
               await psmbrprf
-              .update(
-                { psmbridn: req.body.psmbridn },
-                { where: { psmbruid: req.body.psmbruid }, raw: true, transaction: t }
-              )
-              .catch(async (err) => {
-                await t.rollback();
-                console.log(err);
-                return returnError(req, 500, "UNEXPECTEDERROR", res);
-              });
+                .update(
+                  { psmbridn: req.body.psmbridn },
+                  {
+                    where: { psmbruid: req.body.psmbruid },
+                    raw: true,
+                    transaction: t,
+                  }
+                )
+                .catch(async (err) => {
+                  await t.rollback();
+                  console.log(err);
+                  return returnError(req, 500, "UNEXPECTEDERROR", res);
+                });
             }
-        
 
             await psmbradr
               .create(
@@ -468,7 +480,7 @@ exports.create = async (req, res) => {
                         if (
                           fs.existsSync(
                             generalConfig.documentTempPath,
-                            req.body.psaplpic 
+                            req.body.psaplpic
                           )
                         )
                           await common.writeImage(
@@ -478,20 +490,19 @@ exports.create = async (req, res) => {
                             req.user.psusrunm,
                             9
                           );
-                          if (
-                            fs.existsSync(                              req.body.psspopic
-&&
-                              generalConfig.documentTempPath,
-                              req.body.psspopic
-                            )
+                        if (
+                          fs.existsSync(
+                            req.body.psspopic && generalConfig.documentTempPath,
+                            req.body.psspopic
                           )
-                        await common.writeImage(
-                          generalConfig.documentTempPath,
-                          generalConfig.applicantImage,
-                          req.body.psspopic,
-                          req.user.psusrunm,
-                          9
-                        );
+                        )
+                          await common.writeImage(
+                            generalConfig.documentTempPath,
+                            generalConfig.applicantImage,
+                            req.body.psspopic,
+                            req.user.psusrunm,
+                            9
+                          );
                         let gencodes = await prgencde.findAll({
                           where: { prgtycde: "CHKCDE" },
                           raw: true,
@@ -767,20 +778,22 @@ exports.update = async (req, res) => {
               transaction: t,
             })
             .then(async () => {
-              if(req.body.psmbridn){await psmbrprf
-                .update(
-                  { psmbridn: req.body.psmbridn },
-                  {
-                    where: { psmbruid: apl.psmbruid },
-                    raw: true,
-                    transaction: t,
-                  }
-                )
-                .catch(async (err) => {
-                  await t.rollback();
-                  console.log(err);
-                  return returnError(req, 500, "UNEXPECTEDERROR", res);
-                });}
+              if (req.body.psmbridn) {
+                await psmbrprf
+                  .update(
+                    { psmbridn: req.body.psmbridn },
+                    {
+                      where: { psmbruid: apl.psmbruid },
+                      raw: true,
+                      transaction: t,
+                    }
+                  )
+                  .catch(async (err) => {
+                    await t.rollback();
+                    console.log(err);
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                  });
+              }
 
               await psmbrspo
                 .findOne({
