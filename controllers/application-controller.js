@@ -1295,6 +1295,8 @@ exports.update = async (req, res) => {
       let item = req.body.psmbrfap[i];
       item.psfapsnm = item.psfapsnm.toUpperCase()
       item.psdoclic = item.psdoclic.toUpperCase()
+      item.id=null
+
       let old = firearms.find((firearm) => firearm.psfapsnm === item.psfapsnm);
       if (old) {
         await psmbrfap.update(
@@ -1329,6 +1331,7 @@ exports.update = async (req, res) => {
           key: old.psfapsnm,
         });
       } else {
+        
         await psmbrfap
           .create(
             {
