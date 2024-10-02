@@ -6,6 +6,7 @@ const _ = require("lodash");
 
 // Table File
 const pscmkpar = db.pscmkpar;
+const prawrkgp = db.prawrkgp;
 
 // Common Function
 const Op = db.Sequelize.Op;

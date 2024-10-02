@@ -767,7 +767,7 @@ exports.update = async (req, res) => {
               transaction: t,
             })
             .then(async () => {
-              await psmbrprf
+              if(req.body.psmbridn){await psmbrprf
                 .update(
                   { psmbridn: req.body.psmbridn },
                   {
@@ -780,7 +780,7 @@ exports.update = async (req, res) => {
                   await t.rollback();
                   console.log(err);
                   return returnError(req, 500, "UNEXPECTEDERROR", res);
-                });
+                });}
 
               await psmbrspo
                 .findOne({
