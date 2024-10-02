@@ -27,7 +27,7 @@ const backup = db.backup;
 router.post("/backup", authenticateRoute, async (req, res) => {
     let start = new Date();
     const filename = `goclub-${start.getFullYear() + _.padStart((start.getMonth() + 1), 2, 0) + start.getDate() + '-' + _.padStart(start.getHours(), 2, '0') + _.padStart(start.getMinutes(), 2, '0') + _.padStart(start.getSeconds(), 2, '0')}`;
-    const command = " mysqldump --user=" + config.DB_USERNAME + " --password=" + config.DB_PASSWORD + " --host=localhost --routines --events --triggers --single-transaction --no-tablespaces " + config.database + " | openssl smime -encrypt -binary -text -aes256 -out .//backups//" + filename + ".sql.enc -outform DER .//config//mysqldump-key.pub.pem";
+    const command = " mysqldump --user=" + config.username + " --password=" + config.password + " --host=localhost --routines --events --triggers --single-transaction --no-tablespaces " + config.database + " | openssl smime -encrypt -binary -text -aes256 -out .//backups//" + filename + ".sql.enc -outform DER .//config//mysqldump-key.pub.pem";
     exec(command, async function (error, stdout, stderr) {
         console.log(stderr);
         if (error) {
