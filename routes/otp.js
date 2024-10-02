@@ -49,6 +49,20 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
         if (member) return returnSuccess(200, { existing_member: "Y" }, res);
 
         user_name = req.body.requester;
+    } else if (type == 'RST') {
+        if (!requester || _.isEmpty(requester)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+        // Check User Exist
+        let psmbreml = req.body.requester;
+        let member = await psmbrprf.findOne({
+            where: {
+                psmbreml: psmbreml
+            }, raw: true
+        }).catch(err => console.log(err));
+        // If Member Exist then No need Send OTP
+        if (!member) return returnError(req, 500, "USERNOTFOUND", res);
+
+        user_name = member.psmbrnme;
     } else {
         if (!req.user || _.isEmpty(req.user.psmbruid)) return returnError(req, 408, "UNAUTHORIZED", res);
         // Purge Account
@@ -148,7 +162,8 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
             // return returnSuccess(200, { otp: new_otp }, res);
 
             let template_name = "EMLOTP";
-            if (type != "REG") template_name = "PURGEOTP";
+            if (type == 'RST') template_name = "MBRRSTPWD";
+            else if (type != "REG") template_name = "PURGEOTP";
 
             let notipf = await notification_common.getTemplateInformation(template_name, "EML");
             if (notipf) {

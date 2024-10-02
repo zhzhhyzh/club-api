@@ -663,8 +663,8 @@ exports.reset = async (req, res) => {
 }
 
 exports.request_reset = async (req, res) => {
-    let username = req.body.username;
-    if (!username) return returnError(req, 400, { username: 'PHONENUMBERISREQUIRED' }, res);
+    let username = req.body.email_address;
+    if (!username) return returnError(req, 400, { email_address: 'EMAILISREQUIRED' }, res);
 
     //Check if member exist
     let user = await psusrprf.findOne({
