@@ -1295,7 +1295,7 @@ exports.update = async (req, res) => {
       let item = req.body.psmbrfap[i];
       item.psfapsnm = item.psfapsnm.toUpperCase()
       item.psdoclic = item.psdoclic.toUpperCase()
-      item.id=null
+      delete item['id']
 
       let old = firearms.find((firearm) => firearm.psfapsnm === item.psfapsnm);
       if (old) {
