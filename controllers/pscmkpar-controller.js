@@ -100,7 +100,7 @@ exports.create = async (req, res) => {
     // Check if the pscmkgrp value exists
     const groupExists = await prawrkgp.findOne({
         where: {
-            pscmkgrp: req.body.pscmkgrp
+            prwrkcde: req.body.pscmkgrp
         }
     });
 
