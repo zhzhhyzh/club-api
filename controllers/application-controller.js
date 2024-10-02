@@ -1384,7 +1384,7 @@ exports.update = async (req, res) => {
           })
           .then(() => {
             if (item.psdocfnm) {
-              fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
+             if(fs.existsSync(generalConfig.firearmImagePath + item.psdocfnm)) fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
             }
             delMntlog.push(item.psmbrfap);
           })
