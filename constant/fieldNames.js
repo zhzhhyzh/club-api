@@ -103,10 +103,10 @@ const psannsts = "Announcement Status";
 const psannnot = "Announcement Notified";
 const psanndat = "Announcement Date Time";
 //pstblmas
-const pstblnme= "Table Name";
+const pstblnme = "Table Name";
 const pstbltyp = "Table Type";
 const pstblkyn = "Table Key Name";
-const pstblkys = "Table Key Sequence"
+const pstblkys = "Table Key Sequence";
 //psusrprf
 const psusrunm = "Username";
 const psusrnam = "User's Name";
@@ -183,8 +183,8 @@ const pspriqty = "Quantity";
 // const psprirtp = "Privilege Reward Type";
 const pspriicn = "Icon Image On";
 const pspriicf = "Icon Image Off";
-const pspriefd = "Effective Date"
-const pspriexd =  "Expiry Date"
+const pspriefd = "Effective Date";
+const pspriexd = "Expiry Date";
 // psmbrprf
 const psmbruid = "Member ID";
 const psmbrnam = "Name";
@@ -383,7 +383,7 @@ const psotpmrq = "OTP Max Request Limit";
 const psotpint = "OTP Interval Multiplier";
 const psotpsti = "OTP Starting Interval";
 const psotpsts = "OTP Status";
-const psotpexp = "OTP Expiry Duration"
+const psotpexp = "OTP Expiry Duration";
 //psbnrimg
 const psbnrsqn = "Banner Sequence Number";
 const psbnrdsc = "Banner Description";
@@ -532,24 +532,30 @@ const psdocsqn = "Document Sequence";
 const psdocsts = "Document Status";
 
 //pstrcpar
-const pstrcref = "Training Course Reference"
-const pstrccde = "Training Course Code"
-const pstrcdsc = "Training Course Description"
-const pstrclds = "Training Course Local Description"
-const pstrcins = "Training Course Instructor"
-const pstrcdat = 'Training Course Date'
-const pstrcsts = 'Training Course Status'
-const pstrcfrt = "Training Course From Time"
-const pstrctot = "Training Course To Time"
-const pstrcven = "Training Course Venue"
-const pstrcmax = "Training Course Max Capacity"
-const pstrccap = "Training Course Registered Capacity"
-const pstrcrmk = "Training Course Remarks"
-
-
+const pstrcref = "Training Course Reference";
+const pstrccde = "Training Course Code";
+const pstrcdsc = "Training Course Description";
+const pstrclds = "Training Course Local Description";
+const pstrcins = "Training Course Instructor";
+const pstrcdat = "Training Course Date";
+const pstrcsts = "Training Course Status";
+const pstrcfrt = "Training Course From Time";
+const pstrctot = "Training Course To Time";
+const pstrcven = "Training Course Venue";
+const pstrcmax = "Training Course Max Capacity";
+const pstrccap = "Training Course Registered Capacity";
+const pstrcrmk = "Training Course Remarks";
+// prawrkgp
+const prwrkcde = "Workgroup Code";
+const prwrkdsc = "Workgroup Description";
+const prwrklds = "Workgroup Local Description";
+//prwrkusr
+const prwrkusr = "Workgroup User";
+const prwrkgrp = "Workgroup Usergroup";
+const prspvind = "Workgroup Supervisor Indicator";
+const prlstasdt = "Last Assignation Datetime";
 
 module.exports = {
-
   //common
   createdAt: createdAt,
   updatedAt: updatedAt,
@@ -697,7 +703,7 @@ module.exports = {
   pspridsc,
   psprilds,
   psprityp,
- 
+
   pspriefd,
   pspriexd,
   pspriicn,
@@ -1090,5 +1096,14 @@ module.exports = {
   pssrmdsc,
   pssrmlds,
   pssrmnot,
+  //prawrkgp
+  prwrkcde: prwrkcde,
+  prwrkdsc: prwrkdsc,
+  prwrklds: prwrklds,
 
+  //prwkrusr
+  prwrkusr: prwrkusr,
+  prwrkgrp: prwrkgrp,
+  prspvind: prspvind,
+  prlstasdt: prlstasdt,
 };
