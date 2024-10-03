@@ -49,7 +49,7 @@ exports.list = async (req, res) => {
         where: option,
         order: [['id', 'ASC']],
         raw: true,
-        attributes: [['psotptyp', 'id'], 'psotptyp', 'psotpdsc', 'psotplds', 'psotpmrq', 'psotpint', 'psotpsti', 'psotpsts']
+        attributes: [['psotptyp', 'id'], 'psotptyp', 'psotpdsc', 'psotplds', 'psotpexp', 'psotpmrq', 'psotpint', 'psotpsti', 'psotpsts']
     });
 
     let newRows = [];
@@ -114,7 +114,7 @@ exports.create = (req, res) => {
             psotptyp: req.body.psotptyp
         }, raw: true
     }).then(async data => {
-        if (data) return returnError(req, 500, "RECORDEXISTS" , res);
+        if (data) return returnError(req, 500, "RECORDEXISTS", res);
 
         // Validate Code
         let ddlErrors = {}
@@ -129,6 +129,7 @@ exports.create = (req, res) => {
             psotpdsc: req.body.psotpdsc,
             psotplds: req.body.psotplds,
             psotpmrq: req.body.psotpmrq,
+            psotpexp: req.body.psotpexp ? req.body.psotpexp : 5,
             psotpint: req.body.psotpint,
             psotpsti: req.body.psotpsti,
             psotpsts: req.body.psotpsts,
@@ -178,6 +179,7 @@ exports.update = async (req, res) => {
                 psotpmrq: req.body.psotpmrq,
                 psotpint: req.body.psotpint,
                 psotpsti: req.body.psotpsti,
+                psotpexp: req.body.psotpexp ? req.body.psotpexp : 5,
                 psotpsts: req.body.psotpsts,
                 mntuser: req.user.psusrunm
             }
