@@ -87,17 +87,20 @@ exports.list = async (req, res) => {
     else from = parseInt(req.query.page) * parseInt(limit);
 
     let option = {};
-    if (req.query.prwrkcde) {
+    if (req.query.search) {
         option = {
             [Op.or]: [
-                { prwrkcde: { [Op.like]: req.query.prwrkcde + '%' } },
-                { prwrkcde: req.query.prwrkcde }
+                { prwrkcde: { [Op.like]: req.query.search + '%' } },
+                { prwrkdsc: req.query.search },
+                { prwrkdsc: { [Op.like]: req.query.search + '%' } },
+                { prwrkdsc: req.query.search },
             ]
         }
         // from = 0;
     } else {
         option = {
-            prwrkcde: { [Op.like]: '%%' }
+            prwrkcde: { [Op.like]: '%%' },
+            prwrkdsc: { [Op.like]: '%%' },
         }
     }
 

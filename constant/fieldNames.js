@@ -12,6 +12,10 @@ const prgtycat = "General Type Category";
 const prgecode = "General Code";
 const prgedesc = "General Code Description";
 const prgeldes = "General Code Local Description";
+//pscncpar
+const pscnccde = "Country Code";
+const pscncnme = "Country Name";
+const pscncflg = "Country Flag";
 //prusrprf
 // const psusrunm = "Username";
 const prusrname = "User Name";
@@ -243,6 +247,10 @@ const pstrxdrf = "Discount References";
 const pstrxter = "Member Tier";
 const pstrxorf = "Other References";
 const pstrxrmk = "Remarks";
+//pstrnsrm
+const pssrmdsc = "Statement Description";
+const pssrmlds = "Statement Local Description";
+const pssrmnot = "Notification Template Code";
 // psmbrtrv
 // const psmbruid = "Member ID"
 // const psordref = "Order Reference Number"
@@ -375,6 +383,7 @@ const psotpmrq = "OTP Max Request Limit";
 const psotpint = "OTP Interval Multiplier";
 const psotpsti = "OTP Starting Interval";
 const psotpsts = "OTP Status";
+const psotpexp = "OTP Expiry Duration"
 //psbnrimg
 const psbnrsqn = "Banner Sequence Number";
 const psbnrdsc = "Banner Description";
@@ -877,6 +886,7 @@ module.exports = {
   psotpint,
   psotpsti,
   psotpsts,
+  psotpexp,
   //psbnrimg
   psbnrsqn: psbnrsqn,
   psbnrdsc: psbnrdsc,
@@ -1076,5 +1086,9 @@ module.exports = {
   pstrcrmk,
   pstrcven,
   pstrcmax,
+  //pstrnsrm
+  pssrmdsc,
+  pssrmlds,
+  pssrmnot,
 
 };

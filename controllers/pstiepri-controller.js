@@ -34,8 +34,8 @@ exports.list = async (req, res) => {
   if (req.query.search) {
     option = {
       [Op.or]: [
-        { pstiecde: { [Op.like]: req.query.search + "%" } },
-        { pstiecde: req.query.search },
+        // { pstiecde: { [Op.like]: req.query.search + "%" } },
+        // { pstiecde: req.query.search },
         { pspricde: { [Op.like]: req.query.search + "%" } },
         { pspricde: req.query.search },
         {
@@ -49,7 +49,7 @@ exports.list = async (req, res) => {
     // from = 0;
   } else {
     option = {
-      pstiecde: { [Op.like]: "%%" },
+      // pstiecde: { [Op.like]: "%%" },
       pspricde: { [Op.like]: "%%" },
       pspridsc: { [Op.like]: "%%" },
     };
@@ -95,8 +95,8 @@ exports.list = async (req, res) => {
       obj.pspritypdsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
 
-    obj.pspriefd = await common.formatDate(obj.pspriefd, "-");
-    obj.pspriexd = await common.formatDate(obj.pspriexd, "-");
+    if(obj.pspriefd)obj.pspriefd = await common.formatDate(obj.pspriefd, "-");
+    if(obj.pspriexd)obj.pspriexd = await common.formatDate(obj.pspriexd, "-");
 
     // obj.pspritrm = req.headers['locale'] && req.headers['locale'].toLowerCase() == 'zh' ? obj.pspriltr : obj.pspritrm;
 

@@ -62,6 +62,9 @@ exports.list = async (req, res) => {
         { psmbruid: { [Op.like]: "%" + req.query.search + "%" } },
         { psmbrnam: { [Op.eq]: req.query.search } },
         { psmbrnam: { [Op.like]: "%" + req.query.search + "%" } },
+
+        { psmbreml: { [Op.eq]: req.query.search } },
+        { psmbreml: { [Op.like]: "%" + req.query.search + "%" } },
       ],
     };
   }

@@ -209,13 +209,23 @@ exports.findOne = async (req, res) => {
               where: { psaplref: id, psadrtyp: "HOME" },
               raw: true,
             });
-            obj.psadrad1h = psmbradrh.psadrad1;
-            obj.psadrad2h = psmbradrh.psadrad2;
-            obj.psadrad3h = psmbradrh.psadrad3;
-            obj.psadrad4h = psmbradrh.psadrad4;
-            obj.psadradph = psmbradrh.psadradp;
-            obj.psadradch = psmbradrh.psadradc;
-            obj.psadradsh = psmbradrh.psadrads;
+            if (psmbradrh) {
+              obj.psadrad1h = psmbradrh.psadrad1;
+              obj.psadrad2h = psmbradrh.psadrad2;
+              obj.psadrad3h = psmbradrh.psadrad3;
+              obj.psadrad4h = psmbradrh.psadrad4;
+              obj.psadradph = psmbradrh.psadradp;
+              obj.psadradch = psmbradrh.psadradc;
+              obj.psadradsh = psmbradrh.psadrads;
+            } else {
+              obj.psadrad1h = "";
+              obj.psadrad2h = "";
+              obj.psadrad3h = "";
+              obj.psadrad4h = "";
+              obj.psadradph = "";
+              obj.psadradch = "";
+              obj.psadradsh = "";
+            }
 
             let psmbrcomobj = await psmbrcom.findOne({
               where: { psaplref: id },
@@ -381,12 +391,19 @@ exports.create = async (req, res) => {
           )
 
           .then(async (data2) => {
-            await psmbrprf.update({psmbridn:req.body.psmbridn},{where:{psmbruid:apl.psmbruid},raw:true,transaction:t})
-            .catch(async err=>{
-              await t.rollback()
-              console.log(err)
-              return returnError(req,500,'UNEXPECTEDERROR',res)
-            })
+            if(req.body.psmbridn){
+              await psmbrprf
+              .update(
+                { psmbridn: req.body.psmbridn },
+                { where: { psmbruid: req.body.psmbruid }, raw: true, transaction: t }
+              )
+              .catch(async (err) => {
+                await t.rollback();
+                console.log(err);
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+              });
+            }
+        
 
             await psmbradr
               .create(
@@ -448,13 +465,26 @@ exports.create = async (req, res) => {
                         { transaction: t }
                       )
                       .then(async (data5) => {
-                        await common.writeImage(
-                          generalConfig.documentTempPath,
-                          generalConfig.applicantImage,
-                          req.body.psaplpic,
-                          req.user.psusrunm,
-                          9
-                        );
+                        if (
+                          fs.existsSync(
+                            generalConfig.documentTempPath,
+                            req.body.psaplpic 
+                          )
+                        )
+                          await common.writeImage(
+                            generalConfig.documentTempPath,
+                            generalConfig.applicantImage,
+                            req.body.psaplpic,
+                            req.user.psusrunm,
+                            9
+                          );
+                          if (
+                            fs.existsSync(                              req.body.psspopic
+&&
+                              generalConfig.documentTempPath,
+                              req.body.psspopic
+                            )
+                          )
                         await common.writeImage(
                           generalConfig.documentTempPath,
                           generalConfig.applicantImage,
@@ -737,13 +767,20 @@ exports.update = async (req, res) => {
               transaction: t,
             })
             .then(async () => {
-
-              await psmbrprf.update({psmbridn:req.body.psmbridn},{where:{psmbruid:apl.psmbruid},raw:true,transaction:t})
-              .catch(async err=>{
-                await t.rollback()
-                console.log(err)
-                return returnError(req,500,'UNEXPECTEDERROR',res)
-              })
+              if(req.body.psmbridn){await psmbrprf
+                .update(
+                  { psmbridn: req.body.psmbridn },
+                  {
+                    where: { psmbruid: apl.psmbruid },
+                    raw: true,
+                    transaction: t,
+                  }
+                )
+                .catch(async (err) => {
+                  await t.rollback();
+                  console.log(err);
+                  return returnError(req, 500, "UNEXPECTEDERROR", res);
+                });}
 
               await psmbrspo
                 .findOne({
@@ -796,12 +833,15 @@ exports.update = async (req, res) => {
                       });
                   } else {
                     await psmbrspo
-                      .create({ ...new_spo, crtuser: req.user.psusrunm }, {
-                        where: {
-                          id: spo.id,
-                        },
-                        transaction: t,
-                      })
+                      .create(
+                        { ...new_spo, crtuser: req.user.psusrunm },
+                        {
+                          where: {
+                            id: spo.id,
+                          },
+                          transaction: t,
+                        }
+                      )
                       .catch((err) => {
                         console.log(err);
                         return returnError(req, 500, "UNEXPECTEDERROR", res);
@@ -1665,7 +1705,7 @@ exports.delete = (req, res) => {
                                                             );
                                                             fs.unlinkSync(
                                                               generalConfig.applicantImage +
-                                                              apl.psaplpic
+                                                                apl.psaplpic
                                                             );
 
                                                             if (spo)
@@ -1698,8 +1738,8 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 id +
-                                                                adr[i]
-                                                                  .psadrtyp,
+                                                                  adr[i]
+                                                                    .psadrtyp,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1712,8 +1752,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.firearmImagePath +
-                                                                fap[i]
-                                                                  .psdocfnm
+                                                                  fap[i]
+                                                                    .psdocfnm
                                                               );
 
                                                               common.writeMntLog(
@@ -1737,9 +1777,9 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 ckls[i]
                                                                   .psaplref +
-                                                                "-" +
-                                                                ckls[i]
-                                                                  .pschkcde,
+                                                                  "-" +
+                                                                  ckls[i]
+                                                                    .pschkcde,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1752,8 +1792,8 @@ exports.delete = (req, res) => {
                                                             ) {
                                                               fs.unlinkSync(
                                                                 generalConfig.applicationDocument +
-                                                                docs[i]
-                                                                  .psdocnme
+                                                                  docs[i]
+                                                                    .psdocnme
                                                               );
                                                               common.writeMntLog(
                                                                 "psapldoc",
@@ -2292,14 +2332,12 @@ exports.app_application = async (req, res) => {
       break;
     }
 
-    let exist = await file_common.retrieve_document(
-      other_document.file_name,
-      true,
-      1
-    ).catch(err => {
-      console.log("Document Error", err);
-      exist = false;
-    });
+    let exist = await file_common
+      .retrieve_document(other_document.file_name, true, 1)
+      .catch((err) => {
+        console.log("Document Error", err);
+        exist = false;
+      });
 
     if (!exist) {
       doc_err = true;
@@ -2978,32 +3016,37 @@ function create_application_information(
     else application_status = "PEN";
 
     // Create Applicant Information
-    let resp = await psmbrapl.create({
-      psaplref,
-      psapldob: dob_formatted,
-      psaplnat: applicant_information.nationality,
-      psaplpic: applicant_information.personal_picture,
-      psaplgen: applicant_information.gender,
-      psaplnme: applicant_information.name,
-      psaplidn: applicant_information.id_number,
-      psaplidt: applicant_information.id_type,
-      psapldat: new Date(),
-      psapltyp: plan,
-      psaplsts: application_status,
-      psaplstd: new Date(),
-      psaplsal: applicant_information.salutation,
-      psmbruid: member_id,
-      psaplsps: spouse_ind ? "Y" : "N",
-      psaplcom: "Y",
-      psaplphn: applicant_information.phone_number,
-      psapleml: applicant_information.email_address,
-      psaplocp: applicant_information.occupation,
-      crtuser: member_id,
-      mntuser: member_id,
-    }, { transaction: t }).catch(err => {
-      console.log("Create Applicant Information Error", err);
-      return false;
-    });
+    let resp = await psmbrapl
+      .create(
+        {
+          psaplref,
+          psapldob: dob_formatted,
+          psaplnat: applicant_information.nationality,
+          psaplpic: applicant_information.personal_picture,
+          psaplgen: applicant_information.gender,
+          psaplnme: applicant_information.name,
+          psaplidn: applicant_information.id_number,
+          psaplidt: applicant_information.id_type,
+          psapldat: new Date(),
+          psapltyp: plan,
+          psaplsts: application_status,
+          psaplstd: new Date(),
+          psaplsal: applicant_information.salutation,
+          psmbruid: member_id,
+          psaplsps: spouse_ind ? "Y" : "N",
+          psaplcom: "Y",
+          psaplphn: applicant_information.phone_number,
+          psapleml: applicant_information.email_address,
+          psaplocp: applicant_information.occupation,
+          crtuser: member_id,
+          mntuser: member_id,
+        },
+        { transaction: t }
+      )
+      .catch((err) => {
+        console.log("Create Applicant Information Error", err);
+        return false;
+      });
     if (resp) resp = resp.get({ plain: true });
     else return reject(false);
 

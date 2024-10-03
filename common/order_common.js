@@ -280,7 +280,7 @@ function generate_receipt(order_reference) {
         psdocfnm: document_name,
         psdoconm: order.psodrref + ".pdf",
         psdocudt: new Date(),
-        psdoctyp: "13",
+        psdoctyp: "14",
         psdocext: ".pdf"
       });
 

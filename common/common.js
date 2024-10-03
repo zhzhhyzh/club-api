@@ -1493,6 +1493,7 @@ async function retrieveFile(filename) {
           DIR = constant.notificationAttachmentPath;
         else if (file.psdoctyp == "3") DIR = constant.notificationImagePath;
         else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
+        else if(file.psdoctyp == "13") DIR = constant.serverIconPath;
 
         if (!fs.existsSync(DIR + filename)) return reject("DOCUMENTNOTFOUND");
         else return resolve({ name: file.psdoconm, sysname: file.psdocfnm, path: DIR + filename });
@@ -1522,6 +1523,7 @@ async function removeFile(filename) {
           DIR = constant.notificationAttachmentPath;
         else if (file.psdoctyp == "3") DIR = constant.notificationImagePath;
         else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
+        else if(file.psdoctyp == "13") DIR = constant.serverIconPath;
 
         if (fs.existsSync(DIR + filename)) fs.unlinkSync(DIR + filename);
 
