@@ -383,6 +383,7 @@ const psotpmrq = "OTP Max Request Limit";
 const psotpint = "OTP Interval Multiplier";
 const psotpsti = "OTP Starting Interval";
 const psotpsts = "OTP Status";
+const psotpexp = "OTP Expiry Duration"
 //psbnrimg
 const psbnrsqn = "Banner Sequence Number";
 const psbnrdsc = "Banner Description";
@@ -885,6 +886,7 @@ module.exports = {
   psotpint,
   psotpsti,
   psotpsts,
+  psotpexp,
   //psbnrimg
   psbnrsqn: psbnrsqn,
   psbnrdsc: psbnrdsc,
