@@ -21,4 +21,9 @@ router.get("/list_payment", authenticateRoute, payment.list_payment);
 // @access  Private
 router.post("/make_payment", authenticateRoute, payment.payment);
 
+// @route   POST api/payment/payment_approval
+// @desc    Approve / Reject payment
+// @access  Private
+router.post("/payment_approval", authenticateRoute, payment.payment_approval);
+
 module.exports = router;

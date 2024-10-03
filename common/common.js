@@ -162,8 +162,8 @@ async function writeMntLog(
             prmntfile: file,
             prmntkey: mntKey,
             prfieldnme: key,
-            prfldolddta: oldData[key] || oldData[key]===0 ? "" + oldData[key] : "",
-            prfldnewdta: newData[key] || newData[key]===0? "" + newData[key] : "",
+            prfldolddta: oldData[key] || oldData[key] === 0 ? "" + oldData[key] : "",
+            prfldnewdta: newData[key] || newData[key] === 0 ? "" + newData[key] : "",
             praction: action,
             prmntusr: user,
           };
@@ -1493,7 +1493,8 @@ async function retrieveFile(filename) {
           DIR = constant.notificationAttachmentPath;
         else if (file.psdoctyp == "3") DIR = constant.notificationImagePath;
         else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
-        else if(file.psdoctyp == "13") DIR = constant.serverIconPath;
+        else if (file.psdoctyp == "13") DIR = constant.serverIconPath;
+        else if (file.psdoctyp == "14") DIR = constant.receiptDocumentPath;
 
         if (!fs.existsSync(DIR + filename)) return reject("DOCUMENTNOTFOUND");
         else return resolve({ name: file.psdoconm, sysname: file.psdocfnm, path: DIR + filename });
@@ -1523,7 +1524,7 @@ async function removeFile(filename) {
           DIR = constant.notificationAttachmentPath;
         else if (file.psdoctyp == "3") DIR = constant.notificationImagePath;
         else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
-        else if(file.psdoctyp == "13") DIR = constant.serverIconPath;
+        else if (file.psdoctyp == "13") DIR = constant.serverIconPath;
 
         if (fs.existsSync(DIR + filename)) fs.unlinkSync(DIR + filename);
 
@@ -2522,7 +2523,7 @@ async function sendEmail(receiver_object, type, sender, channel, templateCode) {
   });
 }
 
-async function formatEmailRecvContent(receiver, template, incoming, cc, bcc) {
+async function formatEmailRecvContent(receiver, template, incoming, cc, bcc, attachment) {
   return new Promise(async (resolve, reject) => {
     let toSend = [];
 
@@ -2580,6 +2581,18 @@ async function formatEmailRecvContent(receiver, template, incoming, cc, bcc) {
         }
       }
 
+      if (attachment && !_.isEmpty('' + attachment)) {
+        let doc = await retrieveFile(attachment).catch((err) => {
+          console.log("File Retrieval Error", err);
+        });
+        if (doc) {
+          att_option.push({
+            filename: doc.name,
+            sysname: doc.sysname,
+            path: doc.path,
+          });
+        }
+      }
       obj.attachments = att_option;
 
       // Replacing Metadata

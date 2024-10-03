@@ -12,6 +12,11 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false
       // Order Reference
     },
+    psodrnum: {
+      type: Sequelize.STRING(50),
+      allowNull: false
+      // Order Number
+    },
     psodrtyp: {
       type: Sequelize.STRING(10),
       defaultValue: "N"
@@ -117,7 +122,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ['psmbruid', 'psodrref']
+          fields: ['psmbruid', 'psodrref', 'psodrnum']
         }
       ]
     });

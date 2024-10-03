@@ -13,6 +13,7 @@ const psodritm = db.psodritm;
 const psprdpar = db.psprdpar;
 const pstiepar = db.pstiepar;
 const psdocmas = db.psdocmas;
+const psmbrprf = db.psmbrprf;
 
 // Constant
 const genConfig = require("../constant/generalConfig");
@@ -55,10 +56,25 @@ function create_order(member_id, item_code, sst_rate, service_rate, order_type, 
     let total_gross = total_payable;
     total_payable = total_payable + parseFloat(sst_value) + parseFloat(service_rate);
 
+    // Format Order Number
+    let today = new Date();
+    let today_formatted = _.padStart(today.getFullYear() % 100, 2, '0') + "" + _.padStart(today.getMonth() + 1, 2, '0') + "" + _.padStart(today.getDate(), 2, '0');
+    let last_record = await psodrmas.findAll({
+      where: {
+        psodrnum: { [Op.like]: today_formatted + '%' }
+      }, raw: true, limit: 1, order: [['id', 'desc']]
+    });
+    if (last_record.length > 0) {
+      last_record = last_record[0].psodrnum;
+      last_record = last_record.split('-')[1];
+      last_record = parseInt(last_record) + 1;
+    } else last_record = today_formatted + "-" + 10001
+
     await psodrmas.create({
       psmbruid: member_id,
       psodrtyp: order_type,
       psodrref: reference,
+      psodrnum: last_record,
       psodramt: total_payable,
       psodrgmt: total_gross,
       psodrsst: sst_value,
@@ -169,7 +185,7 @@ function calculate_discount_price(product, quantity) {
   })
 }
 
-function generate_receipt(order_reference) {
+function generate_receipt(order_reference, payment_method, res) {
   return new Promise(async (resolve, reject) => {
     let order = await psodrmas.findOne({
       where: {
@@ -190,9 +206,9 @@ function generate_receipt(order_reference) {
       }
 
       // Get Payment Method Description
-      let payment_method = await common.retrieveSpecificGenCodes(req, "PMTMTD", order.psodrpmd);
-      if (payment_method && !_.isEmpty(payment_method.prgedesc)) payment_method = payment_method.prgedesc;
-      else payment_method = order.psodrpmd;
+      // let payment_method = await common.retrieveSpecificGenCodes(req, "PMTMTD", order.psodrpmd);
+      // if (payment_method && !_.isEmpty(payment_method.prgedesc)) payment_method = payment_method.prgedesc;
+      // else payment_method = order.psodrpmd;
 
       // Format Order Date & Time
       let order_date = new Date(order.psodrdat);
@@ -225,7 +241,7 @@ function generate_receipt(order_reference) {
           product: obj.description,
           price: obj.psprddpc,
           quantity: obj.psprdqnt,
-          itemTotal: await common.formatDecimal(parseFloat(obj.psprddpc) * parseInt(obj.psprdqnt))
+          itemTotal: await formatDecimal(parseFloat(obj.psprddpc) * parseInt(obj.psprdqnt))
         });
       }
 
@@ -244,10 +260,11 @@ function generate_receipt(order_reference) {
         orderDate: order_date,
         orderTime: order_time,
         items: items,
-        subTotal: order.psodrgmt ? await common.formatDecimal(order.psodrgmt) : "0.00",
-        sstRate: order.psodrstx ? await common.formatDecimal(order.psodrstx) : "0.00",
-        sstValue: order.psodrsst ? await common.formatDecimal(order.psodrsst) : "0.00",
-        total: order.psodramt ? await common.formatDecimal(order.psodramt) : "0.00"
+        subTotal: order.psodrgmt ? await formatDecimal(order.psodrgmt) : "0.00",
+        sstRate: order.psodrstx ? await formatDecimal(order.psodrstx) : "0.00",
+        sstValue: order.psodrsst ? await formatDecimal(order.psodrsst) : "0.00",
+        total: order.psodramt ? await formatDecimal(order.psodramt) : "0.00",
+        layout: false
       }
 
       // Prepare the HTML Template
@@ -259,7 +276,9 @@ function generate_receipt(order_reference) {
       });
 
       // Generate PDF using Puppeteer
-      const browser = await puppeteer.launch();
+      const browser = await puppeteer.launch({
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      });
       const page = await browser.newPage();
       await page.setContent(html);
       const pdfBuffer = await page.pdf({ format: 'A4' });
@@ -292,11 +311,26 @@ function generate_receipt(order_reference) {
           id: order.id
         }
       })
+
+      return resolve(document_name);
     }
     else return resolve(false);
-
-    return resolve(true);
   })
+}
+
+// Local Function
+async function formatDecimal(value) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      value = value.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      return resolve(value);
+    } catch (err) {
+      return reject(err);
+    }
+  });
 }
 
 module.exports = {
