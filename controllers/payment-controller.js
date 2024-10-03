@@ -22,6 +22,7 @@ const { v4: uuidv4 } = require('uuid')
 const file_common = require("../common/file_common");
 const wallet_common = require("../common/wallet_common");
 const product_common = require("../common/product_common");
+const order_common = require("../common/order_common");
 
 exports.list_payment = async (req, res) => {
     let limit = 10;
@@ -132,6 +133,7 @@ exports.view_payment = async (req, res) => {
 exports.payment = async (req, res) => {
     let reference = req.body.order_reference ? req.body.order_reference : "";
     if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
     let document = req.body.payment_document ? req.body.payment_document : "";
     if (!document || _.isEmpty('' + document)) {
         return returnError(req, 400, { document: "FIELDISREQUIRED" }, res);
@@ -173,6 +175,8 @@ exports.payment = async (req, res) => {
             // Delete Old Document
             await file_common.remove_document(order.psdocnme);
         }
+
+        await order_common.generate_receipt(order.psodrref);
 
         return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
     }
