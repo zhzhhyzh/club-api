@@ -2,17 +2,24 @@ const db = require("../models");
 const Op = db.Sequelize.Op;
 const _ = require("lodash");
 const { v4: uuidv4 } = require("uuid");
+const exphbs = require('express-handlebars');
+const puppeteer = require('puppeteer');
+const fs = require("fs");
+const path = require("path");
 
 // Model
 const psodrmas = db.psodrmas;
 const psodritm = db.psodritm;
 const psprdpar = db.psprdpar;
 const pstiepar = db.pstiepar;
+const psdocmas = db.psdocmas;
 
 // Constant
+const genConfig = require("../constant/generalConfig");
 
 // Common
 const wallet_common = require("./wallet_common");
+const common = require("./common");
 
 function create_order(member_id, item_code, sst_rate, service_rate, order_type, appl_reference) {
   return new Promise(async (resolve, reject) => {
@@ -162,7 +169,138 @@ function calculate_discount_price(product, quantity) {
   })
 }
 
+function generate_receipt(order_reference) {
+  return new Promise(async (resolve, reject) => {
+    let order = await psodrmas.findOne({
+      where: {
+        psodrref: order_reference
+      }, raw: true
+    });
+
+    if (order.psodrsts == 'APV') {
+      // Create Receipt Document
+      let member = await psmbrprf.findOne({
+        where: {
+          psmbruid: order.psmbruid
+        }, raw: true, attributes: ['psmbrnme', 'psmbreml', 'psmbrphn']
+      });
+      if (!member) {
+        console.log("Member Not Found");
+        return resolve(false);
+      }
+
+      // Get Payment Method Description
+      let payment_method = await common.retrieveSpecificGenCodes(req, "PMTMTD", order.psodrpmd);
+      if (payment_method && !_.isEmpty(payment_method.prgedesc)) payment_method = payment_method.prgedesc;
+      else payment_method = order.psodrpmd;
+
+      // Format Order Date & Time
+      let order_date = new Date(order.psodrdat);
+      let order_time = order_date.getHours() + ":" + order_date.getMinutes() + (order_date.getHours() >= 12 ? " PM" : " AM");
+      order_date = _.padStart(order_date.getDate(), 2, '0') + "-" + _.padStart(order_date.getMonth() + 1, 2, '0') + "-" + order_date.getFullYear();
+
+      // Get Ordered Item
+      let ordered_items = await psodritm.findAll({
+        where: {
+          psodrref: order.psodrref
+        }, raw: true, order: [['id', 'asc']]
+      });
+
+      let items = [];
+      for (var i = 0; i < ordered_items.length; i++) {
+        let obj = ordered_items[i];
+
+        // Get Product Description
+        let description = await psprdpar.findOne({
+          where: {
+            psprdcde: obj.psprdcde
+          }, raw: true
+        });
+
+        if (description && !_.isEmpty(description.psprdnme)) obj.description = description.psprdnme;
+        else obj.description = obj.psprdcde;
+
+
+        items.push({
+          product: obj.description,
+          price: obj.psprddpc,
+          quantity: obj.psprdqnt,
+          itemTotal: await common.formatDecimal(parseFloat(obj.psprddpc) * parseInt(obj.psprdqnt))
+        });
+      }
+
+      // Format Payload
+      let receipt_payload = {
+        orderNumber: "241001-10000",
+        companyName: "Thirty Three Digitec Sdn Bhd",
+        addressLine1: "P-1-19 & P-2-19, Icon City,",
+        addressLine2: "Jalan SS8/39, Sungai Way Free Trade Industrial Zone,",
+        addressLine3: "47300 Petaling Jaya,",
+        addressLine4: "Selangor",
+        name: member.psmbrnme,
+        emailAddress: member.psmbreml,
+        phoneNumber: member.psmbrphn,
+        paymentMethod: payment_method,
+        orderDate: order_date,
+        orderTime: order_time,
+        items: items,
+        subTotal: order.psodrgmt ? await common.formatDecimal(order.psodrgmt) : "0.00",
+        sstRate: order.psodrstx ? await common.formatDecimal(order.psodrstx) : "0.00",
+        sstValue: order.psodrsst ? await common.formatDecimal(order.psodrsst) : "0.00",
+        total: order.psodramt ? await common.formatDecimal(order.psodramt) : "0.00"
+      }
+
+      // Prepare the HTML Template
+      const html = await new Promise((resolve, reject) => {
+        res.render('receipt', receipt_payload, (err, str) => {
+          if (err) return reject(err);
+          resolve(str);
+        });
+      });
+
+      // Generate PDF using Puppeteer
+      const browser = await puppeteer.launch();
+      const page = await browser.newPage();
+      await page.setContent(html);
+      const pdfBuffer = await page.pdf({ format: 'A4' });
+
+      await browser.close();
+      let document_name = uuidv4() + ".pdf";
+      let documentPath = genConfig.receiptDocumentPath + document_name;
+
+      fs.writeFile(documentPath, pdfBuffer, (err) => {
+        if (err) {
+          console.error('Error saving PDF:', err);
+          return reject(err);
+        }
+      });
+
+      // Write into psdocmas
+      await psdocmas.create({
+        psdocfnm: document_name,
+        psdoconm: order.psodrref + ".pdf",
+        psdocudt: new Date(),
+        psdoctyp: "13",
+        psdocext: ".pdf"
+      });
+
+      // Update Order -- Receipt
+      await psodrmas.update({
+        psodrrcp: document_name
+      }, {
+        where: {
+          id: order.id
+        }
+      })
+    }
+    else return resolve(false);
+
+    return resolve(true);
+  })
+}
+
 module.exports = {
   create_order,
-  complete_order
+  complete_order,
+  generate_receipt
 };

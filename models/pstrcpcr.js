@@ -12,6 +12,11 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false
       // Member ID
     },
+    pspcrsts: {
+      type: Sequelize.STRING(10),
+      defaultValue: "B"
+      // Booking Status (BKSTS: B - Booked, C - Cancelled, N - No Show)
+    }
   }, { freezeTableName: true },
     {
       indexes: [

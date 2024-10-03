@@ -10,6 +10,7 @@ const pspmtmas = db.pspmtmas;
 const psmbrspt = db.psmbrspt; // Member Spending
 const psprdpar = db.psprdpar; // Product Parameter
 const pspympar = db.pspympar;
+const psmbrapl = db.psmbrapl;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -506,7 +507,8 @@ exports.complete_order = async (req, res) => {
             await file_common.move_document(payment_document, "11");
         }
 
-        // Generate Receipt -- KIV
+        // Generate Receipt
+        await order_common.generate_receipt(reference);
 
         return returnSuccessMessage(req, 200, "ORDERPAID", res);
     }

@@ -86,6 +86,11 @@ const pos = require("./routes/pos");
 const pssyspar = require('./routes/pssyspar');
 
 const app = express();
+
+// Set up Handlebars -- For Views (Report HTML Format)
+app.engine('hbs', exphbs({ extname: '.hbs' }));
+app.set('view engine', 'hbs');
+
 const allowedURL = process.env.CORS_URL.split(',');
 app.use(cors({
     credentials: true,

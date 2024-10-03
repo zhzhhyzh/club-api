@@ -44,6 +44,7 @@ exports.detail = async (req, res) => {
     else if (type == 10) DIR = constant.applicationDocument;
     else if (type == 11) DIR = constant.tierCardImage;
     else if (type == 12) DIR = constant.orderDocumentPath;
+    else if (type == 13) DIR = constant.receiptDocumentPath;
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist
@@ -558,9 +559,9 @@ exports.download = async (req, res) => {
         where: {
             psdocfnm: filename
         }, raw: true
-    }).then((file) => {
+    }).then(async (file) => {
         if (file) {
-            let DIR = get_document_path(file.psdoctyp);
+            let DIR = await get_document_path(file.psdoctyp);
 
             // if (file.psdoctyp == "1") DIR = constant.documentTempPath;
             // else if (file.psdoctyp == "2") DIR = constant.storeFrontImagePath;
@@ -631,6 +632,8 @@ function get_document_path(type) {
         else if (type == 9) DIR = constant.applicantImage;
         else if (type == 10) DIR = constant.applicationDocument;
         else if (type == 11) DIR = constant.paymentDocument;
+        else if (type == 12) DIR = constant.orderDocumentPath;
+        else if (type == 13) DIR = constant.receiptDocumentPath;
         // else if (type == 12) DIR = constant.applicantSpouseImage;
 
         return resolve(DIR);

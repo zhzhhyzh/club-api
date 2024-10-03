@@ -24,6 +24,7 @@ const psusrprf = db.psusrprf;
 const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const psprdpar = db.psprdpar;
+const pstrcpar = db.pstrcpar;
 
 const Op = db.Sequelize.Op;
 
@@ -719,4 +720,45 @@ router.get("/psrwprdp", authenticateRoute, async (req, res) => {
       return returnError(req, 400, "UNEXPECTEDERROR", res);
     });
 });
+
+// @route   GET api/ddl/classes
+// @desc   Training Classes
+// @access  Private
+router.get("/classes", async (req, res) => {
+  let option = {};
+  if (req.query.class_code) {
+    option.pstrccde = req.query.class_code;
+  }
+
+  let training_classes = [];
+  await pstrcpar
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["pstrccde", "pstrcdsc", 'pstrclds', 'pstrcref'],
+      order: [["pstrccde", "ASC"]],
+    })
+    .then((classes) => {
+      if (classes) {
+        for (var i = 0; i < classes.length; i++) {
+          let cls = classes[i];
+
+          training_classes.push({
+            reference: cls.pstrcref,
+            class_code: cls.pstrccde,
+            description: cls.pstrcdsc,
+            local_description: cls.pstrclds
+          })
+        }
+
+        return returnSuccess(200, { data: training_classes }, res);
+      }
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log("Class DDL error", err);
+      return returnSuccess(200, { data: [] }, res);
+    });
+});
+
 module.exports = router;

@@ -1953,7 +1953,7 @@ exports.upload_document = async (req, res) => {
         await common.writeImage(
           generalConfig.documentTempPath,
           generalConfig.applicationDocument,
-          req.body.psdocnme,
+          // req.body.psdocnme,
           req.body.psdocnme,
           req.user.psusrunm,
           "10"
@@ -2126,7 +2126,7 @@ exports.update_document = async (req, res) => {
                 await common.writeImage(
                   generalConfig.documentTempPath,
                   generalConfig.applicationDocument,
-                  req.body.psdocnme,
+                  // req.body.psdocnme,
                   req.body.psdocnme,
                   req.user.psusurnm,
                   "10"
