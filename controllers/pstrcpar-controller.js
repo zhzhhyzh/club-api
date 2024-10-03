@@ -28,8 +28,19 @@ exports.list_upcoming = async (req, res) => {
   if (_.isNaN(date.getTime())) return returnError(req, 400, { start_date: "INVALIDDATAVALUE" }, res);
 
   // Format Start Time
-  let currentTimeHH = date.getHours();
-  let currentTimeMM = date.getMinutes();
+  let today = new Date();
+  let incoming_date = new Date(date);
+  incoming_date.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+
+  if (today.getTime() == incoming_date.getTime()) {
+    today = new Date();
+  } else {
+    today = new Date(incoming_date);
+  }
+
+  let currentTimeHH = today.getHours();
+  let currentTimeMM = today.getMinutes();
   let formattedTime = currentTimeHH + "" + currentTimeMM;
   formattedTime = parseInt(formattedTime);
 
@@ -86,8 +97,11 @@ exports.list_upcoming = async (req, res) => {
     });
 
     if (booking) {
-      cls.booking_status = "B"
-      cls.booking_status_description = "Booked"
+      cls.booking_status = booking.pspcrsts;
+      let description = await common.retrieveSpecificGenCodes(req, "BKSTS", booking.pspcrsts);
+      if (description && !_.isEmpty('' + description.prgedesc))
+        cls.booking_status_description = description.prgedesc;
+      else cls.booking_status_description = booking.pspcrsts;
     } else {
       if (percentage == 100) {
         cls.booking_status = "F"

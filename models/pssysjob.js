@@ -1,4 +1,4 @@
-// Announcement Model Table
+// System Job Table
 
 module.exports = (sequelize, Sequelize) => {
     const pssysjob = sequelize.define("pssysjob", {

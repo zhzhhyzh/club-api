@@ -10,6 +10,7 @@ const pspmtmas = db.pspmtmas;
 const psmbrspt = db.psmbrspt; // Member Spending
 const psprdpar = db.psprdpar; // Product Parameter
 const pspympar = db.pspympar;
+const psmbrapl = db.psmbrapl;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -21,6 +22,7 @@ const { v4: uuidv4 } = require('uuid')
 const file_common = require("../common/file_common");
 const wallet_common = require("../common/wallet_common");
 const product_common = require("../common/product_common");
+const order_common = require("../common/order_common");
 
 exports.list_products = async (req, res) => {
     let limit = 10;
@@ -506,7 +508,8 @@ exports.complete_order = async (req, res) => {
             await file_common.move_document(payment_document, "11");
         }
 
-        // Generate Receipt -- KIV
+        // Generate Receipt
+        await order_common.generate_receipt(reference);
 
         return returnSuccessMessage(req, 200, "ORDERPAID", res);
     }
