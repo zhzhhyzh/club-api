@@ -230,12 +230,12 @@ exports.payment_approval = async (req, res) => {
         if (payment_method && !_.isEmpty(payment_method.prgedesc)) payment_method = payment_method.prgedesc;
         else payment_method = order.psodrpmd;
 
-        let receipts = await order_common.generate_receipt(reference, payment_method, res).catch((err) => {
+        let receipt = await order_common.generate_receipt(reference, payment_method, res).catch((err) => {
             console.log("Generate Receipt Error", err);
             return false;
         });
 
-        if (receipts) {
+        if (receipt) {
             // Send Email -- template name ORDRCP
             let notipf = await notification_common.getTemplateInformation("ORDRCP", "EML");
             if (notipf) {
@@ -248,17 +248,18 @@ exports.payment_approval = async (req, res) => {
                 let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
 
                 if (members_with_lang.length > 0) {
-                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {});
+                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme, psodrnum: order.psodrnum, psodramt: order.psodramt }, "", "", receipt);
                     await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
                         console.log("Send Email Error", err);
-                        return returnSuccess(200, { otp: otp }, res);
                     });
                     // return returnSuccessMessage(req, 200, "EMAILSENT", res);
                 }
             }
         }
 
-        // Payment Approve Push Notification -- WIP
+        // Send Approve Payment Notification
+    } else if (action == 'REJ') {
+        // Send Reject Payment Notification
     }
     return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 
