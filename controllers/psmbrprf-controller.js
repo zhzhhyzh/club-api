@@ -45,7 +45,6 @@ const file_common = require("../common/file_common");
 
 // Input Validation
 const validatePsmbrprfInput = require("../validation/psmbrprf-validation");
-const { REQUESTSUBMITTED } = require("../constant/successMessage");
 
 exports.list = async (req, res) => {
   let limit = 10;
@@ -419,7 +418,7 @@ exports.register = async (req, res) => {
               // Write Member Tier History
               await psmbrths.create({
                 psmbruid: member_uid,
-                psmbrtie: "R",
+                psmbrtie: "FREE",
                 psmbrind: "N",
                 pstieacm: 0,
               },
@@ -485,7 +484,7 @@ exports.check_exist = async (req, res) => {
 };
 
 exports.update_profile = async (req, res) => {
-  if (req.user.psusrtyp != "MBR")
+  if (req.user.psusrrol != "MBR")
     return returnError(req, 500, "INVALIDAUTHORITY", res);
   let member = await psmbrprf.findOne({
     where: { psmbruid: req.user.psmbruid },
@@ -594,23 +593,19 @@ exports.update_profile = async (req, res) => {
                     "C",
                     req.user.psusrunm
                   );
-                  await t.commit();
                   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
                 })
                 .catch(async (err) => {
                   console.log(err);
-                  await t.rollback();
                   return returnError(req, 500, "UNEXPECTEDERROR", res);
                 });
             } else {
-              await t.rollback();
               return returnError(req, 500, "USERNOTFOUND", res);
             }
           });
       })
       .catch(async (err) => {
         console.log(err);
-        await t.rollback();
         return returnError(req, 500, "UNEXPECTEDERROR", res);
       });
   } else {
@@ -2109,10 +2104,10 @@ exports.appointment_history = async (req, res) => {
   if (status && !_.isEmpty(status)) search_status = true;
   if (class_code && !_.isEmpty(class_code)) search_class = true;
 
-  let SQL_count = "SELECT COUNT(*) AS COUNTER FROM pstrcpcr WHERE psmbruid ='" + req.user.psmbruid + "'";
+  let SQL_count = "SELECT COUNT(*) AS counter FROM pstrcpcr WHERE psmbruid ='" + req.user.psmbruid + "'";
   let SQL_Statement = "SELECT"
   let SQL_AFields = " A.pstrcref, A.pstrccde, A.pstrcdat, A.pstrcven, A.pstrcins, A.pstrcfrt, A.pstrctot, A.pstrcsts";
-  let SQL_BFields = " , B.createdAt"
+  let SQL_BFields = " , B.createdAt, B.pspcrsts"
   SQL_Statement = SQL_Statement + SQL_AFields + SQL_BFields;
   SQL_Statement = SQL_Statement + " FROM pstrcpar A INNER JOIN pstrcpcr B ON A.pstrcref = B.pstrcref WHERE B.psmbruid ='" + req.user.psmbruid + "'";
 
@@ -2134,7 +2129,7 @@ exports.appointment_history = async (req, res) => {
 
     if (search_status) {
       if (search_date) SQL_Statement = SQL_Statement + " AND";
-      SQL_Statement = SQL_Statement + " A.pstrcsts = '" + status + "'";
+      SQL_Statement = SQL_Statement + " A.pspcrsts = '" + status + "'";
     }
 
     if (search_class) {
@@ -2162,9 +2157,9 @@ exports.appointment_history = async (req, res) => {
     if (class_description && !_.isEmpty('' + class_description.prgedesc)) obj.pstrccdedsc = class_description.prgedesc;
     else obj.pstrccdedsc = obj.pstrccde;
 
-    let status_description = await common.retrieveSpecificGenCodes(req, "TRCSTS", obj.pstrcsts);
-    if (status_description && !_.isEmpty('' + status_description.prgedesc)) obj.pstrcstsdsc = status_description.prgedesc;
-    else obj.pstrcstsdsc = obj.pstrcsts;
+    let status_description = await common.retrieveSpecificGenCodes(req, "BKSTS", obj.pspcrsts);
+    if (status_description && !_.isEmpty('' + status_description.prgedesc)) obj.pspcrstsdsc = status_description.prgedesc;
+    else obj.pspcrstsdsc = obj.pspcrsts;
 
     obj.pstrcdat = await common.formatDate(obj.pstrcdat, "-");
     // obj.pstrcven -- Venue - Facility Parameter

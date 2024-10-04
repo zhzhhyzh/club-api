@@ -32,10 +32,20 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: 0
       // Sales & Service Tax Amount
     },
+    psodrssr: {
+      type: Sequelize.DECIMAL(15, 5),
+      defaultValue: 0
+      // SST Rate
+    },
     psodrstx: {
       type: Sequelize.DECIMAL(15, 2),
       defaultValue: 0
       // Service Tax Amount
+    },
+    psodrstr: {
+      type: Sequelize.DECIMAL(15, 5),
+      defaultValue: 0
+      // Service Tax Rate
     },
     psodrdat: {
       type: Sequelize.DATE,

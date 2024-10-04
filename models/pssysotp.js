@@ -1,4 +1,4 @@
-// Announcement Model Table
+// System OTP File (Log)
 
 module.exports = (sequelize, Sequelize) => {
     const pssysotp = sequelize.define("pssysotp", {

@@ -82,6 +82,11 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: ""
       // Member Salutation -- Update after application approved (SALTN)
     },
+    psmbrfnm: {
+      type: Sequelize.STRING(255),
+      defaultValue: ""
+      // Member Full Name as Per NRIC
+    },
     crtuser: {
       type: Sequelize.STRING(255)
       // Creation User

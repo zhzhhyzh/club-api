@@ -6,6 +6,7 @@ const _ = require("lodash");
 
 // Table File
 const pscmkpar = db.pscmkpar;
+const prawrkgp = db.prawrkgp;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -99,7 +100,7 @@ exports.create = async (req, res) => {
     // Check if the pscmkgrp value exists
     const groupExists = await prawrkgp.findOne({
         where: {
-            pscmkgrp: req.body.pscmkgrp
+            prwrkcde: req.body.pscmkgrp
         }
     });
 
