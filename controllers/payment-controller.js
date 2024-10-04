@@ -85,7 +85,7 @@ exports.list_payment = async (req, res) => {
             order_reference: obj.psodrref,
             order_type: obj.psodrtyp,
             type_description: obj.psodrtypdsc,
-            order_amount: obj.psodramt,
+            order_amount: await common.formatDecimal(obj.psodramt),
             order_date: obj.psodrdat,
             order_status: obj.psodrsts,
             status_description: obj.psodrstsdsc
@@ -110,20 +110,20 @@ exports.view_payment = async (req, res) => {
         let formatted = {};
 
         formatted.order_reference = order.psodrref;
-        formatted.order_amount = order.psodramt;
-        formatted.order_gross = order.psodrgmt;
-        formatted.sst_tax = order.psodrsst;
-        formatted.service_tax = order.psodrstx;
-        formatted.discounted_amount = order.psodrdsa;
-        formatted.member_discount = order.psodrmds;
-        formatted.amount_paid = order.psodrpmt;
+        formatted.order_amount = await common.formatDecimal(order.psodramt);
+        formatted.order_gross = await common.formatDecimal(order.psodrgmt);
+        formatted.sst_tax = await common.formatDecimal(order.psodrsst);
+        formatted.service_tax = await common.formatDecimal(order.psodrstx);
+        formatted.discounted_amount = await common.formatDecimal(order.psodrdsa);
+        formatted.member_discount = await common.formatDecimal(order.psodrmds);
+        formatted.amount_paid = await common.formatDecimal(order.psodrpmt);
         formatted.payment_method = order.psodrpmd;
         formatted.payment_document = order.psdocnme;
         formatted.order_status = order.psodrsts;
         formatted.receipt = order.psodrrcp;
         formatted.external_reference = order.psodrerf;
-        formatted.sst_rate = order.psodrssr;
-        formatted.service_rate = order.psodrstr;
+        formatted.sst_rate = await common.formatDecimal(order.psodrssr);
+        formatted.service_rate = await common.formatDecimal(order.psodrstr);
 
         let description = await common.retrieveSpecificGenCodes(req, "APRV", order.psodrsts);
         if (description && !_.isEmpty('' + description.prgedesc)) formatted.order_status_description = description.prgedesc;
