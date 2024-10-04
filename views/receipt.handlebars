@@ -12,6 +12,7 @@
             padding: 20px;
             max-width: 600px;
             border: 1px solid #ccc;
+            text-align: center;
         }
 
         .header {
@@ -70,6 +71,7 @@
         .item-list table {
             width: 100%;
             border-collapse: collapse;
+            margin: 0 auto;
         }
 
         .item-list th,
@@ -105,7 +107,7 @@
 
 <body>
     <div class="header">
-        <img src="https://via.placeholder.com/100" alt="Logo">
+        <img src="./logo/logo.png" alt="Logo">
         <div>
             <h1>Receipt</h1>
         </div>
@@ -134,7 +136,8 @@
                         <strong>Order By:</strong><br>
                         {{name}}<br>
                         {{emailAddress}}<br>
-                        {{phoneNumber}}
+                        {{phoneNumber}}<br>
+
                     </p>
                 </div>
             </td>
@@ -171,10 +174,10 @@
             <tbody>
                 {{#each items}}
                 <tr>
-                    <td>{{this.product}}</td>
-                    <td>{{this.price}}</td>
-                    <td>{{this.quantity}}</td>
-                    <td>{{this.itemTotal}}</td>
+                    <td style="text-align: left">{{this.product}}</td>
+                    <td style="text-align: right">{{this.price}}</td>
+                    <td style="text-align: left">{{this.quantity}}</td>
+                    <td style="text-align: right">{{this.itemTotal}}</td>
                 </tr>
                 {{/each}}
             </tbody>
