@@ -573,7 +573,7 @@ router.get("/country", async (req, res) => {
       if (countries && countries.length > 0) {
         const countryData = countries.map((country) => {
           const flagUrl = country.pscncflg
-            ? `${req.protocol}://${req.get('host')}/api/document/detail?type=13&document=${country.pscncflg}` // Adjust to your actual icon URL
+            ? `${req.protocol}://${req.get('host')}/icons/${country.pscncflg}` // Adjust to your actual icon URL
             : null; 
 
           return {
