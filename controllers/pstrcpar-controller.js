@@ -215,11 +215,50 @@ exports.list = async (req, res) => {
     }
   }
 
-  if (!_.isEmpty(req.query.type)) {
-    let date = new Date(req.query.type);
-    date.setHours(0, 0, 0, 0);
-    option.pstrcdat = date;
+  
+  if (req.query.from && !_.isEmpty("" + req.query.from)) {
+    let fromDate = new Date(req.query.from);
+    fromDate.setHours(0, 0, 0, 0);
+    if (!_.isNaN(fromDate.getTime())) {
+      if (req.query.to && !_.isEmpty("" + req.query.to)) {
+        let toDate = new Date(req.query.to);
+        toDate.setHours(23, 59, 59, 999);
+        if (!_.isNaN(toDate.getTime())) {
+          option.pstrcdat = {
+            [Op.and]: [{ [Op.gte]: fromDate }, { [Op.lte]: toDate }],
+          };
+        } else {
+          option.pstrcdat = {
+            [Op.gte]: fromDate,
+          };
+        }
+      } else {
+        option.pstrcdat = {
+          [Op.gte]: fromDate,
+        };
+      }
+    }
+  } else if (req.query.to && !_.isEmpty("" + req.query.to)) {
+    let toDate = new Date(req.query.to);
+    toDate.setHours(23, 59, 59, 999);
+    if (!_.isNaN(toDate.getTime())) {
+      option.pstrcdat = {
+        [Op.lte]: toDate,
+      };
+    }
   }
+
+  if (!_.isEmpty(req.query.instructor)) {
+    option = {
+      [Op.or]: [
+        { pstrcins: { [Op.like]: '%' + req.query.instructor + '%' } },
+        { pstrcins: req.query.instructor },
+       
+      ]
+    }
+  }
+
+  
 
 
 
