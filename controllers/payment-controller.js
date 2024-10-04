@@ -46,7 +46,7 @@ exports.list_payment = async (req, res) => {
             option.psodrdat = {
                 [Op.and]: [
                     { [Op.gte]: from_date },
-                    { [Op.lte]: to_date }
+                    { [Op.lte]: to }
                 ]
             }
         } else {
