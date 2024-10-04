@@ -15,8 +15,8 @@ const applicationDocument = "./documents/application_document/";
 const tierCardImage = "./documents/tier_card_image/";
 const orderDocumentPath = "./documents/order_document/";
 const receiptDocumentPath = "./documents/receipts/";
-const serverIconPath = "/var/www/public/icons";
-const retrieveIconPath = "https://web-goclub.33digi.xyz/icons"
+const serverIconPath = "/var/www/public/icons/";
+const retrieveIconPath = `${req.protocol}://${req.get('host')}/icons/`
 module.exports = {
     documentTempPath: documentTempPath,
     cardLayoutPath: cardLayoutPath,
