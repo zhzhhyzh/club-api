@@ -115,6 +115,12 @@ exports.view_payment = async (req, res) => {
     if (!order) return returnError(req, 500, "NORECORDFOUND", res);
     else {
         let formatted = {};
+        let member = await psmbrprf.findOne({
+            where: {
+                psmbruid: order.psmbruid
+            }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
+        })
+       formatted.member_name =  member.psmbrnme,
 
         formatted.order_reference = order.psodrref;
         formatted.order_amount = await common.formatDecimal(order.psodramt);
