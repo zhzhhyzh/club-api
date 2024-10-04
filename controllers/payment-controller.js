@@ -121,14 +121,17 @@ exports.view_payment = async (req, res) => {
         formatted.order_status = order.psodrsts;
         formatted.receipt = order.psodrrcp;
         formatted.external_reference = order.psodrerf;
+        formatted.sst_rate = order.psodrssr;
+        formatted.service_rate = order.psodrstr;
 
-        let sst_rate = await common.retrieveSpecificGenCodes(req, 'TAX', 'SST');
-        sst_rate = sst_rate && sst_rate.prgedesc ? parseInt(sst_rate.prgedesc) : 0;
-        let service_rate = await common.retrieveSpecificGenCodes(req, 'TAX', 'SERVICE');
-        service_rate = service_rate && service_rate.prgedesc ? parseInt(service_rate.prgedesc) : 0;
+        let description = await common.retrieveSpecificGenCodes(req, "APRV", order.psodrsts);
+        if (description && !_.isEmpty('' + description.prgedesc)) formatted.order_status_description = description.prgedesc;
+        else formatted.order_status_description = order.psodrsts;
 
-        formatted.sst_rate = sst_rate;
-        formatted.service_rate = service_rate;
+        description = await common.retrieveSpecificGenCodes(req, "PMTMTD", order.psodrpmt);
+        if (description && !_.isEmpty('' + description.prgedesc)) formatted.payment_method_description = description.prgedesc;
+        else formatted.payment_method_description = order.psodrpmt;
+
         return returnSuccess(200, formatted, res);
     }
 }
