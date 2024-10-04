@@ -65,7 +65,7 @@ exports.list_payment = async (req, res) => {
         offset: from,
         where: option,
         order: [['id', 'DESC']],
-        raw: true, attributes: ['psodrref', 'psodrnum', 'psodrtyp', 'psodramt', 'psodrdat', 'psodrsts']
+        raw: true, attributes: ['psodrref', 'psodrnum', 'psodrtyp', 'psodramt', 'psodrdat', 'psodrsts', 'psmbruid']
     });
 
     let newRows = [];
@@ -85,7 +85,7 @@ exports.list_payment = async (req, res) => {
                 psmbruid: obj.psmbruid
             }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
         })
-        
+
         newRows.push({
             member_name: member.psmbrnme,
             order_number: obj.psodrnum,
