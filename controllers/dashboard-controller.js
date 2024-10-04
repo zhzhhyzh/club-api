@@ -140,7 +140,7 @@ exports.main = async (req, res) => {
 
   // }
 
-  return returnSuccess(200, {}, res);
+  return returnSuccess(200, obj, res);
 };
 
 exports.list_member_tier = async (req, res) => {
