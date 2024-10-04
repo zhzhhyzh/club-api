@@ -242,10 +242,10 @@ exports.payment_approval = async (req, res) => {
                 let member = await psmbrprf.findOne({
                     where: {
                         psmbruid: order.psmbruid
-                    }, raw: true, attributes: ['psmbreml']
+                    }, raw: true, attributes: ['psmbreml', 'psmbrfnm', 'psmbrnme']
                 });
                 let receivers = await common.formatReceiver([member.psmbreml], "EML");
-                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.members_lang : receivers.not_found;
 
                 if (members_with_lang.length > 0) {
                     let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme, psodrnum: order.psodrnum, psodramt: order.psodramt }, "", "", receipt);
