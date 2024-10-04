@@ -80,7 +80,14 @@ exports.list_payment = async (req, res) => {
         if (description && !_.isEmpty(description.prgedesc)) obj.psodrstsdsc = description.prgedesc
         else obj.psodrstsdsc = obj.psodrsts;
 
+        let member = await psmbrprf.findOne({
+            where: {
+                psmbruid: obj.psmbruid
+            }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
+        })
+        
         newRows.push({
+            member_name: member.psmbrnme,
             order_number: obj.psodrnum,
             order_reference: obj.psodrref,
             order_type: obj.psodrtyp,
