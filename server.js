@@ -9,6 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const moment = require("moment");
 const common = require("./common/common");
+const exphbs = require("express-handlebars");
 
 const router = express.Router();
 // ------------  ROUTE DEFINE ----------------- //
@@ -89,8 +90,12 @@ const pssyspar = require('./routes/pssyspar');
 const app = express();
 
 // Set up Handlebars -- For Views (Report HTML Format)
-app.engine('hbs', exphbs({ extname: '.hbs' }));
-app.set('view engine', 'hbs');
+app.engine('handlebars', exphbs());
+app.set('view engine', 'handlebars');
+app.set('views', path.join(__dirname, 'views'));
+
+// Serve static files from the "views" directory
+app.use(express.static(path.join(__dirname, 'views')));
 
 const allowedURL = process.env.CORS_URL.split(',');
 app.use(cors({
