@@ -53,6 +53,7 @@ exports.main = async (req, res) => {
     // _new += memberTiersResult.newMemberCount
     // tierSales += parseFloat(memberTiersResult.totalSales)
   }
+  obj.memberTiers = memberTiersArray;
   // if (type == 'L') {
 
   //     // Get Tier Image
