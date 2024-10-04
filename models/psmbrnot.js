@@ -44,7 +44,7 @@ module.exports = (sequelize, Sequelize) => {
     psnotstp: {
       type: Sequelize.STRING(10),
       defaultValue: ""
-      // Notification Sub Type (MBRNSTP: BOOKTC - Book Training Class)
+      // Notification Sub Type (MBRNSTP: CLASS - Book Training Class)
     },
     psnotacc: {
       type: Sequelize.STRING(10),
