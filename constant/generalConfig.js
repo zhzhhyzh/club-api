@@ -16,7 +16,7 @@ const tierCardImage = "./documents/tier_card_image/";
 const orderDocumentPath = "./documents/order_document/";
 const receiptDocumentPath = "./documents/receipts/";
 const serverIconPath = "/var/www/public/icons";
-
+const retrieveIconPath = "https://web-goclub.33digi.xyz/icons"
 module.exports = {
     documentTempPath: documentTempPath,
     cardLayoutPath: cardLayoutPath,
@@ -34,6 +34,7 @@ module.exports = {
     orderDocumentPath,
     receiptDocumentPath,
     serverIconPath: serverIconPath,
+    retrieveIconPath: retrieveIconPath
     // applicantSpouseImage,
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }
