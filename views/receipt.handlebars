@@ -11,35 +11,28 @@
             margin: 0;
             padding: 0;
             background-color: #f9f9f9;
-            /* Optional: Add a light background color */
         }
 
         .wrapper {
             width: 100%;
-            /* Full width */
             display: flex;
             justify-content: center;
-            /* Center the content horizontally */
-            align-items: center;
-            /* Center the content vertically */
+            align-items: flex-start;
+            /* Align to top */
             min-height: 100vh;
-            /* Full height of the viewport */
             text-align: center;
-            /* Center text for any child elements */
         }
 
         .receipt {
             max-width: 600px;
-            /* Fixed width for the receipt */
             width: 100%;
-            /* Allow it to take the full width up to max-width */
             border: 1px solid #ccc;
             background-color: #fff;
-            /* Background color for the receipt */
             padding: 20px;
-            /* Padding inside the receipt */
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-            /* Optional: Add shadow */
+            position: relative;
+            margin: 20px;
+            /* Adding some margin */
         }
 
         .header {
@@ -47,84 +40,61 @@
             justify-content: space-between;
             align-items: center;
             width: 100%;
-            /* Make header full width */
         }
 
         .header img {
             max-width: 100px;
-            /* Adjust as needed */
-        }
-
-        .header h1 {
-            margin: 0;
         }
 
         .horizontal-line {
             border-top: 1px solid #ccc;
             margin: 10px 0;
             width: 100%;
-            /* Make line full width */
         }
 
         .bold-horizontal-line {
             border-top: 2px solid #000;
-            /* Bold line */
             margin: 10px 0;
             width: 100%;
-            /* Make line full width */
         }
 
         .address-customer-container {
             display: flex;
             justify-content: space-between;
             width: 100%;
-            align-items: flex-start;
-            /* Align items to the top */
             margin: 10px 0;
-            /* Optional margin for spacing */
         }
 
-        .address {
+        .address,
+        .customer-info {
             flex: 1;
-            /* Allow both to grow equally */
             margin: 0 10px;
-            /* Add some margin between them */
             text-align: left;
-            /* Align text left within its box */
+            box-sizing: border-box;
+            /* Include padding in width calculation */
         }
 
         .customer-info {
-            flex: 1;
-            /* Allow both to grow equally */
-            margin: 0 10px;
-            /* Add some margin between them */
             text-align: right;
-            /* Align text left within its box */
-        }
-
-        .address p,
-        .customer-info p {
-            margin: 5px 0;
+            /* Right-align customer info */
         }
 
         .payment-order {
             display: flex;
             justify-content: space-between;
-            margin-top: 10px;
+            margin-top: 20px;
+            margin: 10px;
             width: 100%;
-            /* Make payment-order full width */
         }
 
         .item-list {
             margin: 20px 0;
             width: 100%;
-            /* Make item-list full width */
         }
 
         .item-list table {
             width: 100%;
             border-collapse: collapse;
-            margin: 0 auto;
         }
 
         .item-list th,
@@ -139,19 +109,16 @@
 
         .item-list .greyed-row {
             background-color: #e0e0e0;
-            /* Light grey for the greyed-out row */
         }
 
         .item-list td {
             border-bottom: 1px solid #ccc;
-            /* Remove column lines */
         }
 
         .footer {
             text-align: right;
             margin-top: 20px;
             width: 100%;
-            /* Make footer full width */
         }
 
         .footer p {
@@ -164,34 +131,25 @@
     <div class="wrapper">
         <div class="receipt">
             <div class="header">
-                <img src="./logo/logo.png" alt="Logo">
-                <div>
-                    <h1>Receipt</h1>
-                </div>
-                <div>
-                    <p>{{orderNumber}}</p>
-                </div>
+                <img src="https://web-goclub.33digi.xyz/icons/logo.png" alt="Logo">
+                <h1>Receipt</h1>
+                <p>{{orderNumber}}</p>
             </div>
             <div class="horizontal-line"></div>
 
-            <!-- New wrapper for address and customer -->
             <div class="address-customer-container">
                 <div class="address">
-                    <p>
-                        <strong>{{companyName}}</strong><br>
-                        {{addressLine1}}<br>
-                        {{addressLine2}}<br>
-                        {{addressLine3}}<br>
-                        {{addressLine4}}
-                    </p>
+                    <strong>{{companyName}}</strong><br>
+                    {{addressLine1}}<br>
+                    {{addressLine2}}<br>
+                    {{addressLine3}}<br>
+                    {{addressLine4}}
                 </div>
                 <div class="customer-info">
-                    <p>
-                        <strong>Order By:</strong><br>
-                        {{name}}<br>
-                        {{emailAddress}}<br>
-                        {{phoneNumber}}<br>
-                    </p>
+                    <strong>Order By:</strong><br>
+                    {{name}}<br>
+                    {{emailAddress}}<br>
+                    {{phoneNumber}}<br>
                 </div>
             </div>
 
@@ -213,8 +171,8 @@
             <div class="item-list">
                 <table>
                     <thead>
-                        <tr class="greyed-row">
-                            <td colspan="4">Order Summary</td>
+                        <tr>
+                            <td colspan="4" class="greyed-row">Order Summary</td>
                         </tr>
                         <tr>
                             <th>Item</th>
@@ -226,41 +184,30 @@
                     <tbody>
                         {{#each items}}
                         <tr>
-                            <td style="text-align: left">{{this.product}}</td>
-                            <td style="text-align: right">{{this.price}}</td>
-                            <td style="text-align: left">{{this.quantity}}</td>
-                            <td style="text-align: right">{{this.itemTotal}}</td>
+                            <td>{{this.product}}</td>
+                            <td style="text-align: right;">{{this.price}}</td>
+                            <td>{{this.quantity}}</td>
+                            <td style="text-align: right;">{{this.itemTotal}}</td>
                         </tr>
                         {{/each}}
                     </tbody>
                 </table>
             </div>
+
             <div class="bold-horizontal-line"></div>
             <div class="footer">
                 <table style="width:100%; text-align:right">
                     <tr>
-                        <td style="width:80%;text-align:right">
-                            <p><strong>Subtotal:</strong></p>
-                        </td>
-                        <td style="width:20%;text-align:right">
-                            <p>{{subTotal}}</p>
-                        </td>
+                        <td style="width:80%; text-align:right;"><strong>Subtotal:</strong></td>
+                        <td style="width:20%; text-align:right;">{{subTotal}}</td>
                     </tr>
                     <tr>
-                        <td style="width:80%;text-align:right">
-                            <p><strong>SST ({{sstRate}}):</strong></p>
-                        </td>
-                        <td style="width:20%;text-align:right">
-                            <p>{{sstValue}}</p>
-                        </td>
+                        <td style="width:80%; text-align:right;"><strong>SST ({{sstRate}}):</strong></td>
+                        <td style="width:20%; text-align:right;">{{sstValue}}</td>
                     </tr>
                     <tr>
-                        <td style="width:80%;text-align:right">
-                            <p><strong>Total:</strong></p>
-                        </td>
-                        <td style="width:20%;text-align:right">
-                            <p>{{total}}</p>
-                        </td>
+                        <td style="width:80%; text-align:right;"><strong>Total:</strong></td>
+                        <td style="width:20%; text-align:right;">{{total}}</td>
                     </tr>
                 </table>
             </div>

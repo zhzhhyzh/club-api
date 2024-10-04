@@ -239,7 +239,7 @@ function generate_receipt(order_reference, payment_method, res) {
 
         items.push({
           product: obj.description,
-          price: obj.psprddpc,
+          price: await formatDecimal(parseFloat(obj.psprddpc)),
           quantity: obj.psprdqnt,
           itemTotal: await formatDecimal(parseFloat(obj.psprddpc) * parseInt(obj.psprdqnt))
         });
@@ -260,10 +260,10 @@ function generate_receipt(order_reference, payment_method, res) {
         orderDate: order_date,
         orderTime: order_time,
         items: items,
-        subTotal: order.psodrgmt ? await formatDecimal(order.psodrgmt) : "0.00",
-        sstRate: order.psodrstx ? await formatDecimal(order.psodrstx) : "0.00",
-        sstValue: order.psodrsst ? await formatDecimal(order.psodrsst) : "0.00",
-        total: order.psodramt ? await formatDecimal(order.psodramt) : "0.00",
+        subTotal: order.psodrgmt ? await formatDecimal(parseFloat(order.psodrgmt)) : "0.00",
+        sstRate: order.psodrstx ? await formatDecimal(parseFloat(order.psodrstx)) : "0.00",
+        sstValue: order.psodrsst ? await formatDecimal(parseFloat(order.psodrsst)) : "0.00",
+        total: order.psodramt ? await formatDecimal(parseFloat(order.psodramt)) : "0.00",
         layout: false
       }
 
@@ -297,7 +297,7 @@ function generate_receipt(order_reference, payment_method, res) {
       // Write into psdocmas
       await psdocmas.create({
         psdocfnm: document_name,
-        psdoconm: order.psodrref + ".pdf",
+        psdoconm: order.psodrnum + ".pdf",
         psdocudt: new Date(),
         psdoctyp: "14",
         psdocext: ".pdf"
