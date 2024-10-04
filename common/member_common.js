@@ -93,7 +93,7 @@ function member_application(member_id, pending_ind) {
       psmbruid: member_id
     }
 
-    if (pending_ind) option.psaplsts = "PEN"
+    if (pending_ind) option.psaplsts = ["PEN", 'PPY']
 
     let application = await psmbrapl.findOne({
       where: option, raw: true

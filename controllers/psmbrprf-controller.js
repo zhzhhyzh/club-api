@@ -738,7 +738,7 @@ exports.get_header_information = async (req, res) => {
   let member_orders = await psodrmas.count({
     where: {
       psmbruid: req.user.psmbruid,
-      psodrsts: ['R', 'P']
+      psodrsts: ['REJ', 'PPY']
     }
   });
 
