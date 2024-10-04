@@ -47,7 +47,7 @@ exports.main = async (req, res) => {
       pstiecde: tiers[i].pstiecde,
       ...memberTiersResult,
       pstiedsc: tiers[i].pstiedsc,
-      pscrdcde: tiers[i].pscrdcde,
+      pscrdfce: tiers[i].pscrdfce,
     });
     total += memberTiersResult.activeMemberCount;
     // _new += memberTiersResult.newMemberCount
