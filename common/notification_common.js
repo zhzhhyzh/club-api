@@ -578,7 +578,7 @@ async function bulkSendEmail(
   template_code,
   segmentCode,
   notChannel,
-  notCategory
+  notCategory,
 ) {
   return new Promise(async (resolve, reject) => {
     let chn = await pschnpar.findOne({
