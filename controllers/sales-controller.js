@@ -387,22 +387,18 @@ exports.complete_order = async (req, res) => {
     let reference = req.body.order_reference ? req.body.order_reference : "";
     if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-    // Find Order
-    let order = await psodrmas.findOne({
-        where: {
-            psodrref: reference
-        }, raw: true
-    });
-    if (!order) return returnError(req, 500, "NORECORDFOUND", res);
-    else if (order.psodrsts != 'PPY' || order.psodrsts != 'REJ') return returnError(req, 500, "INVALIDSTATUS", res);
-
-    let payment_method = req.body.psodrpmd ? req.body.psodrpmd : order.psodrpmt;
+    let payment_method = req.body.psodrpmd ? req.body.psodrpmd : "";
     let payment_document = req.body.psdocnme ? req.body.psdocnme : "";
     let wallet_id = req.body.pswltref ? req.body.pswltref : "";
-    let amount_paid = req.body.psodrpmt ? parseFloat(req.body.psodrpmt) : 0;
+    let amount_paid = req.body.psodrpmt ? parseFloat(req.body.psodrpmt) : "";
 
     let errors = {};
     let err_ind = false;
+    if (!payment_method || _.isEmpty(payment_method)) {
+        err_ind = true;
+        errors.psodrpmd = "FIELDISREQUIRED"
+    }
+
     let method = await pspympar.findOne({
         where: {
             pspymcde: payment_method
@@ -428,7 +424,7 @@ exports.complete_order = async (req, res) => {
         }
     }
 
-    if (!amount_paid && _.isEmpty('' + amount_paid) || amount_paid == 0) {
+    if (!amount_paid && _.isEmpty('' + amount_paid)) {
         err_ind = true;
         errors.psodrpmt = "FIELDISREQUIRED"
     } else if (amount_paid < 0) {
@@ -437,33 +433,41 @@ exports.complete_order = async (req, res) => {
     }
     if (err_ind) return returnError(req, 400, errors, res);
 
-    let deduct_wallet = false;
+    // Find Order
+    let order = await psodrmas.findOne({
+        where: {
+            psodrref: reference
+        }, raw: true
+    });
 
-    if (amount_paid < order.psodramt) return returnError(req, 400, { psodrpmt: "INVALIDDATAVALUE" }, res);
-    if (payment_method == 'WALT') {
-        // Check Wallet Balance
-        let wallet_balance = await wallet_common.wallet_balance_by_wallet(wallet_id).catch(err => {
-            return returnError(req, 400, { wallet_id: err }, res);
-        });
+    if (order.psodrsts != 'P') return returnError(req, 500, "INVALIDSTATUS", res);
+    else {
+        let deduct_wallet = false;
 
-        if (wallet_balance) wallet_balance = parseFloat(wallet_balance.pswltbal);
-        if (wallet_balance < order.psodramt) return returnError(req, 400, { wallet_id: "INSUFFICIENTBALANCE" }, res);
-        deduct_wallet = true;
-    }
+        if (amount_paid < order.psodramt) return returnError(req, 400, { psodrpmt: "INVALIDDATAVALUE" }, res);
+        if (payment_method == 'WALT') {
+            // Check Wallet Balance
+            let wallet_balance = await wallet_common.wallet_balance_by_wallet(wallet_id).catch(err => {
+                return returnError(req, 400, { wallet_id: err }, res);
+            });
 
-    const t = await connection.sequelize.transaction();
+            if (wallet_balance) wallet_balance = parseFloat(wallet_balance.pswltbal);
+            if (wallet_balance < order.psodramt) return returnError(req, 400, { wallet_id: "INSUFFICIENTBALANCE" }, res);
+            deduct_wallet = true;
+        }
 
-    // Update Order
-    await psodrmas.update({
-        psodrpmt: amount_paid,
-        psodrpmd: payment_method,
-        psdocnme: payment_document,
-        psodrsts: "C",
-        psodrstd: new Date(),
-        pswltref: wallet_id
-    }, { where: { id: order.id }, transaction: t });
+        const t = await connection.sequelize.transaction();
 
-    if (order.psodrtyp == 'N') {
+        // Update Order
+        await psodrmas.update({
+            psodrpmt: amount_paid,
+            psodrpmd: payment_method,
+            psdocnme: payment_document,
+            psodrsts: "C",
+            psodrstd: new Date(),
+            pswltref: wallet_id
+        }, { where: { id: order.id }, transaction: t });
+
         // Write Spending
         await psmbrspt.create({
             psmbruid: order.psmbruid,
@@ -493,23 +497,22 @@ exports.complete_order = async (req, res) => {
             await t.rollback();
             return returnError(req, 500, "UNEXPECTEDERROR", res);
         }
+
+        await t.commit();
+
+        if (deduct_wallet) {
+            await wallet_common.wallet_transaction(order.psmbruid, wallet_id, order.psodramt, "10", order.psodrref, "");
+        }
+
+        if (payment_document && !_.isEmpty('' + payment_document)) {
+            await file_common.move_document(payment_document, "11");
+        }
+
+        // Generate Receipt
+        await order_common.generate_receipt(reference);
+
+        return returnSuccessMessage(req, 200, "ORDERPAID", res);
     }
-
-    await t.commit();
-
-    if (deduct_wallet) {
-        await wallet_common.wallet_transaction(order.psmbruid, wallet_id, order.psodramt, "10", order.psodrref, "");
-    }
-
-    if (payment_document && !_.isEmpty('' + payment_document)) {
-        await file_common.move_document(payment_document, "11");
-    }
-
-    // Generate Receipt
-    await order_common.generate_receipt(reference);
-
-    return returnSuccessMessage(req, 200, "ORDERPAID", res);
-
 }
 
 exports.list_orders = async (req, res) => {

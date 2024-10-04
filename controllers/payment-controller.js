@@ -23,6 +23,7 @@ const file_common = require("../common/file_common");
 const wallet_common = require("../common/wallet_common");
 const product_common = require("../common/product_common");
 const order_common = require("../common/order_common");
+const notification_common = require("../common/notification_common");
 
 exports.list_payment = async (req, res) => {
     let limit = 10;
@@ -56,6 +57,8 @@ exports.list_payment = async (req, res) => {
         to_date.setHours(23, 59, 59, 999);
         option.psodrdat = { [Op.lte]: to_date }
     }
+
+    if (req.user.psmbruid) option.psmbruid = req.user.psmbruid;
 
     const { count, rows } = await psodrmas.findAndCountAll({
         limit: parseInt(limit),
@@ -133,6 +136,7 @@ exports.view_payment = async (req, res) => {
 exports.payment = async (req, res) => {
     let reference = req.body.order_reference ? req.body.order_reference : "";
     if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+    let payment_method = req.body.payment_method ? req.body.payment_method : "";
 
     let document = req.body.payment_document ? req.body.payment_document : "";
     if (!document || _.isEmpty('' + document)) {
@@ -143,6 +147,12 @@ exports.payment = async (req, res) => {
         if (!doc_obj) return returnError(req, 400, { document: "DOCUMENTNOTFOUND" }, res);
     }
 
+    if (!payment_method || _.isEmpty('' + payment_method)) {
+        return returnError(req, 400, { payment_method: "FIELDISREQUIRED" }, res);
+    } else {
+        let description = await common.retrieveSpecificGenCodes(req, "PMTMTD", payment_method);
+        if (!description || _.isEmpty('' + description.prgedesc)) return returnError(req, 400, { payment_method: "INVALIDDATAVALUE" }, res);
+    }
 
     // Find Order
     let order = await psodrmas.findOne({
@@ -150,11 +160,11 @@ exports.payment = async (req, res) => {
             psodrref: reference
         }, raw: true
     });
-    if (order.psodrsts != 'PEN' && order.psodrsts != 'REJ') return returnError(req, 500, "INVALIDSTATUS", res);
+    if (order.psodrsts != 'PPY' && order.psodrsts != 'REJ') return returnError(req, 500, "INVALIDSTATUS", res);
     else if (order.psodrtyp != 'M') return returnError(req, 500, "INVALIDORDER", res);
     else {
         await psodrmas.update({
-            psodrpmd: "TRNF",
+            psodrpmd: payment_method,
             psdocnme: document,
             psodrsts: "PEN",
             psodrstd: new Date(),
@@ -176,10 +186,78 @@ exports.payment = async (req, res) => {
             await file_common.remove_document(order.psdocnme);
         }
 
-        await order_common.generate_receipt(order.psodrref);
+        // await order_common.generate_receipt(order.psodrref);
 
         return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
     }
+
+}
+
+exports.payment_approval = async (req, res) => {
+    let reference = req.body.order_reference ? req.body.order_reference : "";
+    if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+    let action = req.body.action ? req.body.action : "";
+    if (!action || _.isEmpty('' + action)) {
+        return returnError(req, 400, { action: "FIELDISREQUIRED" }, res);
+    } else {
+        let description = await common.retrieveSpecificGenCodes(req, "APRV", action);
+        if (!description || _.isEmpty('' + description.prgedesc)) return returnError(req, 400, { action: "INVALIDDATAVALUE" }, res);
+    }
+
+    // Find Order
+    let order = await psodrmas.findOne({
+        where: {
+            psodrref: reference
+        }, raw: true
+    });
+
+    if (order.psodrsts == 'APV') return returnError(req, 500, "INVALIDSTATUS", res);
+
+    await psodrmas.update({
+        psodrsts: action,
+        psodrstd: new Date(),
+    }, {
+        where: {
+            id: order.id
+        }
+    });
+
+    if (action == 'APV') {
+        let payment_method = await common.retrieveSpecificGenCodes(req, "PMTMTD", order.psodrpmd);
+        if (payment_method && !_.isEmpty(payment_method.prgedesc)) payment_method = payment_method.prgedesc;
+        else payment_method = order.psodrpmd;
+
+        let receipts = await order_common.generate_receipt(reference, payment_method, res).catch((err) => {
+            console.log("Generate Receipt Error", err);
+            return false;
+        });
+
+        if (receipts) {
+            // Send Email -- template name ORDRCP
+            let notipf = await notification_common.getTemplateInformation("ORDRCP", "EML");
+            if (notipf) {
+                let member = await psmbrprf.findOne({
+                    where: {
+                        psmbruid: order.psmbruid
+                    }, raw: true, attributes: ['psmbreml']
+                });
+                let receivers = await common.formatReceiver([member.psmbreml], "EML");
+                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+
+                if (members_with_lang.length > 0) {
+                    let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {});
+                    await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
+                        console.log("Send Email Error", err);
+                        return returnSuccess(200, { otp: otp }, res);
+                    });
+                    // return returnSuccessMessage(req, 200, "EMAILSENT", res);
+                }
+            }
+        }
+
+        // Payment Approve Push Notification -- WIP
+    }
+    return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 
 }
 
