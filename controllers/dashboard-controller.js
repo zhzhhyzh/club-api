@@ -597,7 +597,7 @@ const listMemberTier = async (start, tier, ltdInd) => {
     }
     const activeMemberCount = await psmbrprf.count({
       where: { psmbrtyp: tier, psmbrsts: "A", ...option },
-      attributes: ["psmbruid"],
+      // attributes: ["psmbruid"],
       raw: true,
     });
 
