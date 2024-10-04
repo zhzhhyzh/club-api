@@ -65,6 +65,7 @@ module.exports = function validateApplicationInput(data, type) {
   data.psspoeml = !isEmpty(data.psspoeml) ? data.psspoeml : '';
   data.psspophn = !isEmpty(data.psspophn) ? data.psspophn : '';
   data.psspogen = !isEmpty(data.psspogen) ? data.psspogen : '';
+  data.psspopic = !isEmpty(data.psspopic) ? data.psspopic : '';
 
   if (data.id == 0 && (type == 'C' || type == 'D')) {
     errors.id = "FIELDISREQUIRED";
@@ -289,6 +290,11 @@ module.exports = function validateApplicationInput(data, type) {
     errors.pssposal = "FIELDISREQUIRED";
   } else {
     if (data.pssposal.length >10) errors.pssposal = 'INVALIDVALUELENGTH&10';
+  }
+  if (data.psaplmst ==="MR"&&Validator.isEmpty(data.psspopic)) {
+    errors.psspopic = "FIELDISREQUIRED";
+  } else {
+    if (data.psspopic.length >255) errors.psspopic = 'INVALIDVALUELENGTH&255';
   }
   if (data.psaplmst ==="MR"&&Validator.isEmpty(data.pssponme)) {
     errors.pssponme = "FIELDISREQUIRED";
