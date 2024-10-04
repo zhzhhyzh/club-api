@@ -1214,7 +1214,7 @@ exports.my_tier = async (req, res) => {
     pstiecde: tier.pstiecde,
     pstiedsc: tier.pstiedsc,
     pstields: tier.pstields,
-    psmbrpts: parseInt(mbr.psmbrpts),
+    psmbrpts: 0,//parseInt(mbr.psmbrpts),
     spending_required: spending_required,
     tierup_required: next_tier
       ? next_tier.pstieacc

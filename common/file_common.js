@@ -119,7 +119,7 @@ function remove_document(docfnm) {
     });
 
     if (doc) {
-      let dir = await get_document_path(document_type);
+      let dir = await get_document_path(doc.psdoctyp);
       dir = dir + doc.psdocfnm;
 
       // Check Document Existence

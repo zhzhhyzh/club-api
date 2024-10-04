@@ -87,6 +87,11 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: ""
       // Member Full Name as Per NRIC
     },
+    psmbrcac: {
+      type: Sequelize.DECIMAL(15, 2),
+      defaultValue: 0
+      // Member Accumulated Spending Amount
+    },
     crtuser: {
       type: Sequelize.STRING(255)
       // Creation User
