@@ -60,12 +60,12 @@ exports.main = async (req, res) => {
   let awaitingApproval = await listMemberTier(
     today,
     today,
-    "APV",
+    "PEN",
     false
   );
 
   memberTiersArray.unshift({
-    pstiecde: "APV",
+    pstiecde: "PEN",
     ...awaitingApproval,
     pstiedsc: "Awaiting Approval",
     pscrdfce: null,
@@ -214,12 +214,12 @@ exports.list_member_tier = async (req, res) => {
   let awaitingApproval = await listMemberTier(
     today,
     today,
-    "APV",
+    "PEN",
     report == "L"
   );
 
   memberTiersArray.unshift({
-    pstiecde: "APV",
+    pstiecde: "PEN",
     ...awaitingApproval,
     pstiedsc: "Awaiting Approval",
     pscrdfce: null,
@@ -620,10 +620,10 @@ const listMemberTier = async (start, tier, ltdInd) => {
     }
 
     let activeMemberCount = 0;
-    if (tier === "APV") {
+    if (tier === "PEN") {
       activeMemberCount = await psmbrapl.count({
         where: {
-          psaplsts: "APV",
+          psaplsts: ["PPY","PEN"],
           psapldat: !ltdInd && {
             [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
           },
