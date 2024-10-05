@@ -77,7 +77,7 @@ exports.list = async (req, res) => {
   }
 
   if (req.query.psapldat) {
-    let date = new Date();
+    let date = new Date(req.query.psapldat);
     let start = date;
     let end = date;
     start.setHours(0, 0, 0, 0);
