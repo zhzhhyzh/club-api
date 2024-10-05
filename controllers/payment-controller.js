@@ -79,14 +79,14 @@ exports.list_payment = async (req, res) => {
         description = await common.retrieveSpecificGenCodes(req, 'APRV', obj.psodrsts);
         if (description && !_.isEmpty(description.prgedesc)) obj.psodrstsdsc = description.prgedesc
         else obj.psodrstsdsc = obj.psodrsts;
+        let member = {psmbruid:''}
+        if(obj.psmbruid)
 
-        let member = await psmbrprf.findOne({
+        member = await psmbrprf.findOne({
             where: {
                 psmbruid: obj.psmbruid
             }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
         })
-         member = {psmbruid:''}
-        if(obj.psmbruid)
         newRows.push({
             member_name: member.psmbrnme,
             order_number: obj.psodrnum,
