@@ -72,7 +72,7 @@ const prawrkgrp = require("./routes/prawrkgrp");
 const pstrnsrm = require("./routes/pstrnsrm");
 const payment = require("./routes/payment");
 const prrpttmp = require("./routes/prrpttmp");
-
+const psfappar = require("./routes/psfappar")
 // MISC Routes
 const document = require('./routes/document');
 const report = require("./routes/report");
@@ -131,6 +131,7 @@ require('./config/passport')(passport);
 app.use('/api/prgencde', prgencde);
 app.use('/api/prgentyp', prgentyp);
 app.use('/api/prfuncde', prfuncde);
+app,use('/api/psfappar', psfappar)
 app.use('/api/prfunacs', prfunacs);
 app.use('/api/pssysann', pssysann);
 app.use('/api/psusrprf', psusrprf);

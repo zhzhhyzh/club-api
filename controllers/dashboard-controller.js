@@ -8,6 +8,7 @@ const sequelize = require("sequelize");
 const pstiepar = db.pstiepar;
 const psmbrprf = db.psmbrprf;
 const psmbrspt = db.psmbrspt;
+const psmbrapl = db.psmbrapl;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -35,24 +36,41 @@ exports.main = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
+    order:[['pstiesqn','ASC']]
+
   });
   for (let i = 0; i < tiers.length; i++) {
     const memberTiersResult = await listMemberTier(
       today,
       today,
       tiers[i].pstiecde,
-      true
+      false
     );
     memberTiersArray.push({
       pstiecde: tiers[i].pstiecde,
       ...memberTiersResult,
       pstiedsc: tiers[i].pstiedsc,
-      pscrdcde: tiers[i].pscrdcde,
+      pscrdfce: tiers[i].pscrdfce,
     });
     total += memberTiersResult.activeMemberCount;
     // _new += memberTiersResult.newMemberCount
     // tierSales += parseFloat(memberTiersResult.totalSales)
   }
+
+  let awaitingApproval = await listMemberTier(
+    today,
+    today,
+    "APV",
+    false
+  );
+
+  memberTiersArray.unshift({
+    pstiecde: "APV",
+    ...awaitingApproval,
+    pstiedsc: "Awaiting Approval",
+    pscrdfce: null,
+  });
+  obj.memberTiers = memberTiersArray;
   // if (type == 'L') {
 
   //     // Get Tier Image
@@ -108,9 +126,9 @@ exports.main = async (req, res) => {
   //     // let voucherValue = await totalVoucherValue(start, end, false)
   //     // obj.totalVoucherValue = voucherValue
 
-      // 4. top 10 spending customers
-      let top_10_spending = await top10Spending(req, today, today, true)
-      obj.top10Spending = top_10_spending
+  // 4. top 10 spending customers
+  let top_10_spending = await top10Spending(req, today, today, true);
+  obj.top10Spending = top_10_spending;
 
   //     // 5. top 10 visiting customers
   //     let top_10_visiting = await top10Visiting(req, today, today, true)
@@ -140,7 +158,7 @@ exports.main = async (req, res) => {
 
   // }
 
-  return returnSuccess(200, {}, res);
+  return returnSuccess(200, obj, res);
 };
 
 exports.list_member_tier = async (req, res) => {
@@ -174,21 +192,14 @@ exports.list_member_tier = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
+    order:[['pstiesqn','ASC']]
   });
   for (let i = 0; i < tiers.length; i++) {
     let memberTiersResult = {};
     if (report != "L")
-      memberTiersResult = await listMemberTier(
-        start,
-        tiers[i].pstiecde,
-        false
-      );
+      memberTiersResult = await listMemberTier(start, tiers[i].pstiecde, false);
     else
-      memberTiersResult = await listMemberTier(
-        start,
-        tiers[i].pstiecde,
-        true
-      );
+      memberTiersResult = await listMemberTier(start, tiers[i].pstiecde, true);
 
     memberTiersArray.push({
       pstiecde: tiers[i].pstiecde,
@@ -198,6 +209,21 @@ exports.list_member_tier = async (req, res) => {
     });
     total += memberTiersResult.activeMemberCount;
   }
+
+  
+  let awaitingApproval = await listMemberTier(
+    today,
+    today,
+    "APV",
+    report == "L"
+  );
+
+  memberTiersArray.unshift({
+    pstiecde: "APV",
+    ...awaitingApproval,
+    pstiedsc: "Awaiting Approval",
+    pscrdfce: null,
+  });
   obj.memberTiers = memberTiersArray;
   return returnSuccess(200, obj, res);
 };
@@ -589,15 +615,25 @@ const listMemberTier = async (start, tier, ltdInd) => {
     let option = {};
     if (!ltdInd) {
       option.createdAt = {
-        [Op.and]: [
-          { [Op.gte]: start },
-          { [Op.lte]: new Date() },
-        ],
+        [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
       };
     }
-    const activeMemberCount = await psmbrprf.count({
+
+    let activeMemberCount = 0;
+    if (tier === "APV") {
+      activeMemberCount = await psmbrapl.count({
+        where: {
+          psaplsts: "APV",
+          psapldat: !ltdInd && {
+            [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
+          },
+        },
+      });
+    }
+
+    activeMemberCount = await psmbrprf.count({
       where: { psmbrtyp: tier, psmbrsts: "A", ...option },
-      attributes: ["psmbruid"],
+      // attributes: ["psmbruid"],
       raw: true,
     });
 
@@ -607,7 +643,7 @@ const listMemberTier = async (start, tier, ltdInd) => {
 
 // top 10 spending customers
 
-const top10Spending = async ( start, end, ltdInd) => {
+const top10Spending = async (start, end, ltdInd) => {
   return new Promise(async (resolve, reject) => {
     let option = {};
     if (!ltdInd) {
