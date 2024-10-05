@@ -68,7 +68,7 @@ function create_order(member_id, item_code, sst_rate, service_rate, order_type, 
       last_record = last_record[0].psodrnum;
       last_record = last_record.split('-')[1];
       last_record = parseInt(last_record) + 1;
-      last_record = today_formatted + last_record;
+      last_record = today_formatted + "-" + last_record;
     } else last_record = today_formatted + "-" + 10001
 
     await psodrmas.create({
