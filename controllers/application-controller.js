@@ -1784,11 +1784,18 @@ exports.delete = (req, res) => {
                                                               i < fap.length;
                                                               i++
                                                             ) {
-                                                              fs.unlinkSync(
-                                                                generalConfig.firearmImagePath +
-                                                                  fap[i]
-                                                                    .psdocfnm
-                                                              );
+                                                              if (
+                                                                fs.existsSync(
+                                                                  generalConfig.firearmImagePath +
+                                                                    fap[i]
+                                                                      .psdocfnm
+                                                                )
+                                                              )
+                                                                fs.unlinkSync(
+                                                                  generalConfig.firearmImagePath +
+                                                                    fap[i]
+                                                                      .psdocfnm
+                                                                );
 
                                                               common.writeMntLog(
                                                                 "psmbrfap",
@@ -1806,7 +1813,7 @@ exports.delete = (req, res) => {
                                                               i++
                                                             ) {
                                                               common.writeMntLog(
-                                                                "psmbrfap",
+                                                                "psmbrchk",
                                                                 null,
                                                                 null,
                                                                 ckls[i]
