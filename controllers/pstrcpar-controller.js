@@ -195,6 +195,29 @@ exports.cancel_class = async (req, res) => {
   } else return returnError(req, 500, "NORECORDFOUND", res);
 }
 
+exports.list_available_date = async (req, res) => {
+  let pstrccde = req.query.class_code ? req.query.class_code : "";
+  if (!pstrccde || _.isEmpty('' + pstrccde)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let classes = await pstrcpar.findAll({
+    where: {
+      pstrccde: pstrccde,
+      pstrcsts: { [Op.notIn]: ['C', 'E'] },
+    }, raw: true, order: [['pstrcdat', 'asc'], ['pstrcfrt', 'asc']]
+  });
+
+  let date_arr = [];
+  for (var i = 0; i < classes.length; i++) {
+    let cls = classes[i];
+
+    let class_date = new Date(cls.pstrcdat);
+    let formatted = class_date.getFullYear() + "-" + _.padStart(class_date.getMonth() + 1, 2, '0') + "-" + _.padStart(class_date.getDate());
+    if (!date_arr.includes(formatted)) date_arr.push(formatted);
+  }
+
+  return returnSuccess(200, date_arr, res);
+}
+
 exports.list = async (req, res) => {
   let limit = 10;
   if (req.query.limit) limit = req.query.limit;
@@ -215,7 +238,7 @@ exports.list = async (req, res) => {
     }
   }
 
-  
+
   if (req.query.from && !_.isEmpty("" + req.query.from)) {
     let fromDate = new Date(req.query.from);
     fromDate.setHours(0, 0, 0, 0);
@@ -253,12 +276,12 @@ exports.list = async (req, res) => {
       [Op.or]: [
         { pstrcins: { [Op.like]: '%' + req.query.instructor + '%' } },
         { pstrcins: req.query.instructor },
-       
+
       ]
     }
   }
 
-  
+
 
 
 
