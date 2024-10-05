@@ -54,23 +54,25 @@ exports.list = async (req, res) => {
       { psaplnme: req.query.search },
       { psaplidn: { [Op.like]: "%" + req.query.search + "%" } },
       { psaplidn: req.query.search },
+      { psaplphn: { [Op.like]: "%" + req.query.search + "%" } },
+      { psaplphn: req.query.search },
     ];
-    let members = await psmbrprf.findAll({
-      where: {
-        [Op.or]: [
-          { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
-          { psmbrphn: req.query.search },
-        ],
-      },
-      raw: true,
-    });
+    // let members = await psmbrprf.findAll({
+    //   where: {
+    //     [Op.or]: [
+    //       { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
+    //       { psmbrphn: req.query.search },
+    //     ],
+    //   },
+    //   raw: true,
+    // });
 
-    let arr = [];
-    for (var i = 0; i < members.length; i++) {
-      arr.push(members.psmbruid);
-    }
+    // let arr = [];
+    // for (var i = 0; i < members.length; i++) {
+    //   arr.push(members.psmbruid);
+    // }
 
-    orArr.push({ psmbruid: arr });
+    // orArr.push({ psmbruid: arr });
     option = {
       [Op.or]: orArr,
     };
