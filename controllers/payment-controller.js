@@ -79,7 +79,7 @@ exports.list_payment = async (req, res) => {
         description = await common.retrieveSpecificGenCodes(req, 'APRV', obj.psodrsts);
         if (description && !_.isEmpty(description.prgedesc)) obj.psodrstsdsc = description.prgedesc
         else obj.psodrstsdsc = obj.psodrsts;
-        let member = {psmbruid:''}
+        let member = {psmbrnme:''}
         if(obj.psmbruid)
 
         member = await psmbrprf.findOne({
@@ -116,7 +116,7 @@ exports.view_payment = async (req, res) => {
     if (!order) return returnError(req, 500, "NORECORDFOUND", res);
     else {
         let formatted = {};
-        let member = {psmbruid:''}
+        let member = {psmbrnme:''}
         if(order.psmbruid)
         member = await psmbrprf.findOne({
             where: {
