@@ -36,6 +36,8 @@ exports.main = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
+    order:[['pstiesqn','ASC']]
+
   });
   for (let i = 0; i < tiers.length; i++) {
     const memberTiersResult = await listMemberTier(
@@ -190,6 +192,7 @@ exports.list_member_tier = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
+    order:[['pstiesqn','ASC']]
   });
   for (let i = 0; i < tiers.length; i++) {
     let memberTiersResult = {};
