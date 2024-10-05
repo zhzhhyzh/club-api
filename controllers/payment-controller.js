@@ -367,35 +367,36 @@ exports.payment_approval = async (req, res) => {
         }
 
         // Send Approve Payment Notification
-        let notipf2 = await notification_common.getTemplateInformation(
-            "PAYAPV",
-            "EML"
-        );
-        if (notipf2) {
-            let member = await psmbrprf.findOne({
-                where: {
-                    psmbruid: order.psmbruid,
-                },
-                raw: true,
-                attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-            });
-            message = await common.formatTemplate(notipf2, 1, {
-                // pstrcdsc: trc.pstrcdsc,
-            });
-            await general.sendEmail(
-                req,
-                member.psusreml,
-                message.title,
-                message.msg,
-                "MBR",
-                true,
-                "",
-                "",
-                "",
-                [],
-                ""
-            );
-        }
+        // let notipf2 = await notification_common.getTemplateInformation(
+        //     "PAYAPV",
+        //     "EML"
+        // );
+        // if (notipf2) {
+        //     let member = await psmbrprf.findOne({
+        //         where: {
+        //             psmbruid: order.psmbruid,
+        //         },
+        //         raw: true,
+        //         attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
+        //     });
+        //     message = await common.formatTemplate(notipf2, 1, {
+        //         // pstrcdsc: trc.pstrcdsc,
+        //     });
+        //     await general.sendEmail(
+        //         req,
+        //         member.psusreml,
+        //         message.title,
+        //         message.msg,
+        //         "MBR",
+        //         true,
+        //         "",
+        //         "",
+        //         "",
+        //         [],
+        //         ""
+        //     );
+        // }
+
         let notipf = await notification_common.getTemplateInformation(
             "PAYAPV",
             "PSH"
