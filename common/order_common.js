@@ -150,10 +150,17 @@ function issue_cashback(order_reference) {
         return reject("NORECORDFOUND")
       }
 
-      // if (parseFloat(plan.pstiefew) > 0) {
-      //   let cashback_amount = parseFloat(plan.pstiembf) * (parseFloat(plan.pstiefew) / 100);
-      //   await wallet_common.wallet_transaction(order.psmbruid, '', cashback_amount, "", order_reference);
-      // }
+      if (parseFloat(plan.pstiefew) > 0) {
+        // Get Member Wallet
+        let wallet = await wallet_common.wallet_balance(order.psmbruid, "");
+        if (!wallet || wallet.length < 1) {
+          // Create Wallet
+          wallet = await wallet_common.wallet_generation(order.psmbruid);
+        }
+        let cashback_amount = parseFloat(plan.pstiembf) * (parseFloat(plan.pstiefew) / 100);
+        await wallet_common.wallet_transaction(order.psmbruid, wallet, cashback_amount, "10", order_reference);
+        return resolve(true);
+      } else return resolve(false);
     }
   })
 }
@@ -337,5 +344,6 @@ async function formatDecimal(value) {
 module.exports = {
   create_order,
   complete_order,
-  generate_receipt
+  generate_receipt,
+  issue_cashback
 };

@@ -27,16 +27,18 @@ function wallet_generation(member_id) {
     }
 
     // Create Missing Wallets (If fresh all the wallet code should be inside)
+    let created_wallet = "";
     for (var i = 0; i < missing_wallets.length; i++) {
       let wallet = missing_wallets[i];
+      created_wallet = uuidv4();
       await psmbrwlt.create({
         psmbruid: member_id,
-        pswltref: uuidv4(),
+        pswltref: created_wallet,
         pswltcde: wallet,
       })
     }
 
-    return resolve(true);
+    return resolve(created_wallet);
   })
 }
 
