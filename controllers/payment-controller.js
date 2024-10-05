@@ -65,7 +65,7 @@ exports.list_payment = async (req, res) => {
         offset: from,
         where: option,
         order: [['id', 'DESC']],
-        raw: true, attributes: ['psodrref', 'psodrnum', 'psodrtyp', 'psodramt', 'psodrdat', 'psodrsts']
+        raw: true, attributes: ['psmbruid','psodrref', 'psodrnum', 'psodrtyp', 'psodramt', 'psodrdat', 'psodrsts']
     });
 
     let newRows = [];
@@ -93,7 +93,7 @@ exports.list_payment = async (req, res) => {
             order_reference: obj.psodrref,
             order_type: obj.psodrtyp,
             type_description: obj.psodrtypdsc,
-            order_amount: await common.formatDecimal(obj.psodramt),
+            order_amount: await common.formatDecimal(parseFloat(obj.psodramt)),
             order_date: obj.psodrdat,
             order_status: obj.psodrsts,
             status_description: obj.psodrstsdsc
@@ -126,13 +126,13 @@ exports.view_payment = async (req, res) => {
        formatted.member_name =  member.psmbrnme,
 
         formatted.order_reference = order.psodrref;
-        formatted.order_amount = await common.formatDecimal(order.psodramt);
-        formatted.order_gross = await common.formatDecimal(order.psodrgmt);
-        formatted.sst_tax = await common.formatDecimal(order.psodrsst);
-        formatted.service_tax = await common.formatDecimal(order.psodrstx);
-        formatted.discounted_amount = await common.formatDecimal(order.psodrdsa);
-        formatted.member_discount = await common.formatDecimal(order.psodrmds);
-        formatted.amount_paid = await common.formatDecimal(order.psodrpmt);
+        formatted.order_amount = await common.formatDecimal(parseFloat(order.psodramt));
+        formatted.order_gross = await common.formatDecimal(parseFloat(order.psodrgmt));
+        formatted.sst_tax = await common.formatDecimal(parseFloat(order.psodrsst));
+        formatted.service_tax = await common.formatDecimal(parseFloat(order.psodrstx));
+        formatted.discounted_amount = await common.formatDecimal(parseFloat(order.psodrdsa));
+        formatted.member_discount = await common.formatDecimal(parseFloat(order.psodrmds));
+        formatted.amount_paid = await common.formatDecimal(parseFloat(order.psodrpmt));
         formatted.payment_method = order.psodrpmd;
         formatted.payment_document = order.psdocnme;
         formatted.order_status = order.psodrsts;
