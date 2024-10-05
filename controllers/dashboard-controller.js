@@ -42,7 +42,6 @@ exports.main = async (req, res) => {
   for (let i = 0; i < tiers.length; i++) {
     const memberTiersResult = await listMemberTier(
       today,
-      today,
       tiers[i].pstiecde,
       false
     );
@@ -58,7 +57,6 @@ exports.main = async (req, res) => {
   }
 
   let awaitingApproval = await listMemberTier(
-    today,
     today,
     "PEN",
     false
@@ -212,7 +210,6 @@ exports.list_member_tier = async (req, res) => {
 
   
   let awaitingApproval = await listMemberTier(
-    today,
     today,
     "PEN",
     report == "L"
