@@ -54,32 +54,33 @@ exports.list = async (req, res) => {
       { psaplnme: req.query.search },
       { psaplidn: { [Op.like]: "%" + req.query.search + "%" } },
       { psaplidn: req.query.search },
+      { psaplphn: { [Op.like]: "%" + req.query.search + "%" } },
+      { psaplphn: req.query.search },
     ];
-    let members = await psmbrprf.findAll({
-      where: {
-        [Op.or]: [
-          { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
-          { psmbrphn: req.query.search },
-        ],
-      },
-      raw: true,
-    });
+    // let members = await psmbrprf.findAll({
+    //   where: {
+    //     [Op.or]: [
+    //       { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
+    //       { psmbrphn: req.query.search },
+    //     ],
+    //   },
+    //   raw: true,
+    // });
 
-    let arr = [];
-    for (var i = 0; i < members.length; i++) {
-      arr.push(members.psmbruid);
-    }
+    // let arr = [];
+    // for (var i = 0; i < members.length; i++) {
+    //   arr.push(members.psmbruid);
+    // }
 
-    orArr.push({ psmbruid: arr });
+    // orArr.push({ psmbruid: arr });
     option = {
       [Op.or]: orArr,
     };
   }
 
   if (req.query.psapldat) {
-    let date = new Date();
-    let start = date;
-    let end = date;
+    let start = new Date(req.query.psapldat);
+    let end = new Date(req.query.psapldat);
     start.setHours(0, 0, 0, 0);
     end.setHours(23, 59, 59, 999);
     option.psapldat = {
@@ -1784,11 +1785,18 @@ exports.delete = (req, res) => {
                                                               i < fap.length;
                                                               i++
                                                             ) {
-                                                              fs.unlinkSync(
-                                                                generalConfig.firearmImagePath +
-                                                                  fap[i]
-                                                                    .psdocfnm
-                                                              );
+                                                              if (
+                                                                fs.existsSync(
+                                                                  generalConfig.firearmImagePath +
+                                                                    fap[i]
+                                                                      .psdocfnm
+                                                                )
+                                                              )
+                                                                fs.unlinkSync(
+                                                                  generalConfig.firearmImagePath +
+                                                                    fap[i]
+                                                                      .psdocfnm
+                                                                );
 
                                                               common.writeMntLog(
                                                                 "psmbrfap",
@@ -1806,7 +1814,7 @@ exports.delete = (req, res) => {
                                                               i++
                                                             ) {
                                                               common.writeMntLog(
-                                                                "psmbrfap",
+                                                                "psmbrchk",
                                                                 null,
                                                                 null,
                                                                 ckls[i]
@@ -1824,11 +1832,18 @@ exports.delete = (req, res) => {
                                                               i < docs.length;
                                                               i++
                                                             ) {
-                                                              fs.unlinkSync(
-                                                                generalConfig.applicationDocument +
-                                                                  docs[i]
-                                                                    .psdocnme
-                                                              );
+                                                              if (
+                                                                existsSync(
+                                                                  generalConfig.applicationDocument +
+                                                                    docs[i]
+                                                                      .psdocnme
+                                                                )
+                                                              )
+                                                                fs.unlinkSync(
+                                                                  generalConfig.applicationDocument +
+                                                                    docs[i]
+                                                                      .psdocnme
+                                                                );
                                                               common.writeMntLog(
                                                                 "psapldoc",
                                                                 null,
