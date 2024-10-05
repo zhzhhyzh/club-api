@@ -46,5 +46,9 @@ router.post("/delete", authenticateRoute, pstrcpar.delete);
 // @access  Private
 router.post("/update", authenticateRoute, pstrcpar.update);
 
+// @route   GET api/pstrcpar/list_available_date
+// @desc    List System Parameter
+// @access  Private
+router.get("/list_available_date", authenticateRoute, pstrcpar.list_available_date);
 
 module.exports = router;

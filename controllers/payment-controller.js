@@ -150,7 +150,8 @@ exports.view_payment = async (req, res) => {
 
         formatted.member_name = member.psmbrnme;
         formatted.order_reference = order.psodrref;
-
+        formatted.application_number = order.psodrerf ? order.psodrerf : "";
+        formatted.order_number = order.psodrnum;
         formatted.order_amount = await common.formatDecimal(
             parseFloat(order.psodramt)
         );
@@ -442,35 +443,35 @@ exports.payment_approval = async (req, res) => {
         }
     } else if (action == "REJ") {
         // Send Approve Payment Notification
-        let notipf2 = await notification_common.getTemplateInformation(
-            "PAYREJ",
-            "EML"
-        );
-        if (notipf2) {
-            let member = await psmbrprf.findOne({
-                where: {
-                    psmbruid: order.psmbruid,
-                },
-                raw: true,
-                attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-            });
-            message = await common.formatTemplate(notipf2, 1, {
-                // pstrcdsc: trc.pstrcdsc,
-            });
-            await general.sendEmail(
-                req,
-                member.psusreml,
-                message.title,
-                message.msg,
-                "MBR",
-                true,
-                "",
-                "",
-                "",
-                [],
-                ""
-            );
-        }
+        // let notipf2 = await notification_common.getTemplateInformation(
+        //     "PAYREJ",
+        //     "EML"
+        // );
+        // if (notipf2) {
+        //     let member = await psmbrprf.findOne({
+        //         where: {
+        //             psmbruid: order.psmbruid,
+        //         },
+        //         raw: true,
+        //         attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
+        //     });
+        //     message = await common.formatTemplate(notipf2, 1, {
+        //         // pstrcdsc: trc.pstrcdsc,
+        //     });
+        //     await general.sendEmail(
+        //         req,
+        //         member.psusreml,
+        //         message.title,
+        //         message.msg,
+        //         "MBR",
+        //         true,
+        //         "",
+        //         "",
+        //         "",
+        //         [],
+        //         ""
+        //     );
+        // }
         // Send Reject Payment Notification
         let notipf = await notification_common.getTemplateInformation(
             "PAYREJ",
