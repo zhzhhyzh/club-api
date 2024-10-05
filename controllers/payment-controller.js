@@ -140,6 +140,13 @@ exports.view_payment = async (req, res) => {
         if (description && !_.isEmpty('' + description.prgedesc)) formatted.payment_method_description = description.prgedesc;
         else formatted.payment_method_description = order.psodrpmt;
 
+        let member = await psmbrprf.findOne({
+            where: {
+                psmbruid: order.psmbruid
+            }, raw: true
+        });
+        if (member) formatted.member_name = member.psmbrnme;
+
         return returnSuccess(200, formatted, res);
     }
 }
