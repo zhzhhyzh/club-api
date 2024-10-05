@@ -36,8 +36,7 @@ exports.main = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
-    order:[['pstiesqn','ASC']]
-
+    order: [["pstiesqn", "ASC"]],
   });
   for (let i = 0; i < tiers.length; i++) {
     const memberTiersResult = await listMemberTier(
@@ -56,11 +55,7 @@ exports.main = async (req, res) => {
     // tierSales += parseFloat(memberTiersResult.totalSales)
   }
 
-  let awaitingApproval = await listMemberTier(
-    today,
-    "PEN",
-    false
-  );
+  let awaitingApproval = await listMemberTier(today, "PEN", false);
 
   memberTiersArray.unshift({
     pstiecde: "PEN",
@@ -190,7 +185,7 @@ exports.list_member_tier = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
-    order:[['pstiesqn','ASC']]
+    order: [["pstiesqn", "ASC"]],
   });
   for (let i = 0; i < tiers.length; i++) {
     let memberTiersResult = {};
@@ -208,12 +203,7 @@ exports.list_member_tier = async (req, res) => {
     total += memberTiersResult.activeMemberCount;
   }
 
-  
-  let awaitingApproval = await listMemberTier(
-    today,
-    "PEN",
-    report == "L"
-  );
+  let awaitingApproval = await listMemberTier(today, "PEN", report == "L");
 
   memberTiersArray.unshift({
     pstiecde: "PEN",
@@ -618,23 +608,23 @@ const listMemberTier = async (start, tier, ltdInd) => {
 
     let activeMemberCount = 0;
     if (tier === "PEN") {
+      let option2 = {};
+      option2.psaplsts = ["PPY", "PEN"];
+      if (ltdInd) {
+        option2.psapldat = {
+          [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
+        };
+      }
       activeMemberCount = await psmbrapl.count({
-        where: {
-          psaplsts: ["PPY","PEN"],
-          psapldat: !ltdInd && {
-            [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
-          },
-        },
+        where: option2,
       });
-    }else{
+    } else {
       activeMemberCount = await psmbrprf.count({
         where: { psmbrtyp: tier, psmbrsts: "A", ...option },
         // attributes: ["psmbruid"],
         raw: true,
       });
     }
-
-
 
     return resolve({ activeMemberCount });
   });
