@@ -381,7 +381,7 @@ exports.payment_approval = async (req, res) => {
         raw: true,
         attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
       });
-      message = await common.formatTemplate(notipf, 1, {
+      message = await common.formatTemplate(notipf2, 1, {
         // pstrcdsc: trc.pstrcdsc,
       });
       await general.sendEmail(
@@ -455,7 +455,7 @@ exports.payment_approval = async (req, res) => {
           raw: true,
           attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
         });
-        message = await common.formatTemplate(notipf, 1, {
+        message = await common.formatTemplate(notipf2, 1, {
           // pstrcdsc: trc.pstrcdsc,
         });
         await general.sendEmail(
