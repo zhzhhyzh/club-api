@@ -183,7 +183,7 @@ exports.update = async (req, res) => {
 
         const found = await psfappar.findOne({
             where: {
-                id: req.query.id
+                id: req.body.id
             }
         })
 
