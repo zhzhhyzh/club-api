@@ -27,16 +27,18 @@ function wallet_generation(member_id) {
     }
 
     // Create Missing Wallets (If fresh all the wallet code should be inside)
+    let created_wallet = "";
     for (var i = 0; i < missing_wallets.length; i++) {
       let wallet = missing_wallets[i];
+      created_wallet = uuidv4();
       await psmbrwlt.create({
         psmbruid: member_id,
-        pswltref: uuidv4(),
+        pswltref: created_wallet,
         pswltcde: wallet,
       })
     }
 
-    return resolve(true);
+    return resolve(created_wallet);
   })
 }
 
@@ -109,7 +111,56 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref,
         }
       })
 
-      // Send Notification???
+      // Send Notification
+      let template_name = "";
+      if (trns_code.pstrndrc == 'D') {
+        template_name = "WLTAMTDEDT"
+      } else {
+        template_name = "WLTAMTRECV"
+      }
+      
+      let notipf = await notification_common.getTemplateInformation(
+        template_name,
+        "PSH"
+      );
+      if (notipf) {
+        let member = await psmbrprf.findOne({
+          where: {
+            psmbruid: order.psmbruid,
+          },
+          raw: true,
+          attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
+        });
+
+        let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+        let members_with_lang =
+          receivers && receivers.members_lang && receivers.members_lang.length > 0
+            ? receivers.members_lang
+            : receivers.not_found;
+
+        if (members_with_lang.length > 0) {
+          let toSend = await common.formatPushRecvContent(
+            members_with_lang,
+            notipf,
+            {
+              pstrxamt: trx_amount
+            }
+          );
+
+          await notification_common.expoSendPush(
+            toSend,
+            "",
+            "PAYAPV",
+            true,
+            "SYS",
+            "",
+            "ACTVTY",
+            "APL",
+            toSend.pskeybdy,
+            ""
+          );
+        }
+      }
 
       return resolve(true);
     } else return reject("WALLETNOTFOUND");
