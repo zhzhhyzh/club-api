@@ -85,7 +85,8 @@ exports.list_payment = async (req, res) => {
                 psmbruid: obj.psmbruid
             }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
         })
-        
+         member = {psmbruid:''}
+        if(obj.psmbruid)
         newRows.push({
             member_name: member.psmbrnme,
             order_number: obj.psodrnum,
@@ -115,7 +116,9 @@ exports.view_payment = async (req, res) => {
     if (!order) return returnError(req, 500, "NORECORDFOUND", res);
     else {
         let formatted = {};
-        let member = await psmbrprf.findOne({
+        let member = {psmbruid:''}
+        if(order.psmbruid)
+        member = await psmbrprf.findOne({
             where: {
                 psmbruid: order.psmbruid
             }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
