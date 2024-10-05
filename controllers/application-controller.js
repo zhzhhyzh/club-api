@@ -1831,11 +1831,18 @@ exports.delete = (req, res) => {
                                                               i < docs.length;
                                                               i++
                                                             ) {
-                                                              fs.unlinkSync(
-                                                                generalConfig.applicationDocument +
-                                                                  docs[i]
-                                                                    .psdocnme
-                                                              );
+                                                              if (
+                                                                existsSync(
+                                                                  generalConfig.applicationDocument +
+                                                                    docs[i]
+                                                                      .psdocnme
+                                                                )
+                                                              )
+                                                                fs.unlinkSync(
+                                                                  generalConfig.applicationDocument +
+                                                                    docs[i]
+                                                                      .psdocnme
+                                                                );
                                                               common.writeMntLog(
                                                                 "psapldoc",
                                                                 null,
