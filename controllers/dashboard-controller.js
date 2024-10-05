@@ -629,13 +629,15 @@ const listMemberTier = async (start, tier, ltdInd) => {
           },
         },
       });
+    }else{
+      activeMemberCount = await psmbrprf.count({
+        where: { psmbrtyp: tier, psmbrsts: "A", ...option },
+        // attributes: ["psmbruid"],
+        raw: true,
+      });
     }
 
-    activeMemberCount = await psmbrprf.count({
-      where: { psmbrtyp: tier, psmbrsts: "A", ...option },
-      // attributes: ["psmbruid"],
-      raw: true,
-    });
+
 
     return resolve({ activeMemberCount });
   });
