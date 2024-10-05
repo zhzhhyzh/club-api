@@ -97,7 +97,7 @@ exports.list_payment = async (req, res) => {
             obj.psodrstsdsc = description.prgedesc;
         else obj.psodrstsdsc = obj.psodrsts;
         let member = { psmbrnme: "" };
-        if (obj.psmbruid)
+        if (obj.psmbruid){
             member = await psmbrprf.findOne({
                 where: {
                     psmbruid: obj.psmbruid,
@@ -105,7 +105,10 @@ exports.list_payment = async (req, res) => {
                 raw: true,
                 attributes: ["psmbrnme", "psmbrfnm"],
             });
+        
+        }
         newRows.push({
+            id_no: obj.psmbruid,
             member_name: member.psmbrnme,
             order_number: obj.psodrnum,
             order_reference: obj.psodrref,
@@ -148,6 +151,7 @@ exports.view_payment = async (req, res) => {
             });
         }
 
+        formatted.id_no = order.psmbruid;
         formatted.member_name = member.psmbrnme;
         formatted.order_reference = order.psodrref;
         formatted.application_number = order.psodrerf ? order.psodrerf : "";
