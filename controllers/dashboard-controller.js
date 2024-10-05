@@ -64,7 +64,7 @@ exports.main = async (req, res) => {
     false
   );
 
-  memberTiersArray.push({
+  memberTiersArray.unshift({
     pstiecde: "APV",
     ...awaitingApproval,
     pstiedsc: "Awaiting Approval",
@@ -218,7 +218,7 @@ exports.list_member_tier = async (req, res) => {
     report == "L"
   );
 
-  memberTiersArray.push({
+  memberTiersArray.unshift({
     pstiecde: "APV",
     ...awaitingApproval,
     pstiedsc: "Awaiting Approval",
