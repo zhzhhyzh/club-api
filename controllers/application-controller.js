@@ -86,7 +86,8 @@ exports.list = async (req, res) => {
       [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: end }],
     };
   }
-  if (req.query.psaplsts&&req.query.psaplsts !== "NEW") option.psaplsts = req.query.psaplsts;
+  if (req.query.psaplsts && req.query.psaplsts !== "NEW")
+    option.psaplsts = req.query.psaplsts;
   if (req.query.psapltyp) option.psapltyp = req.query.psapltyp;
   if (req.query.psaplsts === "NEW") {
     let start = new Date();
@@ -316,7 +317,7 @@ exports.findOne = async (req, res) => {
                 "CHKCDE",
                 obj.pschkcde
               );
-              if (!gencode || _.isEmpty(gencode.prgedesc)) obj.pschkdsc = "";
+              if (!gencode || _.isEmpty(gencode.prgedesc)) continue;
               else obj.pschkdsc = gencode.prgedesc;
               newArr.push(obj);
             }
@@ -1293,9 +1294,9 @@ exports.update = async (req, res) => {
     let delMntlog = [];
     for (var i = 0; i < req.body.psmbrfap.length; i++) {
       let item = req.body.psmbrfap[i];
-      item.psfapsnm = item.psfapsnm.toUpperCase()
-      item.psdoclic = item.psdoclic.toUpperCase()
-      delete item['id']
+      item.psfapsnm = item.psfapsnm.toUpperCase();
+      item.psdoclic = item.psdoclic.toUpperCase();
+      delete item["id"];
 
       let old = firearms.find((firearm) => firearm.psfapsnm === item.psfapsnm);
       if (old) {
@@ -1308,22 +1309,26 @@ exports.update = async (req, res) => {
         );
 
         if (item.psdocfnm !== old.psdocfnm) {
-          if(old.psdocfnm&&fs.existsSync(generalConfig.firearmImagePath + old.psdocfnm))fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
-          if(item.psdocfnm)
-          common
-            .writeImage(
-              generalConfig.documentTempPath,
-              generalConfig.firearmImagePath,
-              item.psdocfnm,
-              req.user.psusrunm,
-              8
-            )
+          if (
+            old.psdocfnm &&
+            fs.existsSync(generalConfig.firearmImagePath + old.psdocfnm)
+          )
+            fs.unlinkSync(generalConfig.firearmImagePath + old.psdocfnm);
+          if (item.psdocfnm)
+            common
+              .writeImage(
+                generalConfig.documentTempPath,
+                generalConfig.firearmImagePath,
+                item.psdocfnm,
+                req.user.psusrunm,
+                8
+              )
 
-            .catch(async (err) => {
-              await t.rollback();
-              console.log(err);
-              return returnError(req, 500, "UNEXPECTEDERROR", res);
-            });
+              .catch(async (err) => {
+                await t.rollback();
+                console.log(err);
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+              });
         }
         updateMntlog.push({
           oldData: old,
@@ -1331,7 +1336,6 @@ exports.update = async (req, res) => {
           key: old.psfapsnm,
         });
       } else {
-        
         await psmbrfap
           .create(
             {
@@ -1384,7 +1388,8 @@ exports.update = async (req, res) => {
           })
           .then(() => {
             if (item.psdocfnm) {
-             if(fs.existsSync(generalConfig.firearmImagePath + item.psdocfnm)) fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
+              if (fs.existsSync(generalConfig.firearmImagePath + item.psdocfnm))
+                fs.unlinkSync(generalConfig.firearmImagePath + item.psdocfnm);
             }
             delMntlog.push(item.psmbrfap);
           })

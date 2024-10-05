@@ -46,7 +46,7 @@ exports.list_payment = async (req, res) => {
             option.psodrdat = {
                 [Op.and]: [
                     { [Op.gte]: from_date },
-                    { [Op.lte]: to_date }
+                    { [Op.lte]: to }
                 ]
             }
         } else {
@@ -65,7 +65,7 @@ exports.list_payment = async (req, res) => {
         offset: from,
         where: option,
         order: [['id', 'DESC']],
-        raw: true, attributes: ['psodrref', 'psodrtyp', 'psodramt', 'psodrdat', 'psodrsts']
+        raw: true, attributes: ['psodrref', 'psodrnum', 'psodrtyp', 'psodramt', 'psodrdat', 'psodrsts']
     });
 
     let newRows = [];
@@ -80,11 +80,19 @@ exports.list_payment = async (req, res) => {
         if (description && !_.isEmpty(description.prgedesc)) obj.psodrstsdsc = description.prgedesc
         else obj.psodrstsdsc = obj.psodrsts;
 
+        let member = await psmbrprf.findOne({
+            where: {
+                psmbruid: obj.psmbruid
+            }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
+        })
+        
         newRows.push({
+            member_name: member.psmbrnme,
+            order_number: obj.psodrnum,
             order_reference: obj.psodrref,
             order_type: obj.psodrtyp,
             type_description: obj.psodrtypdsc,
-            order_amount: obj.psodramt,
+            order_amount: await common.formatDecimal(obj.psodramt),
             order_date: obj.psodrdat,
             order_status: obj.psodrsts,
             status_description: obj.psodrstsdsc
@@ -107,22 +115,28 @@ exports.view_payment = async (req, res) => {
     if (!order) return returnError(req, 500, "NORECORDFOUND", res);
     else {
         let formatted = {};
+        let member = await psmbrprf.findOne({
+            where: {
+                psmbruid: order.psmbruid
+            }, raw: true, attributes: ['psmbrnme', 'psmbrfnm']
+        })
+       formatted.member_name =  member.psmbrnme,
 
         formatted.order_reference = order.psodrref;
-        formatted.order_amount = order.psodramt;
-        formatted.order_gross = order.psodrgmt;
-        formatted.sst_tax = order.psodrsst;
-        formatted.service_tax = order.psodrstx;
-        formatted.discounted_amount = order.psodrdsa;
-        formatted.member_discount = order.psodrmds;
-        formatted.amount_paid = order.psodrpmt;
+        formatted.order_amount = await common.formatDecimal(order.psodramt);
+        formatted.order_gross = await common.formatDecimal(order.psodrgmt);
+        formatted.sst_tax = await common.formatDecimal(order.psodrsst);
+        formatted.service_tax = await common.formatDecimal(order.psodrstx);
+        formatted.discounted_amount = await common.formatDecimal(order.psodrdsa);
+        formatted.member_discount = await common.formatDecimal(order.psodrmds);
+        formatted.amount_paid = await common.formatDecimal(order.psodrpmt);
         formatted.payment_method = order.psodrpmd;
         formatted.payment_document = order.psdocnme;
         formatted.order_status = order.psodrsts;
         formatted.receipt = order.psodrrcp;
         formatted.external_reference = order.psodrerf;
-        formatted.sst_rate = order.psodrssr;
-        formatted.service_rate = order.psodrstr;
+        formatted.sst_rate = await common.formatDecimal(order.psodrssr);
+        formatted.service_rate = await common.formatDecimal(order.psodrstr);
 
         let description = await common.retrieveSpecificGenCodes(req, "APRV", order.psodrsts);
         if (description && !_.isEmpty('' + description.prgedesc)) formatted.order_status_description = description.prgedesc;
@@ -150,12 +164,12 @@ exports.payment = async (req, res) => {
         if (!doc_obj) return returnError(req, 400, { document: "DOCUMENTNOTFOUND" }, res);
     }
 
-    if (!payment_method || _.isEmpty('' + payment_method)) {
-        return returnError(req, 400, { payment_method: "FIELDISREQUIRED" }, res);
-    } else {
-        let description = await common.retrieveSpecificGenCodes(req, "PMTMTD", payment_method);
-        if (!description || _.isEmpty('' + description.prgedesc)) return returnError(req, 400, { payment_method: "INVALIDDATAVALUE" }, res);
-    }
+    // if (!payment_method || _.isEmpty('' + payment_method)) {
+    //     return returnError(req, 400, { payment_method: "FIELDISREQUIRED" }, res);
+    // } else {
+    //     let description = await common.retrieveSpecificGenCodes(req, "PMTMTD", payment_method);
+    //     if (!description || _.isEmpty('' + description.prgedesc)) return returnError(req, 400, { payment_method: "INVALIDDATAVALUE" }, res);
+    // }
 
     // Find Order
     let order = await psodrmas.findOne({
@@ -167,7 +181,7 @@ exports.payment = async (req, res) => {
     else if (order.psodrtyp != 'M') return returnError(req, 500, "INVALIDORDER", res);
     else {
         await psodrmas.update({
-            psodrpmd: payment_method,
+            psodrpmd: "TRNF",
             psdocnme: document,
             psodrsts: "PEN",
             psodrstd: new Date(),
@@ -242,10 +256,10 @@ exports.payment_approval = async (req, res) => {
                 let member = await psmbrprf.findOne({
                     where: {
                         psmbruid: order.psmbruid
-                    }, raw: true, attributes: ['psmbreml']
+                    }, raw: true, attributes: ['psmbreml', 'psmbrfnm', 'psmbrnme']
                 });
                 let receivers = await common.formatReceiver([member.psmbreml], "EML");
-                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.members_lang : receivers.not_found;
 
                 if (members_with_lang.length > 0) {
                     let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme, psodrnum: order.psodrnum, psodramt: order.psodramt }, "", "", receipt);
@@ -258,8 +272,50 @@ exports.payment_approval = async (req, res) => {
         }
 
         // Send Approve Payment Notification
+        let notipf = await notification_common.getTemplateInformation("PAYAPV", "PSH");
+        if (notipf) {
+            let member = await psmbrprf.findOne({
+                where: {
+                    psmbruid: order.psmbruid
+                }, raw: true, attributes: ['psmbreml', 'psmbrfnm', 'psmbrnme']
+            });
+
+            let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+            let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.members_lang : receivers.not_found;
+
+            if (members_with_lang.length > 0) {
+                let toSend = await common.formatPushRecvContent(members_with_lang, notipf, {
+                    psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                    psodrnum: order.psodrnum
+                });
+
+                await notification_common.expoSendPush(
+                    toSend, "", "PAYAPV", true, "SYS", "", "ACTVTY", "APL", toSend.pskeybdy, "");
+            }
+        }
     } else if (action == 'REJ') {
         // Send Reject Payment Notification
+        let notipf = await notification_common.getTemplateInformation("PAYREJ", "PSH");
+        if (notipf) {
+            let member = await psmbrprf.findOne({
+                where: {
+                    psmbruid: order.psmbruid
+                }, raw: true, attributes: ['psmbreml', 'psmbrfnm', 'psmbrnme']
+            });
+
+            let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+            let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.members_lang : receivers.not_found;
+
+            if (members_with_lang.length > 0) {
+                let toSend = await common.formatPushRecvContent(members_with_lang, notipf, {
+                    psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                    psodrnum: order.psodrnum
+                });
+
+                await notification_common.expoSendPush(
+                    toSend, "", "PAYREJ", true, "SYS", "", "ACTVTY", "APL", toSend.pskeybdy, "");
+            }
+        }
     }
     return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 

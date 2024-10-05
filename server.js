@@ -9,6 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const moment = require("moment");
 const common = require("./common/common");
+const exphbs = require("express-handlebars");
 
 const router = express.Router();
 // ------------  ROUTE DEFINE ----------------- //
@@ -88,9 +89,19 @@ const pssyspar = require('./routes/pssyspar');
 
 const app = express();
 
-// Set up Handlebars -- For Views (Report HTML Format)
-app.engine('hbs', exphbs({ extname: '.hbs' }));
-app.set('view engine', 'hbs');
+// Set up Handlebars view engine
+const hbs = exphbs.create({
+    defaultLayout: false, // Set to false if you do not have a default layout
+    helpers: {
+        // You can add custom helpers here
+    },
+});
+app.engine('handlebars', hbs.engine);
+app.set('view engine', 'handlebars');
+app.set('views', path.join(__dirname, 'views'));
+
+// Middleware to serve static files
+app.use(express.static(path.join(__dirname, 'public')));
 
 const allowedURL = process.env.CORS_URL.split(',');
 app.use(cors({
@@ -258,4 +269,4 @@ backupJob.backupDB();
 const port = process.env.PORT || 8080;
 
 console.log('===Server Start===')
-app.listen(port, () => console.log(`Server running on Port ${port}`));
+app.listen(port, () => console.log(new Date() + `\nServer running on Port ${port}`));
