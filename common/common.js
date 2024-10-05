@@ -2918,7 +2918,7 @@ async function formatReceiver(email, channel) {
           });
           if (member) {
             let app_token = "";
-            if (channel = "PSH") {
+            if (channel == "PSH") {
               let user = await psusrprf.findOne({
                 where: {
                   psusrunm: member.psmbreml
