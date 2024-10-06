@@ -1603,8 +1603,10 @@ exports.update = async (req, res) => {
               {
                 psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
                 psaplref:req.body.id,
-                id:req.body.id,
-              }
+              },{
+  id:req.body.id,
+
+}
             );
 
             await notification_common.expoSendPush(
