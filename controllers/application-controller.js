@@ -1833,7 +1833,7 @@ exports.delete = (req, res) => {
                                                               i++
                                                             ) {
                                                               if (
-                                                                existsSync(
+                                                                fs.existsSync(
                                                                   generalConfig.applicationDocument +
                                                                     docs[i]
                                                                       .psdocnme
