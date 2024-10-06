@@ -108,7 +108,7 @@ exports.list_payment = async (req, res) => {
       });
 
       let apl = await psmbrapl.findOne({
-        where: { psmbruid: order.psmbruid },
+        where: { psmbruid: obj.psmbruid },
         raw: true,
       });
 
