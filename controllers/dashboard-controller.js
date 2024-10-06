@@ -42,7 +42,7 @@ exports.main = async (req, res) => {
     const memberTiersResult = await listMemberTier(
       today,
       tiers[i].pstiecde,
-      false
+      true
     );
     memberTiersArray.push({
       pstiecde: tiers[i].pstiecde,
@@ -55,7 +55,7 @@ exports.main = async (req, res) => {
     // tierSales += parseFloat(memberTiersResult.totalSales)
   }
 
-  let awaitingApproval = await listMemberTier(today, "PEN", false);
+  let awaitingApproval = await listMemberTier(today, "PEN", true);
 
   memberTiersArray.unshift({
     pstiecde: "PEN",
