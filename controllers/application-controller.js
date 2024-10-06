@@ -550,8 +550,10 @@ exports.create = async (req, res) => {
                           );
 
                         if (notipf) {
-
-                          let member = await psmbrprf.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
+                          let member = await psmbrprf.findOne({
+                            where: { psmbruid: req.body.psmbruid },
+                            raw: true,
+                          });
                           let receivers = await common.formatReceiver(
                             [member.psmbreml],
                             "PSH"
@@ -1561,67 +1563,112 @@ exports.update = async (req, res) => {
         attributes: ["psmbrcls"],
       });
       if (member.psmbrcls === "Y") {
-        let notipf = await psnotipf.findOne({
-          where: {
-            psnotcde:
-              req.body.psaplsts.psrqtsts === "APV" ? "APLAPC" : "APLREJ",
-          },
-          raw: true,
-        });
-        let user = await psusrprf.findOne({
-          where: { psmbruid: application.psmbruid },
-          raw: true,
-          attributes: ["psusreml"],
-        });
+       
 
-        let message = "";
         if (req.body.psaplsts == "APV") {
-          let trc = await pstrcpar.findOne({
-            where: { pstrccde: "SAFETY" },
-            raw: true,
-            attributes: ["pstrcdsc"],
-          });
-          message = await common.formatTemplate(notipf, 1, {
-            pstrcdsc: trc.pstrcdsc,
-          });
-        } else message = await common.formatTemplate(notipf, 1, {});
+          let notipf = await notification_common.getTemplateInformation(
+            "APLAPV",
+            "PSH"
+          );
 
-        await general
-          .sendEmail(
-            req,
-            user.psusreml,
-            message.title,
-            message.msg,
-            "MBR",
-            true,
-            "",
-            "",
-            "",
-            [],
-            ""
-          )
-          .catch(async (err) => {
-            // await t.rollback();
-            // errFlag = true;
+          if (notipf) {
+            let member = await psmbrprf.findOne({
+              where: { psmbruid: req.body.psmbruid },
+              raw: true,
+            });
+            let receivers = await common.formatReceiver(
+              [member.psmbreml],
+              "PSH"
+            );
+            let members_with_lang =
+              receivers &&
+              receivers.members_lang &&
+              receivers.members_lang.length > 0
+                ? receivers.members_lang
+                : receivers.not_found;
 
-            console.log("Send Email Error");
-            console.log(err);
-            // return returnError(req, 500, "SENDEMAILERROR", res);
-          });
+            if (members_with_lang.length > 0) {
+              let trc = await pstrcpar.findOne({
+                where: { pstrccde: "SAFETY" },
+                raw: true,
+                attributes: ["pstrcdsc"],
+              });
+              let toSend = await common.formatPushRecvContent(
+                members_with_lang,
+                notipf,
+                {
+                  psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                  // psaplref,
+                }
+              );
 
-        await general
-          .appPush(
-            message.title,
-            message.msg,
-            application.psmbruid,
-            "SYS",
-            user.psapptkn
-          )
-          .catch((err) => {
-            console.log("Send Notification Error");
-            console.log(err);
-            return returnError(req, 500, "SENDNOTIFICATIONERROR", res);
-          });
+              await notification_common.expoSendPush(
+                toSend,
+                "",
+                "APLAPV",
+                true,
+                "SYS",
+                "",
+                "ACTVTY",
+                "APL",
+                toSend.pskeybdy,
+                ""
+              );
+            }
+          }
+        }
+        if (req.body.psaplsts == "REJ") {
+          let notipf = await notification_common.getTemplateInformation(
+            "APLREJ",
+            "PSH"
+          );
+
+          if (notipf) {
+            let member = await psmbrprf.findOne({
+              where: { psmbruid: req.body.psmbruid },
+              raw: true,
+            });
+            let receivers = await common.formatReceiver(
+              [member.psmbreml],
+              "PSH"
+            );
+            let members_with_lang =
+              receivers &&
+              receivers.members_lang &&
+              receivers.members_lang.length > 0
+                ? receivers.members_lang
+                : receivers.not_found;
+
+            if (members_with_lang.length > 0) {
+              let trc = await pstrcpar.findOne({
+                where: { pstrccde: "SAFETY" },
+                raw: true,
+                attributes: ["pstrcdsc"],
+              });
+              let toSend = await common.formatPushRecvContent(
+                members_with_lang,
+                notipf,
+                {
+                  psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                  psaplref: req.body.id,
+                }
+              );
+
+              await notification_common.expoSendPush(
+                toSend,
+                "",
+                "APLREJ",
+                true,
+                "SYS",
+                "",
+                "ACTVTY",
+                "APL",
+                toSend.pskeybdy,
+                ""
+              );
+            }
+          }
+        }
       }
     }
 
