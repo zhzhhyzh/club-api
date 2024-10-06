@@ -1557,12 +1557,12 @@ exports.update = async (req, res) => {
     }
 
     if (req.body.psaplsts === "APV" || req.body.psaplsts === "REJ") {
-      let member = await psmbrprf.findOne({
-        where: { psmbruid: req.body.psmbruid },
-        raw: true,
-        attributes: ["psmbrcls"],
-      });
-      if (member.psmbrcls === "Y") {
+      // let member = await psmbrprf.findOne({
+      //   where: { psmbruid: req.body.psmbruid },
+      //   raw: true,
+      //   attributes: ["psmbrcls"],
+      // });
+      // if (member.psmbrcls === "Y") {
        
 
         if (req.body.psaplsts == "APV") {
@@ -1669,7 +1669,7 @@ exports.update = async (req, res) => {
             }
           }
         }
-      }
+      // }
     }
 
     if (req.body.psaplsts === "APV") {
