@@ -87,10 +87,10 @@ module.exports = (sequelize, Sequelize) => {
       defaultValue: ""
       // Member Full Name as Per NRIC
     },
-    psmbrcac: {
-      type: Sequelize.DECIMAL(15, 2),
-      defaultValue: 0
-      // Member Accumulated Spending Amount
+    psmbrcls: {
+      type: Sequelize.STRING(1),
+      defaultValue: 'N'
+      // Member Attended Class? (YESORNO)
     },
     crtuser: {
       type: Sequelize.STRING(255)

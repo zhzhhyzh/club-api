@@ -30,6 +30,7 @@ const general = require("../common/general");
 const notification_common = require("../common/notification_common");
 const file_common = require("../common/file_common");
 const order_common = require("../common/order_common");
+const member_common = require("../common/member_common");
 
 // Input Validation
 const validateApplicationInput = require("../validation/application-validation");
@@ -1567,16 +1568,17 @@ exports.update = async (req, res) => {
       
 
       if (req.body.psaplsts == "APV") {
+        let member = await psmbrprf.findOne({
+          where: { psmbruid: application.psmbruid },
+          raw: true,
+        });
         let notipf = await notification_common.getTemplateInformation(
-          "APLAPV",
+          member.psmbrcls==="Y"?"APLAPC":"APLAPV",
           "PSH"
         );
 
         if (notipf) {
-          let member = await psmbrprf.findOne({
-            where: { psmbruid: application.psmbruid },
-            raw: true,
-          });
+      
           let receivers = await common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
@@ -1603,7 +1605,7 @@ exports.update = async (req, res) => {
             await notification_common.expoSendPush(
               toSend,
               "",
-              "APLAPV",
+              member.psmbrcls==="Y"?"APLAPC":"APLAPV",
               true,
               "SYS",
               "",
@@ -1668,19 +1670,8 @@ exports.update = async (req, res) => {
     }
 
     if (req.body.psaplsts === "APV") {
-      await psmbrprf
-        .update(
-          {
-            psmbrtyp: application.psapltyp,
-          },
-          { where: { psmbruid: application.psmbruid }, transaction: t }
-        )
-
-        .catch(async (err) => {
-          console.log(err);
-          await t.rollback();
-          return returnError(req, 500, "UNEXPECTEDERROR", res);
-        });
+      await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
+      await order_common.issue_cashback(application.psmbruid)
     }
     await t.commit();
 
@@ -1838,31 +1829,38 @@ exports.delete = (req, res) => {
                                                               "psmbrapl",
                                                               null,
                                                               null,
-                                                              apl.psaplref,
+                                                              apl.psaplref||"",
                                                               "D",
                                                               req.user.psusrunm
                                                             );
-                                                            fs.unlinkSync(
+                                                            if(fs.existsSync(generalConfig.applicantImage +
+                                                              apl.psaplpic))fs.unlinkSync(
                                                               generalConfig.applicantImage +
                                                                 apl.psaplpic
                                                             );
 
-                                                            if (spo)
+                                                            if (spo){
                                                               common.writeMntLog(
                                                                 "psmbrspo",
                                                                 null,
                                                                 null,
-                                                                spo.psaplref,
+                                                                spo.psaplref||"",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
                                                               );
+                                                             if(fs.existsSync(generalConfig.applicantImage +
+                                                              spo.psspopic)) fs.unlinkSync(
+                                                                generalConfig.applicantImage +
+                                                                spo.psspopic
+                                                              );
+                                                            }
                                                             if (com)
                                                               common.writeMntLog(
                                                                 "psmbrcom",
                                                                 null,
                                                                 null,
-                                                                com.psaplref,
+                                                                com.psaplref||"",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1876,7 +1874,7 @@ exports.delete = (req, res) => {
                                                                 "psmbradr",
                                                                 null,
                                                                 null,
-                                                                id +
+                                                                id + "-" +
                                                                   adr[i]
                                                                     .psadrtyp,
                                                                 "D",
@@ -1906,7 +1904,7 @@ exports.delete = (req, res) => {
                                                                 "psmbrfap",
                                                                 null,
                                                                 null,
-                                                                fap[i].psfapsnm,
+                                                                fap[i].psfapsnm||"",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1953,7 +1951,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 docs[i]
-                                                                  .psdocfnm,
+                                                                  .psdocfnm||"",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
