@@ -75,6 +75,11 @@ module.exports = function validateApplicationInput(data, type) {
   // } else if (type == 'A' && !Validator.isEmpty(data.psaplref) && data.psaplref.length > 255)
   //   errors.psaplref = "INVALIDVALUELENGTH&10";
 
+  if (Validator.isEmpty(data.psmbruid)) {
+    errors.psmbruid = "FIELDISREQUIRED";
+  } else {
+    if (data.psmbruid.length > 255) errors.psmbruid = 'INVALIDVALUELENGTH&255';
+  }
   if (Validator.isEmpty(data.psaplnme)) {
     errors.psaplnme = "FIELDISREQUIRED";
   } else {
