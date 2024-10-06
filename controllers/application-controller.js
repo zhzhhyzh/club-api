@@ -16,6 +16,7 @@ const pstiepar = db.pstiepar;
 const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const pstrcpar = db.pstrcpar;
+const psodrmas = db.psodrmas;
 
 // Common Function
 const Op = db.Sequelize.Op;
