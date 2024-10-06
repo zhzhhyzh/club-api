@@ -173,7 +173,8 @@ function adjust_member_tier(member_id, tier) {
     let create_option = {
       psmbrtie: tier,
       psmbrind: "U",
-      pstieacm: 0
+      pstieacm: 0,
+      psmbruid: member_id
     }
     if (!current_tier && !_.isEmpty('' + current_tier)) create_option.psmbrpte = current_tier.psmbrtie;
 

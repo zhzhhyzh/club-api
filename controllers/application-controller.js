@@ -1540,6 +1540,8 @@ exports.update = async (req, res) => {
       where: { psaplref: req.body.id },
       raw: true,
     });
+
+    console.log(application,"APPPPPLL")
     if (req.body.psaplsts !== application.psaplsts) {
       await psmbrapl
         .update(
