@@ -543,6 +543,52 @@ exports.create = async (req, res) => {
                             });
                           mntlogs.push(psaplref + "-" + gencodes[i].prgecode);
                         }
+                        let notipf =
+                          await notification_common.getTemplateInformation(
+                            "APLSUB",
+                            "PSH"
+                          );
+
+                        if (notipf) {
+
+                          let member = await psmbrprf.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
+                          let receivers = await common.formatReceiver(
+                            [member.psmbreml],
+                            "PSH"
+                          );
+                          let members_with_lang =
+                            receivers &&
+                            receivers.members_lang &&
+                            receivers.members_lang.length > 0
+                              ? receivers.members_lang
+                              : receivers.not_found;
+
+                          if (members_with_lang.length > 0) {
+                            let toSend = await common.formatPushRecvContent(
+                              members_with_lang,
+                              notipf,
+                              {
+                                psmbrnme: member.psmbrfnm
+                                  ? member.psmbrfnm
+                                  : member.psmbrnme,
+                                psaplref,
+                              }
+                            );
+
+                            await notification_common.expoSendPush(
+                              toSend,
+                              "",
+                              "APLSUB",
+                              true,
+                              "SYS",
+                              "",
+                              "ACTVTY",
+                              "APL",
+                              toSend.pskeybdy,
+                              ""
+                            );
+                          }
+                        }
                         await t.commit();
 
                         let created = data.get({ plain: true });
@@ -1577,6 +1623,22 @@ exports.update = async (req, res) => {
             return returnError(req, 500, "SENDNOTIFICATIONERROR", res);
           });
       }
+    }
+
+    if (req.body.psaplsts === "APV") {
+      await psmbrprf
+        .update(
+          {
+            psmbrtyp: application.psapltyp,
+          },
+          { transaction: t }
+        )
+
+        .catch(async (err) => {
+          console.log(err);
+          await t.rollback();
+          return returnError(req, 500, "UNEXPECTEDERROR", res);
+        });
     }
     await t.commit();
 
