@@ -1577,45 +1577,45 @@ exports.update = async (req, res) => {
           "PSH"
         );
 
-        // if (notipf) {
+        if (notipf) {
       
-        //   let receivers = await common.formatReceiver([member.psmbreml], "PSH");
-        //   let members_with_lang =
-        //     receivers &&
-        //     receivers.members_lang &&
-        //     receivers.members_lang.length > 0
-        //       ? receivers.members_lang
-        //       : receivers.not_found;
+          let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+          let members_with_lang =
+            receivers &&
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
+              ? receivers.members_lang
+              : receivers.not_found;
 
-        //   if (members_with_lang.length > 0) {
-        //     let trc = await pstrcpar.findOne({
-        //       where: { pstrccde: "SAFETY" },
-        //       raw: true,
-        //       attributes: ["pstrcdsc"],
-        //     });
-        //     let toSend = await common.formatPushRecvContent(
-        //       members_with_lang,
-        //       notipf,
-        //       {
-        //         psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
-        //         // psaplref,
-        //       }
-        //     );
+          if (members_with_lang.length > 0) {
+            let trc = await pstrcpar.findOne({
+              where: { pstrccde: "SAFETY" },
+              raw: true,
+              attributes: ["pstrcdsc"],
+            });
+            // let toSend = await common.formatPushRecvContent(
+            //   members_with_lang,
+            //   notipf,
+            //   {
+            //     psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+            //     // psaplref,
+            //   }
+            // );
 
-        //     await notification_common.expoSendPush(
-        //       toSend,
-        //       "",
-        //       member.psmbrcls==="Y"?"APLAPC":"APLAPV",
-        //       true,
-        //       "SYS",
-        //       "",
-        //       "ACTVTY",
-        //       "APL",
-        //       toSend.pskeybdy,
-        //       ""
-        //     );
-        //   }
-        // }
+            // await notification_common.expoSendPush(
+            //   toSend,
+            //   "",
+            //   member.psmbrcls==="Y"?"APLAPC":"APLAPV",
+            //   true,
+            //   "SYS",
+            //   "",
+            //   "ACTVTY",
+            //   "APL",
+            //   toSend.pskeybdy,
+            //   ""
+            // );
+          }
+        }
       }
       if (req.body.psaplsts == "REJ") {
         let notipf = await notification_common.getTemplateInformation(
@@ -1670,8 +1670,8 @@ exports.update = async (req, res) => {
     }
 
     if (req.body.psaplsts === "APV") {
-      // await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
-      // await order_common.issue_cashback(application.psmbruid)
+      await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
+      await order_common.issue_cashback(application.psmbruid)
     }
     await t.commit();
 
