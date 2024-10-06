@@ -1593,14 +1593,14 @@ exports.update = async (req, res) => {
               raw: true,
               attributes: ["pstrcdsc"],
             });
-            let toSend = await common.formatPushRecvContent(
-              members_with_lang,
-              notipf,
-              {
-                psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
-                // psaplref,
-              }
-            );
+            // let toSend = await common.formatPushRecvContent(
+            //   members_with_lang,
+            //   notipf,
+            //   {
+            //     psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+            //     // psaplref,
+            //   }
+            // );
 
             // await notification_common.expoSendPush(
             //   toSend,
@@ -1670,8 +1670,8 @@ exports.update = async (req, res) => {
     }
 
     if (req.body.psaplsts === "APV") {
-      await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
-      await order_common.issue_cashback(application.psmbruid)
+      // await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
+      // await order_common.issue_cashback(application.psmbruid)
     }
     await t.commit();
 
