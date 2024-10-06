@@ -610,7 +610,7 @@ const listMemberTier = async (start, tier, ltdInd) => {
     if (tier === "PEN") {
       let option2 = {};
       option2.psaplsts = ["PPY", "PEN"];
-      if (ltdInd) {
+      if (!ltdInd) {
         option2.psapldat = {
           [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
         };
