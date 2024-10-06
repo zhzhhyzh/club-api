@@ -1602,7 +1602,7 @@ exports.update = async (req, res) => {
               notipf,
               {
                 psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
-                // psaplref,
+                psaplref:req.body.id,
               }
             );
 
