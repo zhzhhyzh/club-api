@@ -31,6 +31,7 @@ const notification_common = require("../common/notification_common");
 const file_common = require("../common/file_common");
 const order_common = require("../common/order_common");
 const member_common = require("../common/member_common");
+const wallet_common = require("../common/wallet_common");
 
 // Input Validation
 const validateApplicationInput = require("../validation/application-validation");
@@ -1541,7 +1542,6 @@ exports.update = async (req, res) => {
       raw: true,
     });
 
-    console.log(application,"APPPPPLL")
     if (req.body.psaplsts !== application.psaplsts) {
       await psmbrapl
         .update(
@@ -1595,27 +1595,29 @@ exports.update = async (req, res) => {
               raw: true,
               attributes: ["pstrcdsc"],
             });
-            // let toSend = await common.formatPushRecvContent(
-            //   members_with_lang,
-            //   notipf,
-            //   {
-            //     psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
-            //     // psaplref,
-            //   }
-            // );
+            console.log("NOTPIF",notipf)
+            console.log("MEMBER",member)
+            let toSend = await common.formatPushRecvContent(
+              members_with_lang,
+              notipf,
+              {
+                psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                // psaplref,
+              }
+            );
 
-            // await notification_common.expoSendPush(
-            //   toSend,
-            //   "",
-            //   member.psmbrcls==="Y"?"APLAPC":"APLAPV",
-            //   true,
-            //   "SYS",
-            //   "",
-            //   "ACTVTY",
-            //   "APL",
-            //   toSend.pskeybdy,
-            //   ""
-            // );
+            await notification_common.expoSendPush(
+              toSend,
+              "",
+              member.psmbrcls==="Y"?"APLAPC":"APLAPV",
+              true,
+              "SYS",
+              "",
+              "ACTVTY",
+              "APL",
+              toSend.pskeybdy,
+              ""
+            );
           }
         }
       }
@@ -1673,7 +1675,9 @@ exports.update = async (req, res) => {
 
     if (req.body.psaplsts === "APV") {
       await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
-      // await order_common.issue_cashback(application.psmbruid)
+      let order = await psodrmas.findOne({where:{psodrerf:application.psaplref}})
+      if(order)await order_common.issue_cashback(order.psodrref)
+        else wallet_common.wallet_generation(application.psmbruid)
     }
     await t.commit();
 
