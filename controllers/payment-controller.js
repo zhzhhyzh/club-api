@@ -124,6 +124,7 @@ exports.list_payment = async (req, res) => {
       order_amount: await common.formatDecimal(parseFloat(obj.psodramt)),
       order_date: obj.psodrdat,
       order_status: obj.psodrsts,
+      application_no: obj.psodrerf,
       status_description: obj.psodrstsdsc,
     });
   }
