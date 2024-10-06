@@ -1563,112 +1563,107 @@ exports.update = async (req, res) => {
       //   attributes: ["psmbrcls"],
       // });
       // if (member.psmbrcls === "Y") {
-       
 
-        if (req.body.psaplsts == "APV") {
-          let notipf = await notification_common.getTemplateInformation(
-            "APLAPV",
-            "PSH"
-          );
+      
 
-          if (notipf) {
-            let member = await psmbrprf.findOne({
-              where: { psmbruid: req.body.psmbruid },
+      if (req.body.psaplsts == "APV") {
+        let notipf = await notification_common.getTemplateInformation(
+          "APLAPV",
+          "PSH"
+        );
+
+        if (notipf) {
+          let member = await psmbrprf.findOne({
+            where: { psmbruid: application.psmbruid },
+            raw: true,
+          });
+          let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+          let members_with_lang =
+            receivers &&
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
+              ? receivers.members_lang
+              : receivers.not_found;
+
+          if (members_with_lang.length > 0) {
+            let trc = await pstrcpar.findOne({
+              where: { pstrccde: "SAFETY" },
               raw: true,
+              attributes: ["pstrcdsc"],
             });
-            let receivers = await common.formatReceiver(
-              [member.psmbreml],
-              "PSH"
+            let toSend = await common.formatPushRecvContent(
+              members_with_lang,
+              notipf,
+              {
+                psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                // psaplref,
+              }
             );
-            let members_with_lang =
-              receivers &&
-              receivers.members_lang &&
-              receivers.members_lang.length > 0
-                ? receivers.members_lang
-                : receivers.not_found;
 
-            if (members_with_lang.length > 0) {
-              let trc = await pstrcpar.findOne({
-                where: { pstrccde: "SAFETY" },
-                raw: true,
-                attributes: ["pstrcdsc"],
-              });
-              let toSend = await common.formatPushRecvContent(
-                members_with_lang,
-                notipf,
-                {
-                  psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
-                  // psaplref,
-                }
-              );
-
-              await notification_common.expoSendPush(
-                toSend,
-                "",
-                "APLAPV",
-                true,
-                "SYS",
-                "",
-                "ACTVTY",
-                "APL",
-                toSend.pskeybdy,
-                ""
-              );
-            }
+            await notification_common.expoSendPush(
+              toSend,
+              "",
+              "APLAPV",
+              true,
+              "SYS",
+              "",
+              "ACTVTY",
+              "APL",
+              toSend.pskeybdy,
+              ""
+            );
           }
         }
-        if (req.body.psaplsts == "REJ") {
-          let notipf = await notification_common.getTemplateInformation(
-            "APLREJ",
-            "PSH"
-          );
+      }
+      if (req.body.psaplsts == "REJ") {
+        let notipf = await notification_common.getTemplateInformation(
+          "APLREJ",
+          "PSH"
+        );
 
-          if (notipf) {
-            let member = await psmbrprf.findOne({
-              where: { psmbruid: req.body.psmbruid },
+        if (notipf) {
+          let member = await psmbrprf.findOne({
+            where: { psmbruid: application.psmbruid },
+            raw: true,
+          });
+          let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+          let members_with_lang =
+            receivers &&
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
+              ? receivers.members_lang
+              : receivers.not_found;
+
+          if (members_with_lang.length > 0) {
+            let trc = await pstrcpar.findOne({
+              where: { pstrccde: "SAFETY" },
               raw: true,
+              attributes: ["pstrcdsc"],
             });
-            let receivers = await common.formatReceiver(
-              [member.psmbreml],
-              "PSH"
+            let toSend = await common.formatPushRecvContent(
+              members_with_lang,
+              notipf,
+              {
+                psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                psaplref: req.body.id,
+              }
             );
-            let members_with_lang =
-              receivers &&
-              receivers.members_lang &&
-              receivers.members_lang.length > 0
-                ? receivers.members_lang
-                : receivers.not_found;
 
-            if (members_with_lang.length > 0) {
-              let trc = await pstrcpar.findOne({
-                where: { pstrccde: "SAFETY" },
-                raw: true,
-                attributes: ["pstrcdsc"],
-              });
-              let toSend = await common.formatPushRecvContent(
-                members_with_lang,
-                notipf,
-                {
-                  psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
-                  psaplref: req.body.id,
-                }
-              );
-
-              await notification_common.expoSendPush(
-                toSend,
-                "",
-                "APLREJ",
-                true,
-                "SYS",
-                "",
-                "ACTVTY",
-                "APL",
-                toSend.pskeybdy,
-                ""
-              );
-            }
+            await notification_common.expoSendPush(
+              toSend,
+              "",
+              "APLREJ",
+              true,
+              "SYS",
+              "",
+              "ACTVTY",
+              "APL",
+              toSend.pskeybdy,
+              ""
+            );
           }
         }
+      }
       // }
     }
 
@@ -1678,7 +1673,7 @@ exports.update = async (req, res) => {
           {
             psmbrtyp: application.psapltyp,
           },
-          { transaction: t }
+          { where: { psmbruid: application.psmbruid }, transaction: t }
         )
 
         .catch(async (err) => {
