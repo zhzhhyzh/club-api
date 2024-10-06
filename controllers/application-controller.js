@@ -1673,7 +1673,7 @@ exports.update = async (req, res) => {
 
     if (req.body.psaplsts === "APV") {
       await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
-      await order_common.issue_cashback(application.psmbruid)
+      // await order_common.issue_cashback(application.psmbruid)
     }
     await t.commit();
 
