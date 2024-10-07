@@ -321,6 +321,10 @@ exports.payment_approval = async (req, res) => {
   await psodrmas.update(
     {
       psodrsts: action,
+      psodrdsa: req.body.psodrdsa,
+      psodramt: req.body.psodramt,
+      psdocnme: req.body.psdocnme,
+      psodrsts: action,
       psodrstd: new Date(),
     },
     {
