@@ -557,7 +557,7 @@ exports.create = async (req, res) => {
                             where: { psmbruid: req.body.psmbruid },
                             raw: true,
                           });
-                          let receivers = await common.formatReceiver(
+                          let receivers = await notification_common.formatReceiver(
                             [member.psmbreml],
                             "PSH"
                           );
@@ -569,7 +569,7 @@ exports.create = async (req, res) => {
                               : receivers.not_found;
 
                           if (members_with_lang.length > 0) {
-                            let toSend = await common.formatPushRecvContent(
+                            let toSend = await notification_common.formatPushRecvContent(
                               members_with_lang,
                               notipf,
                               {
@@ -1658,7 +1658,7 @@ exports.update = async (req, res) => {
         );
 
         if (notipf) {
-          let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+          let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
               receivers.members_lang &&
@@ -1674,7 +1674,7 @@ exports.update = async (req, res) => {
             });
             console.log("NOTPIF", notipf);
             console.log("MEMBER", member);
-            let toSend = await common.formatPushRecvContent(
+            let toSend = await notification_common.formatPushRecvContent(
               members_with_lang,
               notipf,
               {
@@ -1712,7 +1712,7 @@ exports.update = async (req, res) => {
             where: { psmbruid: application.psmbruid },
             raw: true,
           });
-          let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+          let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
               receivers.members_lang &&
@@ -1726,7 +1726,7 @@ exports.update = async (req, res) => {
               raw: true,
               attributes: ["pstrcdsc"],
             });
-            let toSend = await common.formatPushRecvContent(
+            let toSend = await notification_common.formatPushRecvContent(
               members_with_lang,
               notipf,
               {
@@ -2926,14 +2926,14 @@ exports.app_application = async (req, res) => {
       "PSH"
     );
     if (notipf) {
-      let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+      let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
       let members_with_lang =
         receivers && receivers.members_lang && receivers.members_lang.length > 0
           ? receivers.members_lang
           : receivers.not_found;
 
       if (members_with_lang && members_with_lang.length > 0) {
-        let toSend = await common.formatPushRecvContent(
+        let toSend = await notification_common.formatPushRecvContent(
           members_with_lang,
           notipf,
           {
