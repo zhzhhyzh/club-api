@@ -61,9 +61,10 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref,
   return new Promise(async (resolve, reject) => {
     // Find Wallet
     let wallet = await wallet_balance_by_wallet(wallet_id);
-    if (wallet && wallet.length > 0) {
-      wallet = wallet[0];
+    if (Array.isArray(wallet) && wallet.length > 0) wallet = wallet = [0];
 
+    if (wallet) {
+      // wallet = wallet[0];
       // Find Transaction Code
       let trns_code = await pstrnscd.findOne({
         where: {

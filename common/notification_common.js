@@ -1074,13 +1074,13 @@ async function expoSendPush(
         // Get Receivers Information
         let member = await psmbrprf.findOne({
           where: {
-            psmbreml: recv.receivers_uid[0]
+            psmbreml: recv.receivers[0]
           }, raw: true, attributes: ['psmbruid']
         });
 
         let user = await psusrprf.findOne({
           where: {
-            psusrunm: recv.receivers_uid[0]
+            psusrunm: recv.receivers[0]
           }, raw: true, attributes: ['psapptkn']
         });
 
@@ -1202,7 +1202,7 @@ function sendPushNotification(expoPushTokens, body, title, type, pushNotkeyBody,
     let notifications = [];
     if (Expo.isExpoPushToken(expoPushTokens)) {
       notifications.push({
-        to: pushToken,
+        to: expoPushTokens,
         sound: isSilent ? null : "default",
         title: title,
         body: body,

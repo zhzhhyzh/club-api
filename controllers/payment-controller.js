@@ -491,14 +491,14 @@ exports.payment_approval = async (req, res) => {
                 attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
             });
 
-            let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+            let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
             let members_with_lang =
                 receivers && receivers.members_lang && receivers.members_lang.length > 0
                     ? receivers.members_lang
                     : receivers.not_found;
 
             if (members_with_lang.length > 0) {
-                let toSend = await common.formatPushRecvContent(
+                let toSend = await notification_common.formatPushRecvContent(
                     members_with_lang,
                     notipf,
                     {
@@ -566,14 +566,14 @@ exports.payment_approval = async (req, res) => {
                 attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
             });
 
-            let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+            let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
             let members_with_lang =
                 receivers && receivers.members_lang && receivers.members_lang.length > 0
                     ? receivers.members_lang
                     : receivers.not_found;
 
             if (members_with_lang.length > 0) {
-                let toSend = await common.formatPushRecvContent(
+                let toSend = await notification_common.formatPushRecvContent(
                     members_with_lang,
                     notipf,
                     {
