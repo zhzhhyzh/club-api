@@ -639,20 +639,9 @@ async function formatReceiver(email, channel) {
             attributes: ["psmbreml", "psmbrpln", "psmbruid"],
           });
           if (member) {
-            let app_token = "";
-            if (channel == "PSH") {
-              let user = await psusrprf.findOne({
-                where: {
-                  psusrunm: member.psmbreml
-                }, raw: true, attributes: ['psapptkn']
-              })
-
-              members.push(user.psapptkn);
-              app_token = user.psapptkn;
-            } else members.push(member.psmbreml);
-
+            members.push(member.psmbreml);
             member_pref_lang.push({
-              to: channel == 'PSH' ? app_token : member.psmbreml,
+              to: member.psmbreml,
               pref_lang: member.psmbrpln,
               uid: member.psmbruid,
             });
@@ -1089,6 +1078,12 @@ async function expoSendPush(
           }, raw: true, attributes: ['psmbruid']
         });
 
+        let user = await psusrprf.findOne({
+          where: {
+            psusrunm: recv.receivers_uid[0]
+          }, raw: true, attributes: ['psapptkn']
+        });
+
         let success = false;
         // Format Expo Params -- Silent Push?
         let isSilent = false;
@@ -1122,12 +1117,16 @@ async function expoSendPush(
           }
         } else isSilent = false;
 
-        let push_status = await sendPushNotification(recv.receivers[0], recv.content, recv.title, recv.type, pushNotkeyBody, isSilent);
-        if (push_status) {
-          sent = sent + 1;
-          success = true;
-        }
-        else failed = failed + 1;
+        if (user && user.psapptkn) {
+          let push_status = await sendPushNotification(user.psapptkn, recv.content, recv.title, recv.type, pushNotkeyBody, isSilent).catch(err => {
+            return false;
+          });
+          if (push_status) {
+            sent = sent + 1;
+            success = true;
+          }
+          else failed = failed + 1;
+        } else failed = failed + 1;
 
         // Write Notification Delivery Log
         ref = !ref || _.isEmpty(ref) ? uuidv4() : ref;
