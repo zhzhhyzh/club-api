@@ -563,8 +563,8 @@ exports.create = async (req, res) => {
                           );
                           let members_with_lang =
                             receivers &&
-                            receivers.members_lang &&
-                            receivers.members_lang.length > 0
+                              receivers.members_lang &&
+                              receivers.members_lang.length > 0
                               ? receivers.members_lang
                               : receivers.not_found;
 
@@ -1661,8 +1661,8 @@ exports.update = async (req, res) => {
           let receivers = await common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
-            receivers.members_lang &&
-            receivers.members_lang.length > 0
+              receivers.members_lang &&
+              receivers.members_lang.length > 0
               ? receivers.members_lang
               : receivers.not_found;
 
@@ -1715,8 +1715,8 @@ exports.update = async (req, res) => {
           let receivers = await common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
-            receivers.members_lang &&
-            receivers.members_lang.length > 0
+              receivers.members_lang &&
+              receivers.members_lang.length > 0
               ? receivers.members_lang
               : receivers.not_found;
 
@@ -1921,19 +1921,19 @@ exports.delete = (req, res) => {
                                                               null,
                                                               null,
                                                               apl.psaplref ||
-                                                                "",
+                                                              "",
                                                               "D",
                                                               req.user.psusrunm
                                                             );
                                                             if (
                                                               fs.existsSync(
                                                                 generalConfig.applicantImage +
-                                                                  apl.psaplpic
+                                                                apl.psaplpic
                                                               )
                                                             )
                                                               fs.unlinkSync(
                                                                 generalConfig.applicantImage +
-                                                                  apl.psaplpic
+                                                                apl.psaplpic
                                                               );
 
                                                             if (spo) {
@@ -1942,7 +1942,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 spo.psaplref ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1950,12 +1950,12 @@ exports.delete = (req, res) => {
                                                               if (
                                                                 fs.existsSync(
                                                                   generalConfig.applicantImage +
-                                                                    spo.psspopic
+                                                                  spo.psspopic
                                                                 )
                                                               )
                                                                 fs.unlinkSync(
                                                                   generalConfig.applicantImage +
-                                                                    spo.psspopic
+                                                                  spo.psspopic
                                                                 );
                                                             }
                                                             if (com)
@@ -1964,7 +1964,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 com.psaplref ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1979,9 +1979,9 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 id +
-                                                                  "-" +
-                                                                  adr[i]
-                                                                    .psadrtyp,
+                                                                "-" +
+                                                                adr[i]
+                                                                  .psadrtyp,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -2011,7 +2011,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 fap[i]
                                                                   .psfapsnm ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -2059,7 +2059,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 docs[i]
                                                                   .psdocfnm ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -3556,9 +3556,16 @@ function validate_company_information(req, company_information) {
     ) {
       err_ind = true;
       errors.company_position = "FIELDISREQUIRED";
-    } else if (company_information.company_position.length > 255) {
-      err_ind = true;
-      errors.company_position = "INVALIDVALUELENGTH&255";
+    } else {
+      let description = await common.retrieveSpecificGenCodes(
+        req,
+        "POSITION",
+        company_information.company_position
+      );
+      if (!description || _.isEmpty("" + description.prgedesc)) {
+        err_ind = true;
+        errors.company_position = "INVALIDDATAVALUE";
+      }
     }
 
     if (err_ind) return resolve({ error: true, errors });
