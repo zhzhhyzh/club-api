@@ -467,6 +467,7 @@ exports.create = async (req, res) => {
                       pscomadc: req.body.pscomadc,
                       pscomads: req.body.pscomads,
                       pscompos: req.body.pscompos,
+                      pscomocp: req.body.pscomocp,
                       crtuser: req.user.psusrunm,
                       mntuser: req.user.psusrunm,
                     },
@@ -1111,6 +1112,7 @@ exports.update = async (req, res) => {
                             pscomadc: req.body.pscomadc,
                             pscomads: req.body.pscomads,
                             pscompos: req.body.pscompos,
+                            pscomocp: req.body.pscomocps,
                             mntuser: req.user.psusrunm,
                           };
 
@@ -2647,7 +2649,8 @@ exports.app_application = async (req, res) => {
     company_addr_city: req.body.company_addr_city,
     company_addr_state: req.body.company_addr_state,
     company_addr_postcode: req.body.company_addr_postcode,
-    company_position: req.body.company_position
+    company_position: req.body.company_position,
+    company_occupation: req.body.company_occupation,
   };
 
   let spouse_ind = false;
@@ -3595,6 +3598,7 @@ function create_company_information(
           pscomadc: company_information.company_addr_city,
           pscomads: company_information.company_addr_state,
           pscompos: company_information.company_position,
+          pscomocp: company_information.company_occupation,
           crtuser: member_id,
           mntuser: member_id,
         },

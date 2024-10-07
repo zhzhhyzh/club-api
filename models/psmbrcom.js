@@ -54,6 +54,11 @@ module.exports = (sequelize, Sequelize) => {
         // Company Address State
       },
       pscompos: {
+        type: Sequelize.STRING(10),
+        defaultValue: ""
+        // Company Position
+      },
+      pscomocp: {
         type: Sequelize.STRING(255),
         defaultValue: ""
         // Company Position
