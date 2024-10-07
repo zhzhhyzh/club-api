@@ -11,6 +11,7 @@ const psmbrspt = db.psmbrspt; // Member Spending
 const psprdpar = db.psprdpar; // Product Parameter
 const pspympar = db.pspympar;
 const psmbrapl = db.psmbrapl;
+const pstiepar = db.pstiepar;
 
 // Common Function
 const Op = db.Sequelize.Op;
