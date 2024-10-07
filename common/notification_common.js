@@ -639,9 +639,20 @@ async function formatReceiver(email, channel) {
             attributes: ["psmbreml", "psmbrpln", "psmbruid"],
           });
           if (member) {
-            // members.push(channel == "PSH" ? member.psmbrsid : member.psmbreml);
+            let app_token = "";
+            if (channel == "PSH") {
+              let user = await psusrprf.findOne({
+                where: {
+                  psusrunm: member.psmbreml
+                }, raw: true, attributes: ['psapptkn']
+              })
+
+              members.push(user.psapptkn);
+              app_token = user.psapptkn;
+            } else members.push(member.psmbreml);
+
             member_pref_lang.push({
-              to: member.psmbreml,//channel == "PSH" ? member.psmbrsid : member.psmbreml,
+              to: channel == 'PSH' ? app_token : member.psmbreml,
               pref_lang: member.psmbrpln,
               uid: member.psmbruid,
             });
@@ -657,6 +668,7 @@ async function formatReceiver(email, channel) {
           members_lang: member_pref_lang,
         });
       } else {
+        // Whatsapp
         for (var i = 0; i < email.length; i++) {
           let obj = email[i];
 
