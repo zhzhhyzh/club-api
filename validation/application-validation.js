@@ -34,6 +34,7 @@ module.exports = function validateApplicationInput(data, type) {
   data.pscomadc = !isEmpty(data.pscomadc) ? data.pscomadc : '';
   data.pscomads = !isEmpty(data.pscomads) ? data.pscomads : '';
   data.pscompos = !isEmpty(data.pscompos) ? data.pscompos : '';
+  data.pscomocp = !isEmpty(data.pscomocp) ? data.pscomocp : '';
 
   // reg address
   data.psadrtyp = !isEmpty(data.psadrtyp) ? data.psadrtyp : '';
@@ -188,6 +189,12 @@ module.exports = function validateApplicationInput(data, type) {
     // errors.pscompos = "FIELDISREQUIRED";
   } else {
     if (data.pscompos.length >10) errors.pscompos = 'INVALIDVALUELENGTH&10';
+  }
+ 
+  if (Validator.isEmpty(data.pscomocp)) {
+    // errors.pscompos = "FIELDISREQUIRED";
+  } else {
+    if (data.pscomocp.length >10) errors.pscomocp = 'INVALIDVALUELENGTH&255';
   }
  
 

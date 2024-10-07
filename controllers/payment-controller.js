@@ -176,8 +176,7 @@ exports.view_payment = async (req, res) => {
                 else formatted.application_type = apl.psapltyp;
             } else formatted.application_type = "";
         }
-
-        formatted.id_no = id_no;
+         formatted.id_no = id_no;
         formatted.member_name = member.psmbrnme;
         formatted.order_reference = order.psodrref;
         formatted.application_number = order.psodrerf ? order.psodrerf : "";
@@ -229,6 +228,52 @@ exports.view_payment = async (req, res) => {
 
         return returnSuccess(200, formatted, res);
     }
+};
+exports.payment_approval = async (req, res) => {
+  let reference = req.body.order_reference ? req.body.order_reference : "";
+  if (!reference || _.isEmpty("" + reference))
+    return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let action = req.body.action ? req.body.action : "";
+  if (!action || _.isEmpty("" + action)) {
+    return returnError(req, 400, { action: "FIELDISREQUIRED" }, res);
+  } else {
+    let description = await common.retrieveSpecificGenCodes(
+      req,
+      "APRV",
+      action
+    );
+    if (!description || _.isEmpty("" + description.prgedesc))
+      return returnError(req, 400, { action: "INVALIDDATAVALUE" }, res);
+  }
+
+  // Find Order
+  let order = await psodrmas.findOne({
+    where: {
+      psodrref: reference,
+    },
+    raw: true,
+  });
+
+  if (order.psodrsts == "APV")
+    return returnError(req, 500, "INVALIDSTATUS", res);
+
+  await psodrmas.update(
+    {
+      psodrsts: action,
+      psodrdsa: req.body.psodrdsa,
+      psodramt: req.body.psodramt,
+      psdocnme: req.body.psdocnme,
+      psodrsts: action,
+      psodrstd: new Date(),
+    },
+    {
+      where: {
+        id: order.id,
+      },
+    }
+  )
+
+  return returnSuccessMessage(req,200,"RECORDUPDATED",res)
 };
 
 exports.payment = async (req, res) => {

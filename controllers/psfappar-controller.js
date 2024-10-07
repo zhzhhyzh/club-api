@@ -159,68 +159,68 @@ exports.create = async (req, res) => {
     });
 }
 
-exports.update = async (req, res) => {
-    try {
-        // Validation
-        const { errors, isValid } = validatePsfapparInput(req.body, 'C');
-        if (!isValid) return returnError(req, 400, errors, res);
+// exports.update = async (req, res) => {
+//     try {
+//         // Validation
+//         const { errors, isValid } = validatePsfapparInput(req.body, 'C');
+//         if (!isValid) return returnError(req, 400, errors, res);
 
-        // Validate psfapcal
-        if (!_.isEmpty(req.body.psfapcal)) {
-            let description = await common.retrieveSpecificGenCodes(req, "FAPCAL", req.body.psfapcal);
-            if (!description || _.isEmpty(description.prgedesc)) {
-                return returnError(req, 400, { psfapcal: "INVALIDDATAVALUE" }, res);
-            }
-        }
+//         // Validate psfapcal
+//         if (!_.isEmpty(req.body.psfapcal)) {
+//             let description = await common.retrieveSpecificGenCodes(req, "FAPCAL", req.body.psfapcal);
+//             if (!description || _.isEmpty(description.prgedesc)) {
+//                 return returnError(req, 400, { psfapcal: "INVALIDDATAVALUE" }, res);
+//             }
+//         }
 
-        // Validate psfaptyp
-        if (!_.isEmpty(req.body.psfaptyp)) {
-            let description = await common.retrieveSpecificGenCodes(req, "FAPTYP", req.body.psfaptyp);
-            if (!description || _.isEmpty(description.prgedesc)) {
-                return returnError(req, 400, { psfaptyp: "INVALIDDATAVALUE" }, res);
-            }
-        }
+//         // Validate psfaptyp
+//         if (!_.isEmpty(req.body.psfaptyp)) {
+//             let description = await common.retrieveSpecificGenCodes(req, "FAPTYP", req.body.psfaptyp);
+//             if (!description || _.isEmpty(description.prgedesc)) {
+//                 return returnError(req, 400, { psfaptyp: "INVALIDDATAVALUE" }, res);
+//             }
+//         }
 
-        const found = await psfappar.findOne({
-            where: {
-                id: req.body.id
-            }
-        })
+//         const found = await psfappar.findOne({
+//             where: {
+//                 id: req.body.id
+//             }
+//         })
 
 
-        // Check for existing record with same parameters
-        const exist = await psfappar.findOne({
-            where: {
-                psfaptyp: req.body.psfaptyp,
-                psfapcal: req.body.psfapcal,
-            },
-            raw: true
-        });
+//         // Check for existing record with same parameters
+//         const exist = await psfappar.findOne({
+//             where: {
+//                 psfaptyp: req.body.psfaptyp,
+//                 psfapcal: req.body.psfapcal,
+//             },
+//             raw: true
+//         });
 
-        if (exist && exist.psfaptyp == found.psfaptyp && exist.psfapcal == found.psfapcal) {
-            return returnError(req, 400, { psfappar: "RECORDEXISTS" }, res);
-        }
+//         if (exist && exist.psfaptyp == found.psfaptyp && exist.psfapcal == found.psfapcal) {
+//             return returnError(req, 400, { psfappar: "RECORDEXISTS" }, res);
+//         }
 
-        // Update the record
-        const new_found = {
-            psfaptyp: found.psfaptyp,
-            psfapcal: req.body.psfapcal,
-            mntuser: req.user.psusrunm
-        };
+//         // Update the record
+//         const new_found = {
+//             psfaptyp: found.psfaptyp,
+//             psfapcal: req.body.psfapcal,
+//             mntuser: req.user.psusrunm
+//         };
 
-        await psfappar.update(new_found, {
-            where: { id: found.id }
-        });
+//         await psfappar.update(new_found, {
+//             where: { id: found.id }
+//         });
 
-        // Write log and return success message
-        await common.writeMntLog('psfappar', found, await psfappar.findByPk(found.id, { raw: true }), found.psfaptyp + "-" + created.psfapcal, 'C', req.user.psusrunm, "Firearm", found.psfaptyp + "-" + created.psfapcal);
-        return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+//         // Write log and return success message
+//         await common.writeMntLog('psfappar', found, await psfappar.findByPk(found.id, { raw: true }), found.psfaptyp + "-" + found.psfapcal, 'C', req.user.psusrunm, "Firearm", found.psfaptyp + "-" + found.psfapcal);
+//         return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 
-    } catch (err) {
-        console.log(err);
-        return returnError(req, 500, "UNEXPECTEDERROR", res);
-    }
-};
+//     } catch (err) {
+//         console.log(err);
+//         return returnError(req, 500, "UNEXPECTEDERROR", res);
+//     }
+// };
 
 
 exports.delete = (req, res) => {
@@ -235,7 +235,7 @@ exports.delete = (req, res) => {
             psfappar.destroy({
                 where: { id: found.id }
             }).then(() => {
-                common.writeMntLog('psfappar', null, null, found.psfaptyp + "-" + created.psfapcal, 'D', req.user.psusrunm, "Firearm", found.psfaptyp + "-" + created.psfapcal);
+                common.writeMntLog('psfappar', null, null, found.psfaptyp + "-" + found.psfapcal, 'D', req.user.psusrunm, "Firearm", found.psfaptyp + "-" + found.psfapcal);
                 return returnSuccessMessage(req, 200, "RECORDDELETED", res);
             }).catch(err => {
                 console.log(err);
