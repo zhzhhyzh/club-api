@@ -42,7 +42,7 @@ exports.main = async (req, res) => {
     const memberTiersResult = await listMemberTier(
       today,
       tiers[i].pstiecde,
-      false
+      true
     );
     memberTiersArray.push({
       pstiecde: tiers[i].pstiecde,
@@ -55,7 +55,7 @@ exports.main = async (req, res) => {
     // tierSales += parseFloat(memberTiersResult.totalSales)
   }
 
-  let awaitingApproval = await listMemberTier(today, "PEN", false);
+  let awaitingApproval = await listMemberTier(today, "PEN", true);
 
   memberTiersArray.unshift({
     pstiecde: "PEN",
@@ -164,7 +164,7 @@ exports.list_member_tier = async (req, res) => {
 
   // past seven days
   if (report == "S") {
-    start.setDate(end.getDate() - 6);
+    start.setDate(today.getDate() - 6);
     start.setHours(0, 0, 0, 0);
   } else if (report == "M") {
     // if by month
@@ -601,7 +601,7 @@ const listMemberTier = async (start, tier, ltdInd) => {
   return new Promise(async (resolve, reject) => {
     let option = {};
     if (!ltdInd) {
-      option.createdAt = {
+      option.psmbrtad = {
         [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
       };
     }
@@ -610,7 +610,7 @@ const listMemberTier = async (start, tier, ltdInd) => {
     if (tier === "PEN") {
       let option2 = {};
       option2.psaplsts = ["PPY", "PEN"];
-      if (ltdInd) {
+      if (!ltdInd) {
         option2.psapldat = {
           [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
         };
