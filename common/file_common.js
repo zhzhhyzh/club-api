@@ -94,6 +94,7 @@ function get_document_path(type) {
     else if (type == 12) DIR = constant.orderDocumentPath;
     else if (type == 13) DIR = constant.serverIconPath;
     else if (type == 14) DIR = constant.receiptDocumentPath;
+    else if (type == 15) DIR = constant.profilePicturePath;
 
     return resolve(DIR);
   })
