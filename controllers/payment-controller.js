@@ -363,7 +363,7 @@ exports.payment_approval = async (req, res) => {
         req.user.psusrunm,
         "12"
       );
-      if (fs.existsSync(generalConfig.orderDocumentPath + order.psdocnme))
+      if (order.psdocnme&&fs.existsSync(generalConfig.orderDocumentPath + order.psdocnme))
         fs.unlinkSync(generalConfig.orderDocumentPath + order.psdocnme);
     }
     if (payment_method && !_.isEmpty(payment_method.prgedesc))
