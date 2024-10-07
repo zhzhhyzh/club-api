@@ -16,6 +16,8 @@ const tierCardImage = "./documents/tier_card_image/";
 const orderDocumentPath = "./documents/order_document/";
 const receiptDocumentPath = "./documents/receipts/";
 const serverIconPath = "/var/www/public/icons/";
+const profilePicturePath = "./documents/profile_picture/";
+
 module.exports = {
     documentTempPath: documentTempPath,
     cardLayoutPath: cardLayoutPath,
@@ -33,6 +35,7 @@ module.exports = {
     orderDocumentPath,
     receiptDocumentPath,
     serverIconPath: serverIconPath,
+    profilePicturePath
     // applicantSpouseImage,
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }
