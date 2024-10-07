@@ -152,13 +152,14 @@ function issue_cashback(order_reference) {
 
       if (parseFloat(plan.pstiefew) > 0) {
         // Get Member Wallet
-        let wallet = await wallet_common.wallet_balance(order.psmbruid, "");
+        let wallet = await wallet_common.wallet_balance_by_member(order.psmbruid);
         if (!wallet || wallet.length < 1) {
           // Create Wallet
           wallet = await wallet_common.wallet_generation(order.psmbruid);
-        }
+        } else wallet = wallet[0];
+        
         let cashback_amount = parseFloat(plan.pstiembf) * (parseFloat(plan.pstiefew) / 100);
-        await wallet_common.wallet_transaction(order.psmbruid, wallet, cashback_amount, "10", order_reference);
+        await wallet_common.wallet_transaction(order.psmbruid, wallet.pswltref, cashback_amount, "10", order_reference);
         return resolve(true);
       } else return resolve(false);
     }

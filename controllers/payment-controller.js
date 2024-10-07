@@ -192,6 +192,22 @@ exports.view_payment = async (req, res) => {
         if (description && !_.isEmpty('' + description.prgedesc)) formatted.payment_method_description = description.prgedesc;
         else formatted.payment_method_description = order.psodrpmt;
 
+        // Check Application Information
+        let application = await psmbrapl.findOne({
+            where: {
+                psaplref: order.psodrerf
+            }, raw: true, attributes: ['psapltyp']
+        });
+        if (application) {
+            let plan = await pstiepar.findOne({
+                where: {
+                    pstiecde: application.psapltyp
+                }, raw: true
+            });
+            if (plan && !_.isEmpty('' + plan.pstiedsc)) formatted.application_type = plan.pstiedsc;
+            else formatted.application_type = application.psapltyp;
+        } else formatted.application_type = "";
+
         return returnSuccess(200, formatted, res);
     }
 };
@@ -297,6 +313,7 @@ exports.payment_approval = async (req, res) => {
         {
             psodrsts: action,
             psodrstd: new Date(),
+            psodrpmt: action == 'APV' ? order.psodramt : 0
         },
         {
             where: {

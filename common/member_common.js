@@ -183,6 +183,14 @@ function adjust_member_tier(member_id, tier) {
       }
     });
 
+    await psmbrprf.update({
+      psmbrtyp: tier
+    }, {
+      where: {
+        psmbruid: member_id
+      }
+    });
+
     return resolve(true);
   })
 }
