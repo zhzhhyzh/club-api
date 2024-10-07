@@ -594,6 +594,84 @@ exports.create = async (req, res) => {
                             );
                           }
                         }
+                        let selected_plan = await pstiepar.findOne({
+                          where: {
+                            pstiecde: req.body.psapltyp,
+                          },
+                          raw: true,
+                        });
+                        if (!selected_plan)
+                          return returnError(
+                            req,
+                            400,
+                            { psapltyp: "PLANNOTFOUND" },
+                            res
+                          );
+                        else if (selected_plan.pstiesqn < myTier.pstiesqn)
+                          return returnError(
+                            req,
+                            400,
+                            { psapltyp: "PLANISNOTAVAILABLE" },
+                            res
+                          );
+                        else if (selected_plan.pstiecde == myTier.pstiecde)
+                          return returnError(
+                            req,
+                            400,
+                            { psapltyp: "UNABLETOBUYSAMEPLAN" },
+                            res
+                          );
+
+                        // Get Application Status
+                        let description = await common.retrieveSpecificGenCodes(
+                          req,
+                          "APRV",
+                          application_resp.psaplsts
+                        );
+                        if (
+                          description &&
+                          !_.isEmpty("" + description.prgedesc)
+                        )
+                          description = description.prgedesc;
+                        else description = application_resp.psaplsts;
+
+                        // Generate Application Order
+                        let sst_rate = await common.retrieveSpecificGenCodes(
+                          req,
+                          "TAX",
+                          "SST"
+                        );
+                        if (!sst_rate || _.isEmpty(sst_rate.prgedesc))
+                          sst_rate = 0;
+                        else sst_rate = parseInt(sst_rate.prgedesc);
+
+                        let service_rate =
+                          await common.retrieveSpecificGenCodes(
+                            req,
+                            "TAX",
+                            "SERVICE"
+                          );
+                        if (!service_rate || _.isEmpty(service_rate.prgedesc))
+                          service_rate = 0;
+                        else service_rate = parseInt(service_rate.prgedesc);
+
+                        let order_id = "";
+                        if (parseFloat(selected_plan.pstiembf) > 0) {
+                          order_id = await order_common
+                            .create_order(
+                              req.body.psmbruid,
+                              req.body.psapltyp,
+                              sst_rate,
+                              service_rate,
+                              "M",
+                              psaplref
+                            )
+                            .catch((err) => {
+                              console.log("Create Order Error", err);
+                              return "";
+                            });
+                        }
+
                         await t.commit();
 
                         let created = data.get({ plain: true });
@@ -667,6 +745,7 @@ exports.create = async (req, res) => {
                           "Member Address Information",
                           created.psaplref + created5.psadrtyp
                         );
+
                         return returnSuccess(200, { psaplref }, res);
                       })
                       .catch(async (err) => {
@@ -1568,20 +1647,17 @@ exports.update = async (req, res) => {
       // });
       // if (member.psmbrcls === "Y") {
 
-      
-
       if (req.body.psaplsts == "APV") {
         let member = await psmbrprf.findOne({
           where: { psmbruid: application.psmbruid },
           raw: true,
         });
         let notipf = await notification_common.getTemplateInformation(
-          member.psmbrcls==="Y"?"APLAPC":"APLAPV",
+          member.psmbrcls === "Y" ? "APLAPC" : "APLAPV",
           "PSH"
         );
 
         if (notipf) {
-      
           let receivers = await common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
@@ -1596,24 +1672,24 @@ exports.update = async (req, res) => {
               raw: true,
               attributes: ["pstrcdsc"],
             });
-            console.log("NOTPIF",notipf)
-            console.log("MEMBER",member)
+            console.log("NOTPIF", notipf);
+            console.log("MEMBER", member);
             let toSend = await common.formatPushRecvContent(
               members_with_lang,
               notipf,
               {
                 psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
-                psaplref:req.body.id,
-              },{
-  id:req.body.id,
-
-}
+                psaplref: req.body.id,
+              },
+              {
+                id: req.body.id,
+              }
             );
 
             await notification_common.expoSendPush(
               toSend,
               "",
-              member.psmbrcls==="Y"?"APLAPC":"APLAPV",
+              member.psmbrcls === "Y" ? "APLAPC" : "APLAPV",
               true,
               "SYS",
               "",
@@ -1678,10 +1754,15 @@ exports.update = async (req, res) => {
     }
 
     if (req.body.psaplsts === "APV") {
-      await member_common.adjust_member_tier(application.psmbruid,application.psapltyp)
-      let order = await psodrmas.findOne({where:{psodrerf:application.psaplref}})
-      if(order)await order_common.issue_cashback(order.psodrref)
-        else wallet_common.wallet_generation(application.psmbruid)
+      await member_common.adjust_member_tier(
+        application.psmbruid,
+        application.psapltyp
+      );
+      let order = await psodrmas.findOne({
+        where: { psodrerf: application.psaplref },
+      });
+      if (order) await order_common.issue_cashback(order.psodrref);
+      else wallet_common.wallet_generation(application.psmbruid);
     }
     await t.commit();
 
@@ -1839,38 +1920,51 @@ exports.delete = (req, res) => {
                                                               "psmbrapl",
                                                               null,
                                                               null,
-                                                              apl.psaplref||"",
+                                                              apl.psaplref ||
+                                                                "",
                                                               "D",
                                                               req.user.psusrunm
                                                             );
-                                                            if(fs.existsSync(generalConfig.applicantImage +
-                                                              apl.psaplpic))fs.unlinkSync(
-                                                              generalConfig.applicantImage +
-                                                                apl.psaplpic
-                                                            );
+                                                            if (
+                                                              fs.existsSync(
+                                                                generalConfig.applicantImage +
+                                                                  apl.psaplpic
+                                                              )
+                                                            )
+                                                              fs.unlinkSync(
+                                                                generalConfig.applicantImage +
+                                                                  apl.psaplpic
+                                                              );
 
-                                                            if (spo){
+                                                            if (spo) {
                                                               common.writeMntLog(
                                                                 "psmbrspo",
                                                                 null,
                                                                 null,
-                                                                spo.psaplref||"",
+                                                                spo.psaplref ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
                                                               );
-                                                             if(fs.existsSync(generalConfig.applicantImage +
-                                                              spo.psspopic)) fs.unlinkSync(
-                                                                generalConfig.applicantImage +
-                                                                spo.psspopic
-                                                              );
+                                                              if (
+                                                                fs.existsSync(
+                                                                  generalConfig.applicantImage +
+                                                                    spo.psspopic
+                                                                )
+                                                              )
+                                                                fs.unlinkSync(
+                                                                  generalConfig.applicantImage +
+                                                                    spo.psspopic
+                                                                );
                                                             }
                                                             if (com)
                                                               common.writeMntLog(
                                                                 "psmbrcom",
                                                                 null,
                                                                 null,
-                                                                com.psaplref||"",
+                                                                com.psaplref ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1884,7 +1978,8 @@ exports.delete = (req, res) => {
                                                                 "psmbradr",
                                                                 null,
                                                                 null,
-                                                                id + "-" +
+                                                                id +
+                                                                  "-" +
                                                                   adr[i]
                                                                     .psadrtyp,
                                                                 "D",
@@ -1914,7 +2009,9 @@ exports.delete = (req, res) => {
                                                                 "psmbrfap",
                                                                 null,
                                                                 null,
-                                                                fap[i].psfapsnm||"",
+                                                                fap[i]
+                                                                  .psfapsnm ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1961,7 +2058,8 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 docs[i]
-                                                                  .psdocfnm||"",
+                                                                  .psdocfnm ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
