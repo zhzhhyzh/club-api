@@ -133,6 +133,11 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref,
           attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
         });
 
+        let member_name = "";
+        if (member.psmbrfnm && !_.isEmpty('' + member.psmbrfnm)) {
+          member_name = member.psmbrfnm;
+        } else member_name = member.psmbrnme;
+
         let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
         let members_with_lang =
           receivers && receivers.members_lang && receivers.members_lang.length > 0
@@ -144,6 +149,7 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref,
             members_with_lang,
             notipf,
             {
+              psmbrnme: member_name,
               pstrxamt: trx_amount
             }
           );
