@@ -36,15 +36,13 @@ exports.main = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
-    order:[['pstiesqn','ASC']]
-
+    order: [["pstiesqn", "ASC"]],
   });
   for (let i = 0; i < tiers.length; i++) {
     const memberTiersResult = await listMemberTier(
       today,
-      today,
       tiers[i].pstiecde,
-      false
+      true
     );
     memberTiersArray.push({
       pstiecde: tiers[i].pstiecde,
@@ -57,15 +55,10 @@ exports.main = async (req, res) => {
     // tierSales += parseFloat(memberTiersResult.totalSales)
   }
 
-  let awaitingApproval = await listMemberTier(
-    today,
-    today,
-    "APV",
-    false
-  );
+  let awaitingApproval = await listMemberTier(today, "PEN", true);
 
   memberTiersArray.unshift({
-    pstiecde: "APV",
+    pstiecde: "PEN",
     ...awaitingApproval,
     pstiedsc: "Awaiting Approval",
     pscrdfce: null,
@@ -171,7 +164,7 @@ exports.list_member_tier = async (req, res) => {
 
   // past seven days
   if (report == "S") {
-    start.setDate(end.getDate() - 6);
+    start.setDate(today.getDate() - 6);
     start.setHours(0, 0, 0, 0);
   } else if (report == "M") {
     // if by month
@@ -192,7 +185,7 @@ exports.list_member_tier = async (req, res) => {
   let tiers = await pstiepar.findAll({
     raw: true,
     attributes: ["pstiecde", "pstiedsc", "pscrdfce"],
-    order:[['pstiesqn','ASC']]
+    order: [["pstiesqn", "ASC"]],
   });
   for (let i = 0; i < tiers.length; i++) {
     let memberTiersResult = {};
@@ -210,16 +203,10 @@ exports.list_member_tier = async (req, res) => {
     total += memberTiersResult.activeMemberCount;
   }
 
-  
-  let awaitingApproval = await listMemberTier(
-    today,
-    today,
-    "APV",
-    report == "L"
-  );
+  let awaitingApproval = await listMemberTier(today, "PEN", report == "L");
 
   memberTiersArray.unshift({
-    pstiecde: "APV",
+    pstiecde: "PEN",
     ...awaitingApproval,
     pstiedsc: "Awaiting Approval",
     pscrdfce: null,
@@ -614,28 +601,30 @@ const listMemberTier = async (start, tier, ltdInd) => {
   return new Promise(async (resolve, reject) => {
     let option = {};
     if (!ltdInd) {
-      option.createdAt = {
+      option.psmbrtad = {
         [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
       };
     }
 
     let activeMemberCount = 0;
-    if (tier === "APV") {
+    if (tier === "PEN") {
+      let option2 = {};
+      option2.psaplsts = ["PPY", "PEN"];
+      if (!ltdInd) {
+        option2.psapldat = {
+          [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
+        };
+      }
       activeMemberCount = await psmbrapl.count({
-        where: {
-          psaplsts: "APV",
-          psapldat: !ltdInd && {
-            [Op.and]: [{ [Op.gte]: start }, { [Op.lte]: new Date() }],
-          },
-        },
+        where: option2,
+      });
+    } else {
+      activeMemberCount = await psmbrprf.count({
+        where: { psmbrtyp: tier, psmbrsts: "A", ...option },
+        // attributes: ["psmbruid"],
+        raw: true,
       });
     }
-
-    activeMemberCount = await psmbrprf.count({
-      where: { psmbrtyp: tier, psmbrsts: "A", ...option },
-      // attributes: ["psmbruid"],
-      raw: true,
-    });
 
     return resolve({ activeMemberCount });
   });

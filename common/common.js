@@ -2705,6 +2705,7 @@ async function formatPushRecvContent(receiver, template, incoming, payload) {
         }
 
         let payload_keys = Object.keys(formatted_payload.body);
+        console.log("RANNNNNN0")
         for (var j = 0; j < payload_keys.length; j++) {
           let obj = payload_keys[j];
           if (payload[obj] && payload[obj] != "")

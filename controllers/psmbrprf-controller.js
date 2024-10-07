@@ -1483,7 +1483,19 @@ exports.notification_detail = async (req, res) => {
       }
     } else {
       notification.decision = "";
-      notification.remarks = request.psrqtrmk;
+      // Get Decision
+      let request = await psmbrrqt.findOne({
+        where: {
+          psnotref: notification.psnotref
+        }, raw: true
+      });
+      if (request) {
+        let decision = await common.retrieveSpecificGenCodes(req, "APRV", request.psrqtaut);
+        if (decision && !_.isEmpty(decision.prgedesc)) notification.decision = decision.prgedesc;
+        else notification.decision = "";
+
+        notification.remarks = request.psrqtrmk;
+      } 
     }
 
     return returnSuccess(200, notification, res);

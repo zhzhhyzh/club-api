@@ -97,7 +97,8 @@ exports.list_payment = async (req, res) => {
             obj.psodrstsdsc = description.prgedesc;
         else obj.psodrstsdsc = obj.psodrsts;
         let member = { psmbrnme: "" };
-        if (obj.psmbruid)
+        let id_no = "";
+        if (obj.psmbruid) {
             member = await psmbrprf.findOne({
                 where: {
                     psmbruid: obj.psmbruid,
@@ -105,7 +106,16 @@ exports.list_payment = async (req, res) => {
                 raw: true,
                 attributes: ["psmbrnme", "psmbrfnm"],
             });
+
+            let apl = await psmbrapl.findOne({
+                where: { psmbruid: obj.psmbruid },
+                raw: true,
+            });
+
+            if (apl) id_no = apl.psaplidn;
+        }
         newRows.push({
+            id_no,
             member_name: member.psmbrnme,
             order_number: obj.psodrnum,
             order_reference: obj.psodrref,
@@ -114,6 +124,7 @@ exports.list_payment = async (req, res) => {
             order_amount: await common.formatDecimal(parseFloat(obj.psodramt)),
             order_date: obj.psodrdat,
             order_status: obj.psodrsts,
+            application_no: obj.psodrerf,
             status_description: obj.psodrstsdsc,
         });
     }
@@ -137,6 +148,7 @@ exports.view_payment = async (req, res) => {
     if (!order) return returnError(req, 500, "NORECORDFOUND", res);
     else {
         let formatted = {};
+        let id_no = "";
         let member = { psmbrnme: "" };
         if (order.psmbruid) {
             member = await psmbrprf.findOne({
@@ -146,8 +158,26 @@ exports.view_payment = async (req, res) => {
                 raw: true,
                 attributes: ["psmbrnme", "psmbrfnm"],
             });
+
+            let apl = await psmbrapl.findOne({
+                where: { psmbruid: order.psmbruid },
+                raw: true,
+            });
+
+            if (apl) {
+                id_no = apl.psaplidn;
+
+                let plan = await pstiepar.findOne({
+                    where: {
+                        pstiecde: apl.psapltyp
+                    }, raw: true
+                });
+                if (plan && !_.isEmpty('' + plan.pstiedsc)) formatted.application_type = plan.pstiedsc;
+                else formatted.application_type = apl.psapltyp;
+            } else formatted.application_type = "";
         }
 
+        formatted.id_no = id_no;
         formatted.member_name = member.psmbrnme;
         formatted.order_reference = order.psodrref;
         formatted.application_number = order.psodrerf ? order.psodrerf : "";
@@ -188,25 +218,14 @@ exports.view_payment = async (req, res) => {
             formatted.order_status_description = description.prgedesc;
         else formatted.order_status_description = order.psodrsts;
 
-        description = await common.retrieveSpecificGenCodes(req, "PMTMTD", order.psodrpmt);
-        if (description && !_.isEmpty('' + description.prgedesc)) formatted.payment_method_description = description.prgedesc;
+        description = await common.retrieveSpecificGenCodes(
+            req,
+            "PMTMTD",
+            order.psodrpmt
+        );
+        if (description && !_.isEmpty("" + description.prgedesc))
+            formatted.payment_method_description = description.prgedesc;
         else formatted.payment_method_description = order.psodrpmt;
-
-        // Check Application Information
-        let application = await psmbrapl.findOne({
-            where: {
-                psaplref: order.psodrerf
-            }, raw: true, attributes: ['psapltyp']
-        });
-        if (application) {
-            let plan = await pstiepar.findOne({
-                where: {
-                    pstiecde: application.psapltyp
-                }, raw: true
-            });
-            if (plan && !_.isEmpty('' + plan.pstiedsc)) formatted.application_type = plan.pstiedsc;
-            else formatted.application_type = application.psapltyp;
-        } else formatted.application_type = "";
 
         return returnSuccess(200, formatted, res);
     }
@@ -309,25 +328,20 @@ exports.payment_approval = async (req, res) => {
     if (order.psodrsts == "APV")
         return returnError(req, 500, "INVALIDSTATUS", res);
 
-    await psodrmas.update(
-        {
-            psodrsts: action,
-            psodrstd: new Date(),
-            psodrpmt: action == 'APV' ? order.psodramt : 0
-        },
-        {
-            where: {
-                id: order.id,
+    if (action == 'APV') {
+        await psodrmas.update(
+            {
+                psodrsts: action,
+                psodrstd: new Date(),
+                psodrpmt: action == 'APV' ? order.psodramt : 0
             },
-        }
-    );
-
-    if (action == "APV") {
-        let payment_method = await common.retrieveSpecificGenCodes(
-            req,
-            "PMTMTD",
-            order.psodrpmd
+            {
+                where: {
+                    id: order.id,
+                },
+            }
         );
+
         if (payment_method && !_.isEmpty(payment_method.prgedesc))
             payment_method = payment_method.prgedesc;
         else payment_method = order.psodrpmd;

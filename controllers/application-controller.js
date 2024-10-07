@@ -16,6 +16,7 @@ const pstiepar = db.pstiepar;
 const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const pstrcpar = db.pstrcpar;
+const psodrmas = db.psodrmas;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -30,6 +31,8 @@ const general = require("../common/general");
 const notification_common = require("../common/notification_common");
 const file_common = require("../common/file_common");
 const order_common = require("../common/order_common");
+const member_common = require("../common/member_common");
+const wallet_common = require("../common/wallet_common");
 
 // Input Validation
 const validateApplicationInput = require("../validation/application-validation");
@@ -543,6 +546,132 @@ exports.create = async (req, res) => {
                             });
                           mntlogs.push(psaplref + "-" + gencodes[i].prgecode);
                         }
+                        let notipf =
+                          await notification_common.getTemplateInformation(
+                            "APLSUB",
+                            "PSH"
+                          );
+
+                        if (notipf) {
+                          let member = await psmbrprf.findOne({
+                            where: { psmbruid: req.body.psmbruid },
+                            raw: true,
+                          });
+                          let receivers = await common.formatReceiver(
+                            [member.psmbreml],
+                            "PSH"
+                          );
+                          let members_with_lang =
+                            receivers &&
+                            receivers.members_lang &&
+                            receivers.members_lang.length > 0
+                              ? receivers.members_lang
+                              : receivers.not_found;
+
+                          if (members_with_lang.length > 0) {
+                            let toSend = await common.formatPushRecvContent(
+                              members_with_lang,
+                              notipf,
+                              {
+                                psmbrnme: member.psmbrfnm
+                                  ? member.psmbrfnm
+                                  : member.psmbrnme,
+                                psaplref,
+                              }
+                            );
+
+                            await notification_common.expoSendPush(
+                              toSend,
+                              "",
+                              "APLSUB",
+                              true,
+                              "SYS",
+                              "",
+                              "ACTVTY",
+                              "APL",
+                              toSend.pskeybdy,
+                              ""
+                            );
+                          }
+                        }
+                        let selected_plan = await pstiepar.findOne({
+                          where: {
+                            pstiecde: req.body.psapltyp,
+                          },
+                          raw: true,
+                        });
+                        if (!selected_plan)
+                          return returnError(
+                            req,
+                            400,
+                            { psapltyp: "PLANNOTFOUND" },
+                            res
+                          );
+                        else if (selected_plan.pstiesqn < myTier.pstiesqn)
+                          return returnError(
+                            req,
+                            400,
+                            { psapltyp: "PLANISNOTAVAILABLE" },
+                            res
+                          );
+                        else if (selected_plan.pstiecde == myTier.pstiecde)
+                          return returnError(
+                            req,
+                            400,
+                            { psapltyp: "UNABLETOBUYSAMEPLAN" },
+                            res
+                          );
+
+                        // Get Application Status
+                        let description = await common.retrieveSpecificGenCodes(
+                          req,
+                          "APRV",
+                          application_resp.psaplsts
+                        );
+                        if (
+                          description &&
+                          !_.isEmpty("" + description.prgedesc)
+                        )
+                          description = description.prgedesc;
+                        else description = application_resp.psaplsts;
+
+                        // Generate Application Order
+                        let sst_rate = await common.retrieveSpecificGenCodes(
+                          req,
+                          "TAX",
+                          "SST"
+                        );
+                        if (!sst_rate || _.isEmpty(sst_rate.prgedesc))
+                          sst_rate = 0;
+                        else sst_rate = parseInt(sst_rate.prgedesc);
+
+                        let service_rate =
+                          await common.retrieveSpecificGenCodes(
+                            req,
+                            "TAX",
+                            "SERVICE"
+                          );
+                        if (!service_rate || _.isEmpty(service_rate.prgedesc))
+                          service_rate = 0;
+                        else service_rate = parseInt(service_rate.prgedesc);
+
+                        let order_id = "";
+                        if (parseFloat(selected_plan.pstiembf) > 0) {
+                          order_id = await order_common
+                            .create_order(
+                              req.body.psmbruid,
+                              req.body.psapltyp,
+                              sst_rate,
+                              service_rate,
+                              "M",
+                              psaplref
+                            )
+                            .catch((err) => {
+                              console.log("Create Order Error", err);
+                              return "";
+                            });
+                        }
+
                         await t.commit();
 
                         let created = data.get({ plain: true });
@@ -616,6 +745,7 @@ exports.create = async (req, res) => {
                           "Member Address Information",
                           created.psaplref + created5.psadrtyp
                         );
+
                         return returnSuccess(200, { psaplref }, res);
                       })
                       .catch(async (err) => {
@@ -1491,6 +1621,7 @@ exports.update = async (req, res) => {
       where: { psaplref: req.body.id },
       raw: true,
     });
+
     if (req.body.psaplsts !== application.psaplsts) {
       await psmbrapl
         .update(
@@ -1509,74 +1640,129 @@ exports.update = async (req, res) => {
     }
 
     if (req.body.psaplsts === "APV" || req.body.psaplsts === "REJ") {
-      let member = await psmbrprf.findOne({
-        where: { psmbruid: req.body.psmbruid },
-        raw: true,
-        attributes: ["psmbrcls"],
-      });
-      if (member.psmbrcls === "Y") {
-        let notipf = await psnotipf.findOne({
-          where: {
-            psnotcde:
-              req.body.psaplsts.psrqtsts === "APV" ? "APLAPC" : "APLREJ",
-          },
-          raw: true,
-        });
-        let user = await psusrprf.findOne({
+      // let member = await psmbrprf.findOne({
+      //   where: { psmbruid: req.body.psmbruid },
+      //   raw: true,
+      //   attributes: ["psmbrcls"],
+      // });
+      // if (member.psmbrcls === "Y") {
+
+      if (req.body.psaplsts == "APV") {
+        let member = await psmbrprf.findOne({
           where: { psmbruid: application.psmbruid },
           raw: true,
-          attributes: ["psusreml"],
         });
+        let notipf = await notification_common.getTemplateInformation(
+          member.psmbrcls === "Y" ? "APLAPC" : "APLAPV",
+          "PSH"
+        );
 
-        let message = "";
-        if (req.body.psaplsts == "APV") {
-          let trc = await pstrcpar.findOne({
-            where: { pstrccde: "SAFETY" },
-            raw: true,
-            attributes: ["pstrcdsc"],
-          });
-          message = await common.formatTemplate(notipf, 1, {
-            pstrcdsc: trc.pstrcdsc,
-          });
-        } else message = await common.formatTemplate(notipf, 1, {});
+        if (notipf) {
+          let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+          let members_with_lang =
+            receivers &&
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
+              ? receivers.members_lang
+              : receivers.not_found;
 
-        await general
-          .sendEmail(
-            req,
-            user.psusreml,
-            message.title,
-            message.msg,
-            "MBR",
-            true,
-            "",
-            "",
-            "",
-            [],
-            ""
-          )
-          .catch(async (err) => {
-            // await t.rollback();
-            // errFlag = true;
+          if (members_with_lang.length > 0) {
+            let trc = await pstrcpar.findOne({
+              where: { pstrccde: "SAFETY" },
+              raw: true,
+              attributes: ["pstrcdsc"],
+            });
+            console.log("NOTPIF", notipf);
+            console.log("MEMBER", member);
+            let toSend = await common.formatPushRecvContent(
+              members_with_lang,
+              notipf,
+              {
+                psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                psaplref: req.body.id,
+              },
+              {
+                id: req.body.id,
+              }
+            );
 
-            console.log("Send Email Error");
-            console.log(err);
-            // return returnError(req, 500, "SENDEMAILERROR", res);
-          });
-
-        await general
-          .appPush(
-            message.title,
-            message.msg,
-            application.psmbruid,
-            "SYS",
-            user.psapptkn
-          )
-          .catch((err) => {
-            console.log("Send Notification Error");
-            console.log(err);
-            return returnError(req, 500, "SENDNOTIFICATIONERROR", res);
-          });
+            await notification_common.expoSendPush(
+              toSend,
+              "",
+              member.psmbrcls === "Y" ? "APLAPC" : "APLAPV",
+              true,
+              "SYS",
+              "",
+              "ACTVTY",
+              "APL",
+              toSend.pskeybdy,
+              ""
+            );
+          }
+        }
       }
+      if (req.body.psaplsts == "REJ") {
+        let notipf = await notification_common.getTemplateInformation(
+          "APLREJ",
+          "PSH"
+        );
+
+        if (notipf) {
+          let member = await psmbrprf.findOne({
+            where: { psmbruid: application.psmbruid },
+            raw: true,
+          });
+          let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+          let members_with_lang =
+            receivers &&
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
+              ? receivers.members_lang
+              : receivers.not_found;
+
+          if (members_with_lang.length > 0) {
+            let trc = await pstrcpar.findOne({
+              where: { pstrccde: "SAFETY" },
+              raw: true,
+              attributes: ["pstrcdsc"],
+            });
+            let toSend = await common.formatPushRecvContent(
+              members_with_lang,
+              notipf,
+              {
+                psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                psaplref: req.body.id,
+              }
+            );
+
+            await notification_common.expoSendPush(
+              toSend,
+              "",
+              "APLREJ",
+              true,
+              "SYS",
+              "",
+              "ACTVTY",
+              "APL",
+              toSend.pskeybdy,
+              ""
+            );
+          }
+        }
+      }
+      // }
+    }
+
+    if (req.body.psaplsts === "APV") {
+      await member_common.adjust_member_tier(
+        application.psmbruid,
+        application.psapltyp
+      );
+      let order = await psodrmas.findOne({
+        where: { psodrerf: application.psaplref },
+      });
+      if (order) await order_common.issue_cashback(order.psodrref);
+      else wallet_common.wallet_generation(application.psmbruid);
     }
     await t.commit();
 
@@ -1734,31 +1920,51 @@ exports.delete = (req, res) => {
                                                               "psmbrapl",
                                                               null,
                                                               null,
-                                                              apl.psaplref,
+                                                              apl.psaplref ||
+                                                                "",
                                                               "D",
                                                               req.user.psusrunm
                                                             );
-                                                            fs.unlinkSync(
-                                                              generalConfig.applicantImage +
-                                                              apl.psaplpic
-                                                            );
+                                                            if (
+                                                              fs.existsSync(
+                                                                generalConfig.applicantImage +
+                                                                  apl.psaplpic
+                                                              )
+                                                            )
+                                                              fs.unlinkSync(
+                                                                generalConfig.applicantImage +
+                                                                  apl.psaplpic
+                                                              );
 
-                                                            if (spo)
+                                                            if (spo) {
                                                               common.writeMntLog(
                                                                 "psmbrspo",
                                                                 null,
                                                                 null,
-                                                                spo.psaplref,
+                                                                spo.psaplref ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
                                                               );
+                                                              if (
+                                                                fs.existsSync(
+                                                                  generalConfig.applicantImage +
+                                                                    spo.psspopic
+                                                                )
+                                                              )
+                                                                fs.unlinkSync(
+                                                                  generalConfig.applicantImage +
+                                                                    spo.psspopic
+                                                                );
+                                                            }
                                                             if (com)
                                                               common.writeMntLog(
                                                                 "psmbrcom",
                                                                 null,
                                                                 null,
-                                                                com.psaplref,
+                                                                com.psaplref ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1773,8 +1979,9 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 id +
-                                                                adr[i]
-                                                                  .psadrtyp,
+                                                                  "-" +
+                                                                  adr[i]
+                                                                    .psadrtyp,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1802,7 +2009,9 @@ exports.delete = (req, res) => {
                                                                 "psmbrfap",
                                                                 null,
                                                                 null,
-                                                                fap[i].psfapsnm,
+                                                                fap[i]
+                                                                  .psfapsnm ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1833,7 +2042,7 @@ exports.delete = (req, res) => {
                                                               i++
                                                             ) {
                                                               if (
-                                                                existsSync(
+                                                                fs.existsSync(
                                                                   generalConfig.applicationDocument +
                                                                   docs[i]
                                                                     .psdocnme
@@ -1849,7 +2058,8 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 docs[i]
-                                                                  .psdocfnm,
+                                                                  .psdocfnm ||
+                                                                  "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
