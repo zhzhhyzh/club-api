@@ -113,6 +113,11 @@ module.exports = (sequelize, Sequelize) => {
         allowNull:false,
         // Applicant Email
       },
+      psaplocp: {
+        type: Sequelize.STRING(255),
+        allowNull:false,
+        // Applicant Occupation
+      },
       crtuser: {
         type: Sequelize.STRING(255)
         // Creation User
