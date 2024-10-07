@@ -156,7 +156,7 @@ exports.view_payment = async (req, res) => {
                     psmbruid: order.psmbruid,
                 },
                 raw: true,
-                attributes: ["psmbrnme", "psmbrfnm"],
+                attributes: ["psmbrnme", "psmbrfnm","psmbrtyp"],
             });
 
             let apl = await psmbrapl.findOne({
@@ -175,6 +175,10 @@ exports.view_payment = async (req, res) => {
                 if (plan && !_.isEmpty('' + plan.pstiedsc)) formatted.application_type = plan.pstiedsc;
                 else formatted.application_type = apl.psapltyp;
             } else formatted.application_type = "";
+
+            let tier = await pstiepar.findOne({where:{pstiecde:member.psmbrtyp},raw:true})
+            if(tier) formatted.membership_type = tier.pstiedsc
+            else formatted.membership_type = ""
         }
          formatted.id_no = id_no;
         formatted.member_name = member.psmbrnme;
