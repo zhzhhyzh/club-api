@@ -639,9 +639,20 @@ async function formatReceiver(email, channel) {
             attributes: ["psmbreml", "psmbrpln", "psmbruid"],
           });
           if (member) {
-            // members.push(channel == "PSH" ? member.psmbrsid : member.psmbreml);
+            let app_token = "";
+            if (channel == "PSH") {
+              let user = await psusrprf.findOne({
+                where: {
+                  psusrunm: member.psmbreml
+                }, raw: true, attributes: ['psapptkn']
+              })
+
+              members.push(user.psapptkn);
+              app_token = user.psapptkn;
+            } else members.push(member.psmbreml);
+
             member_pref_lang.push({
-              to: member.psmbreml,//channel == "PSH" ? member.psmbrsid : member.psmbreml,
+              to: channel == 'PSH' ? app_token : member.psmbreml,
               pref_lang: member.psmbrpln,
               uid: member.psmbruid,
             });
@@ -657,6 +668,7 @@ async function formatReceiver(email, channel) {
           members_lang: member_pref_lang,
         });
       } else {
+        // Whatsapp
         for (var i = 0; i < email.length; i++) {
           let obj = email[i];
 
@@ -844,6 +856,7 @@ async function retrieveFile(filename) {
           DIR = constant.notificationAttachmentPath;
         else if (file.psdoctyp == "3") DIR = constant.notificationImagePath;
         else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
+        else if (file.psdoctyp == "15") DIR = constant.profilePicturePath;
 
         if (!fs.existsSync(DIR + filename)) return reject("DOCUMENTNOTFOUND");
         else return resolve({ name: file.psdoconm, sysname: file.psdocfnm, path: DIR + filename });
@@ -1026,20 +1039,20 @@ async function expoSendPush(
       }
 
       // Get Channel
-      let getChannelCode = await pschnncp.findOne({
-        where: {
-          psncpcde: notCategory
-        }, raw: true,
-        attributes: ["pschncde"]
-      });
-      if (!getChannelCode) return reject("CHANNELNOTFOUND");
+      // let getChannelCode = await pschnncp.findOne({
+      //   where: {
+      //     psncpcde: notCategory
+      //   }, raw: true,
+      //   attributes: ["pschncde"]
+      // });
+      // if (!getChannelCode) return reject("CHANNELNOTFOUND");
 
-      let channel = await pschnpar.findOne({
-        where: {
-          pschncde: getChannelCode.pschncde
-        }, raw: true
-      });
-      if (!channel) return reject("CHANNELNOTFOUND");
+      // let channel = await pschnpar.findOne({
+      //   where: {
+      //     pschncde: getChannelCode.pschncde
+      //   }, raw: true
+      // });
+      // if (!channel) return reject("CHANNELNOTFOUND");
 
       // Write Header Log
       let pRef = "";
@@ -1070,74 +1083,71 @@ async function expoSendPush(
         let recv = filteredReceiverObj[i];
 
         // Get Receivers Information
-        let user = await psusrprf.findOne({
-          where: {
-            psusrunm: recv.to
-          }, raw: true, attributes: ['psapptkn']
-        })
         let member = await psmbrprf.findOne({
           where: {
-            psmbreml: recv.to
+            psmbreml: recv.receivers_uid[0]
           }, raw: true, attributes: ['psmbruid']
         });
 
         let success = false;
-        if (user && user.psapptkn && !_.isEmpty('' + user.psapptkn)) {
-          // Format Expo Params -- Silent Push?
-          let isSilent = false;
-          let activePeriodStart = "";
-          let activePeriodEnd = "";
-          let today = new Date();
-          if (recv.type == "ACTION" || priorityInd) {
-            let getActionActivePeriod = await pspshpar.findOne({
-              raw: true, attributes: ['id', 'psactaps', 'psactape']
-            });
+        // Format Expo Params -- Silent Push?
+        let isSilent = false;
+        let activePeriodStart = "";
+        let activePeriodEnd = "";
+        let today = new Date();
+        if (recv.type == "ACTION" || priorityInd) {
+          // let getActionActivePeriod = await pspshpar.findOne({
+          //   raw: true, attributes: ['id', 'psactaps', 'psactape']
+          // });
 
-            if (getActionActivePeriod) {
-              activePeriodStart = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactaps);
-              activePeriodEnd = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactape);
-            }
+          // if (getActionActivePeriod) {
+          //   activePeriodStart = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactaps);
+          //   activePeriodEnd = new Date(today.toDateString() + ' ' + getActionActivePeriod.psactape);
+          // }
+        } else {
+          let getActivityActivePeriod = await pspshpar.findOne({
+            raw: true, attributes: ['psatyaps', 'psatyape']
+          });
+          if (getActivityActivePeriod) {
+            activePeriodStart = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyaps);
+            activePeriodEnd = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyape);
+          }
+        }
+
+        if (!_.isEmpty('' + activePeriodStart) && !_.isEmpty('' + activePeriodEnd)) {
+          if (today >= activePeriodStart && today <= activePeriodEnd) {
+            isSilent = false
           } else {
-            let getActivityActivePeriod = await pspshpar.findOne({
-              raw: true, attributes: ['psatyaps', 'psatyape']
-            });
-            if (getActivityActivePeriod) {
-              activePeriodStart = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyaps);
-              activePeriodEnd = new Date(today.toDateString() + ' ' + getActivityActivePeriod.psatyape);
-            }
+            isSilent = true;
           }
+        } else isSilent = false;
 
-          if (!_.isEmpty('' + activePeriodStart) && !_.isEmpty('' + activePeriodEnd)) {
-            if (today >= activePeriodStart && today <= activePeriodEnd) {
-              isSilent = false
-            } else {
-              isSilent = true;
-            }
-          } else isSilent = false;
-
-          let push_status = await sendPushNotification(user.psapptkn, recv.content, recv.title, recv.type, pushNotkeyBody, isSilent);
-          if (push_status) {
-            sent = sent + 1;
-            success = true;
-          }
-          else failed = failed + 1;
-        } else failed = failed + 1;
+        let push_status = await sendPushNotification(recv.receivers[0], recv.content, recv.title, recv.type, pushNotkeyBody, isSilent);
+        if (push_status) {
+          sent = sent + 1;
+          success = true;
+        }
+        else failed = failed + 1;
 
         // Write Notification Delivery Log
         ref = !ref || _.isEmpty(ref) ? uuidv4() : ref;
         await psnotdev.create({
           psnotref: ref,
           psnothrf: pRef,
-          psnotext: response.data.id,
+          psnotext: "-",
           psnottyp: type && type != "" ? type : "ADH",
           psnotttl: recv.title,
           psnotmsg: recv.content,
           psnotchn: "PSH",
           psnotist: success ? "CMP" : "FAL",
-          psnotrcv: user && user.psapptkn ? user.psapptkn.toString() : "",
+          psnotrcv: recv.receivers[0] ? recv.receivers[0] : "",
           psnotcif: "",
           psnoturl: recv.msgUrl,
           psnotlng: recv.language,
+        }).then((resp) => {
+          console.log(resp.get({ plain: true }))
+        }).catch(err => {
+          console.log("Error creating notdev", err);
         });
 
         if (member) {

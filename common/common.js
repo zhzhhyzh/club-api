@@ -1495,6 +1495,7 @@ async function retrieveFile(filename) {
         else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
         else if (file.psdoctyp == "13") DIR = constant.serverIconPath;
         else if (file.psdoctyp == "14") DIR = constant.receiptDocumentPath;
+        else if (file.psdoctyp == "15") DIR = constant.profilePicturePath;
 
         if (!fs.existsSync(DIR + filename)) return reject("DOCUMENTNOTFOUND");
         else return resolve({ name: file.psdoconm, sysname: file.psdocfnm, path: DIR + filename });
@@ -1525,6 +1526,7 @@ async function removeFile(filename) {
         else if (file.psdoctyp == "3") DIR = constant.notificationImagePath;
         else if (file.psdoctyp == "4") DIR = constant.emailAttachmentPath;
         else if (file.psdoctyp == "13") DIR = constant.serverIconPath;
+        else if (file.psdoctyp == "15") DIR = constant.profilePicturePath;
 
         if (fs.existsSync(DIR + filename)) fs.unlinkSync(DIR + filename);
 

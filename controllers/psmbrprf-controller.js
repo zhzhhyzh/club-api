@@ -42,6 +42,7 @@ const campaign = require("../common/campaign");
 const notification_common = require("../common/notification_common");
 const member_common = require("../common/member_common");
 const file_common = require("../common/file_common");
+const wallet_common = require("../common/wallet_common");
 
 // Input Validation
 const validatePsmbrprfInput = require("../validation/psmbrprf-validation");
@@ -552,6 +553,15 @@ exports.update_profile = async (req, res) => {
     if (member.psmbrnme != req.body.psmbrnme) update_payload.psmbrnme = req.body.psmbrnme;
     if (member.psmbrdob != member_dob) update_payload.psmbrdob = member_dob;
 
+    if (req.body.psmbrpic && !_.isEmpty('' + req.body.psmbrpic) && req.body.psmbrpic != member.psmbrpic) {
+      // Update Profile Picture
+      // Find Existence of the picture
+      let picture_obj = await file_common.retrieve_document(req.body.psmbrpic).catch(err => { return false; });
+      if (!picture_obj) return returnError(req, 500, "DOCUMENTNOTFOUND", res);
+
+      update_payload.psmbrpic = req.body.psmbrpic;
+    }
+
     psmbrprf
       .update(
         update_payload,
@@ -593,6 +603,8 @@ exports.update_profile = async (req, res) => {
                     "C",
                     req.user.psusrunm
                   );
+
+                  await file_common.move_document(req.body.psmbrpic, 15);
                   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
                 })
                 .catch(async (err) => {
@@ -700,7 +712,11 @@ exports.home = async (req, res) => {
   data.unread_count = unread;
 
   // Get Current Wallet Balance
-  data.balance = await common.formatDecimal(93493.58);
+  let wallet_balance = await wallet_common.wallet_balance_by_member(req.user.psmbruid);
+  if (wallet_balance && wallet_balance.length > 0) {
+    data.balance = await common.formatDecimal(parseFloat(wallet_balance[0].pswltbal));
+  } else
+    data.balance = "0.00";//await common.formatDecimal(93493.58);
 
   return returnSuccess(200, data, res);
 };
@@ -732,7 +748,7 @@ exports.get_header_information = async (req, res) => {
 
   // Find Invite History
   data.invited_member = 3;
-  data.points_earned = await common.formatDecimal(3000);
+  data.points_earned = 0;//await common.formatDecimal(3000);
 
   // Find Pending Payment
   let member_orders = await psodrmas.count({

@@ -10,7 +10,7 @@ const psfappar = require("../controllers/psfappar-controller");
 // @route   GET api/psfappar/find-one
 // @desc    Find System Parameter
 // @access  Private
-router.get("/detail", authenticateRoute, psfappar.detail);
+router.get("/detail", authenticateRoute, psfappar.findOne);
 
 // @route   GET api/psfappar/list
 // @desc    List System Parameter
@@ -22,10 +22,10 @@ router.get("/list", authenticateRoute, psfappar.list);
 // @access  Private
 router.post("/create", authenticateRoute, psfappar.create);
 
-// @route   POST api/psfappar/update
-// @desc    Update System Parameter
-// @access  Private
-router.post("/update", authenticateRoute, psfappar.update);
+// // @route   POST api/psfappar/update
+// // @desc    Update System Parameter
+// // @access  Private
+// router.post("/update", authenticateRoute, psfappar.update);
 
 // @route   POST api/psfappar/delete
 // @desc    Delete System Parameter

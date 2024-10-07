@@ -563,8 +563,8 @@ exports.create = async (req, res) => {
                           );
                           let members_with_lang =
                             receivers &&
-                            receivers.members_lang &&
-                            receivers.members_lang.length > 0
+                              receivers.members_lang &&
+                              receivers.members_lang.length > 0
                               ? receivers.members_lang
                               : receivers.not_found;
 
@@ -1661,8 +1661,8 @@ exports.update = async (req, res) => {
           let receivers = await common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
-            receivers.members_lang &&
-            receivers.members_lang.length > 0
+              receivers.members_lang &&
+              receivers.members_lang.length > 0
               ? receivers.members_lang
               : receivers.not_found;
 
@@ -1715,8 +1715,8 @@ exports.update = async (req, res) => {
           let receivers = await common.formatReceiver([member.psmbreml], "PSH");
           let members_with_lang =
             receivers &&
-            receivers.members_lang &&
-            receivers.members_lang.length > 0
+              receivers.members_lang &&
+              receivers.members_lang.length > 0
               ? receivers.members_lang
               : receivers.not_found;
 
@@ -1921,19 +1921,19 @@ exports.delete = (req, res) => {
                                                               null,
                                                               null,
                                                               apl.psaplref ||
-                                                                "",
+                                                              "",
                                                               "D",
                                                               req.user.psusrunm
                                                             );
                                                             if (
                                                               fs.existsSync(
                                                                 generalConfig.applicantImage +
-                                                                  apl.psaplpic
+                                                                apl.psaplpic
                                                               )
                                                             )
                                                               fs.unlinkSync(
                                                                 generalConfig.applicantImage +
-                                                                  apl.psaplpic
+                                                                apl.psaplpic
                                                               );
 
                                                             if (spo) {
@@ -1942,7 +1942,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 spo.psaplref ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1950,12 +1950,12 @@ exports.delete = (req, res) => {
                                                               if (
                                                                 fs.existsSync(
                                                                   generalConfig.applicantImage +
-                                                                    spo.psspopic
+                                                                  spo.psspopic
                                                                 )
                                                               )
                                                                 fs.unlinkSync(
                                                                   generalConfig.applicantImage +
-                                                                    spo.psspopic
+                                                                  spo.psspopic
                                                                 );
                                                             }
                                                             if (com)
@@ -1964,7 +1964,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 com.psaplref ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1979,9 +1979,9 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 null,
                                                                 id +
-                                                                  "-" +
-                                                                  adr[i]
-                                                                    .psadrtyp,
+                                                                "-" +
+                                                                adr[i]
+                                                                  .psadrtyp,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -1995,14 +1995,14 @@ exports.delete = (req, res) => {
                                                               if (
                                                                 fs.existsSync(
                                                                   generalConfig.firearmImagePath +
-                                                                    fap[i]
-                                                                      .psdocfnm
+                                                                  fap[i]
+                                                                    .psdocfnm
                                                                 )
                                                               )
                                                                 fs.unlinkSync(
                                                                   generalConfig.firearmImagePath +
-                                                                    fap[i]
-                                                                      .psdocfnm
+                                                                  fap[i]
+                                                                    .psdocfnm
                                                                 );
 
                                                               common.writeMntLog(
@@ -2011,7 +2011,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 fap[i]
                                                                   .psfapsnm ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -2028,9 +2028,9 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 ckls[i]
                                                                   .psaplref +
-                                                                  "-" +
-                                                                  ckls[i]
-                                                                    .pschkcde,
+                                                                "-" +
+                                                                ckls[i]
+                                                                  .pschkcde,
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -2044,14 +2044,14 @@ exports.delete = (req, res) => {
                                                               if (
                                                                 fs.existsSync(
                                                                   generalConfig.applicationDocument +
-                                                                    docs[i]
-                                                                      .psdocnme
+                                                                  docs[i]
+                                                                    .psdocnme
                                                                 )
                                                               )
                                                                 fs.unlinkSync(
                                                                   generalConfig.applicationDocument +
-                                                                    docs[i]
-                                                                      .psdocnme
+                                                                  docs[i]
+                                                                    .psdocnme
                                                                 );
                                                               common.writeMntLog(
                                                                 "psapldoc",
@@ -2059,7 +2059,7 @@ exports.delete = (req, res) => {
                                                                 null,
                                                                 docs[i]
                                                                   .psdocfnm ||
-                                                                  "",
+                                                                "",
                                                                 "D",
                                                                 req.user
                                                                   .psusrunm
@@ -2647,6 +2647,7 @@ exports.app_application = async (req, res) => {
     company_addr_city: req.body.company_addr_city,
     company_addr_state: req.body.company_addr_state,
     company_addr_postcode: req.body.company_addr_postcode,
+    company_position: req.body.company_position
   };
 
   let spouse_ind = false;
@@ -2664,6 +2665,7 @@ exports.app_application = async (req, res) => {
       spouse_dob: req.body.spouse_dob,
       spouse_picture: req.body.spouse_picture,
     };
+    spouse_ind = true;
   }
 
   // Validate Spouse
@@ -2891,12 +2893,11 @@ exports.app_application = async (req, res) => {
     }
 
     // Send Email & Push Notification -- Pending Templates
-    // let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
     // if (notipf) {
     //   let receivers = await common.formatReceiver([member.psmbreml], "PSH");
     //   let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
 
-    //   if (members_with_lang.length > 0) {
+    //   if (members_with_lang && members_with_lang.length > 0) {
     //     // let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
     //     let toSend = await common.formatPushRecvContent(
     //       members_with_lang, notipf,
@@ -2912,27 +2913,105 @@ exports.app_application = async (req, res) => {
     //       }
     //     )
     //     console.log("Push notification tosend", toSend);
-    //     // await notification_common.expoSendPush(toSend, receivers.not_found, notipf.psnotcde, true, "APPL", "", "ACTION", "APPL", toSend.pskeybdy, "APPL", "ADH", "");
+    //     await notification_common.expoSendPush(toSend, receivers.not_found, notipf.psnotcde, true, "APPL", "", "ACTION", "APPL", toSend.pskeybdy, "APPL", "ADH", "");
     //   }
+    // }
 
-    //   notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
-    //   if (notipf) {
-    //     receivers = await common.formatReceiver([member.psmbreml], "EML");
-    //     members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+    let salutation_description = await common.retrieveSpecificGenCodes(req, "SALTN", application_resp.psaplsal);
+    if (salutation_description && !_.isEmpty('' + salutation_description.prgedesc)) salutation_description = salutation_description.prgedesc;
+    else salutation_description = application_resp.psaplsal;
 
-    //     if (members_with_lang.length > 0) {
-    //       let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
-    //         psaplsal: application_resp.psaplsal,
-    //         psaplnme: application_resp.psaplnme,
-    //         psaplref: application_resp.psaplref,
-    //         psapltyp: application_resp.psapltyp,
-    //         psapldat: await common.formatDateTime(application_resp.psapldat, "12")
-    //       });
-    //       await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
-    //         console.log("Send Email Error", err);
-    //         // return returnSuccess(200, { otp: otp }, res);
-    //       });
-    //     }
+    let notipf = await notification_common.getTemplateInformation(
+      "APPLSUB",
+      "PSH"
+    );
+    if (notipf) {
+      let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+      let members_with_lang =
+        receivers && receivers.members_lang && receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang && members_with_lang.length > 0) {
+        let toSend = await common.formatPushRecvContent(
+          members_with_lang,
+          notipf,
+          {
+            psaplsal: salutation_description,
+            psaplnme: application_resp.psaplnme,
+            psaplref: application_resp.psaplref,
+            psapltyp: selected_plan && selected_plan.pstiedsc ? selected_plan.pstiedsc : application_resp.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
+          }
+        );
+
+        await notification_common.expoSendPush(
+          toSend,
+          "",
+          "APPLSUB",
+          true,
+          "SYS",
+          "",
+          "ACTVTY",
+          "APL",
+          toSend.pskeybdy,
+          ""
+        );
+      }
+    }
+
+    notipf = await notification_common.getTemplateInformation(
+      "APPLSUB",
+      "EML"
+    );
+    if (notipf) {
+      let receivers = await common.formatReceiver([member.psmbreml], "EML");
+      let members_with_lang =
+        receivers &&
+          receivers.members_lang &&
+          receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang && members_with_lang.length > 0) {
+        let toSend = await common.formatEmailRecvContent(
+          members_with_lang,
+          notipf,
+          {
+            psaplsal: salutation_description,
+            psaplnme: application_resp.psaplnme,
+            psaplref: application_resp.psaplref,
+            psapltyp: selected_plan && selected_plan.pstiedsc ? selected_plan.pstiedsc : application_resp.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
+          }
+        );
+
+        await notification_common
+          .bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde)
+          .catch((err) => {
+            console.log("Send Email Error", err);
+          });
+        // return returnSuccessMessage(req, 200, "EMAILSENT", res);
+      }
+    }
+
+    // notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
+    // if (notipf) {
+    //   receivers = await common.formatReceiver([member.psmbreml], "EML");
+    //   members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+
+    //   if (members_with_lang && members_with_lang.length > 0) {
+    //     let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
+    //       psaplsal: application_resp.psaplsal,
+    //       psaplnme: application_resp.psaplnme,
+    //       psaplref: application_resp.psaplref,
+    //       psapltyp: application_resp.psapltyp,
+    //       psapldat: await common.formatDateTime(application_resp.psapldat, "12")
+    //     });
+    //     await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
+    //       console.log("Send Email Error", err);
+    //       // return returnSuccess(200, { otp: otp }, res);
+    //     });
     //   }
     // }
 
@@ -3471,6 +3550,24 @@ function validate_company_information(req, company_information) {
       errors.company_addr_postcode = "INVALIDVALUELENGTH&10";
     }
 
+    if (
+      !company_information.company_position ||
+      _.isEmpty("" + company_information.company_position)
+    ) {
+      err_ind = true;
+      errors.company_position = "FIELDISREQUIRED";
+    } else {
+      let description = await common.retrieveSpecificGenCodes(
+        req,
+        "POSITION",
+        company_information.company_position
+      );
+      if (!description || _.isEmpty("" + description.prgedesc)) {
+        err_ind = true;
+        errors.company_position = "INVALIDDATAVALUE";
+      }
+    }
+
     if (err_ind) return resolve({ error: true, errors });
     else return resolve({ error: false, errors: "" });
   });
@@ -3497,6 +3594,7 @@ function create_company_information(
           pscomadp: company_information.company_addr_postcode,
           pscomadc: company_information.company_addr_city,
           pscomads: company_information.company_addr_state,
+          pscompos: company_information.company_position,
           crtuser: member_id,
           mntuser: member_id,
         },

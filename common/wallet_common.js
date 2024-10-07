@@ -13,6 +13,7 @@ const pstrnscd = db.pstrnscd;
 // Constant
 
 // Common
+const notification_common = require("./notification_common");
 
 function wallet_generation(member_id) {
   return new Promise(async (resolve, reject) => {
@@ -22,7 +23,7 @@ function wallet_generation(member_id) {
     // Find missing wallets belongs to the member
     let missing_wallets = [];
     for (var i = 0; i < wallets.length; i++) {
-      let wallet = await retrieve_member_wallets(member_id, wallets[i].pswalcde);
+      let wallet = await wallet_balance_by_member_type(member_id, wallets[i].pswalcde);
       if (!wallet || wallet.length < 1) missing_wallets.push(wallets[i].pswalcde);
     }
 
@@ -59,7 +60,7 @@ function retrieve_wallets_parameter(active_ind, creation_ind, wallet_code) {
 function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref, related_trx_ref) {
   return new Promise(async (resolve, reject) => {
     // Find Wallet
-    let wallet = await retrieve_member_wallets(member_id, "", wallet_id);
+    let wallet = await wallet_balance_by_wallet(wallet_id);
     if (wallet && wallet.length > 0) {
       wallet = wallet[0];
 
@@ -80,7 +81,7 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref,
       trx_amount = parseFloat(trx_amount);
 
       let new_balance = wallet_balance;
-      if (trns_code.pstrndrc = 'D') {
+      if (trns_code.pstrndrc == 'DR') {
         new_balance = wallet_balance - trx_amount;
         if (new_balance < 0) return reject("INSUFFICIENTBALANCE");
       } else {
@@ -107,18 +108,18 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref,
         pswltbal: new_balance
       }, {
         where: {
-          id: wallet.id
+          pswltref: wallet.pswltref
         }
       })
 
       // Send Notification
       let template_name = "";
-      if (trns_code.pstrndrc == 'D') {
+      if (trns_code.pstrndrc == 'DR') {
         template_name = "WLTAMTDEDT"
       } else {
         template_name = "WLTAMTRECV"
       }
-      
+
       let notipf = await notification_common.getTemplateInformation(
         template_name,
         "PSH"
@@ -126,20 +127,20 @@ function wallet_transaction(member_id, wallet_id, trx_amount, trx_code, ext_ref,
       if (notipf) {
         let member = await psmbrprf.findOne({
           where: {
-            psmbruid: order.psmbruid,
+            psmbruid: member_id,
           },
           raw: true,
           attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
         });
 
-        let receivers = await common.formatReceiver([member.psmbreml], "PSH");
+        let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
         let members_with_lang =
           receivers && receivers.members_lang && receivers.members_lang.length > 0
             ? receivers.members_lang
             : receivers.not_found;
 
         if (members_with_lang.length > 0) {
-          let toSend = await common.formatPushRecvContent(
+          let toSend = await notification_common.formatPushRecvContent(
             members_with_lang,
             notipf,
             {
@@ -259,11 +260,38 @@ function wallet_balance_by_wallet(wallet_id) {
   })
 }
 
+function wallet_balance_by_member(member_id) {
+  return new Promise(async (resolve, reject) => {
+    let member_wallets = await psmbrwlt.findAll({
+      where: {
+        psmbruid: member_id,
+        pswltsts: "Y"
+      }, raw: true
+    });
+    return resolve(member_wallets);
+  })
+}
+
+function wallet_balance_by_member_type(member_id, wallet_code) {
+  return new Promise(async (resolve, reject) => {
+    let member_wallets = await psmbrwlt.findAll({
+      where: {
+        psmbruid: member_id,
+        pswltcde: wallet_code
+      }, raw: true
+    });
+
+    return resolve(member_wallets)
+  })
+}
+
 module.exports = {
   wallet_generation,
   retrieve_wallets_parameter,
   wallet_transaction,
   wallet_balance,
   wallet_transaction_reversal,
-  wallet_balance_by_wallet
+  wallet_balance_by_wallet,
+  wallet_balance_by_member,
+  wallet_balance_by_member_type
 };
