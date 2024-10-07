@@ -56,8 +56,9 @@ router.post('/test', async (req, res) => {
             let toSend = await common.formatPushRecvContent(members_with_lang, notipf, {
                 psmbrnme: member.psmbrfnm ? member.psmbrfnm : psmbrnme
             }, { id: "SF" });
+
             await notification_common.expoSendPush(
-                toSend, "", template_name, true, "SYS", "", "ACTION", "APL", toSend.pskeybdy);
+                toSend, "", template_name, true, "SYS", "", "ACTION", "APL", toSend.pskeybdy, "");
             res.status(200).json("Done");
             // let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme, psodrnum: order.psodrnum, psodramt: order.psodramt }, "", "", receipt);
             // await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
@@ -68,6 +69,35 @@ router.post('/test', async (req, res) => {
     }
 });
 
+router.post('/test_wallet', async (req, res) => {
+    let customer = req.body.customer;
+    let amount = req.body.amount ? parseFloat(req.body.amount) : 0;
+    let tc = req.body.tc ? req.body.tc : "";
+
+    let member = await psmbrprf.findOne({
+        where: {
+            psmbreml: customer
+        }, raw: true
+    });
+
+    if (!member) res.status(204).json("Customer Not Found");
+    const pstrnscd = db.pstrnscd;
+    let transaction_code = await pstrnscd.findOne({
+        where: {
+            pstrnscd: tc
+        }, raw: true
+    })
+    if (!transaction_code) res.status(204).json("Transaction Code Not Found");
+    let wallet_common = require("../common/wallet_common");
+
+    let wallet = await wallet_common.wallet_balance_by_member(member.psmbruid);
+    if (!wallet) res.status(204).json("Wallet Not Found");
+    else wallet = wallet[0];
+
+    const { v4: uuidv4 } = require("uuid");
+    await wallet_common.wallet_transaction(member.psmbruid, wallet.pswltref, amount, tc, "", "");
+    res.status(204).json("Success");
+});
 
 
 module.exports = router;
