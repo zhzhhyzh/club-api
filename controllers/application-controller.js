@@ -3717,6 +3717,24 @@ function validate_spouse_information(req, spouse_information) {
     }
 
     if (
+      !spouse_information.spouse_information.spouse_gender ||
+      _.isEmpty("" + spouse_information.spouse_information.spouse_gender)
+    ) {
+      err_ind = true;
+      errors.spouse_information.spouse_gender = "FIELDISREQUIRED";
+    } else {
+      let description = await common.retrieveSpecificGenCodes(
+        req,
+        "GENDER",
+        spouse_information.spouse_information.spouse_gender
+      );
+      if (!description || _.isEmpty("" + description.prgedesc)) {
+        err_ind = true;
+        errors.spouse_information.spouse_gender = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (
       !spouse_information.spouse_phone_number ||
       _.isEmpty("" + spouse_information.spouse_phone_number)
     ) {
@@ -3746,7 +3764,8 @@ function validate_spouse_information(req, spouse_information) {
       err_ind = true;
       errors.spouse_dob = "FIELDISREQUIRED";
     } else {
-      if (!spouse_information.spouse_dob || _.isNaN(spouse_information.spouse_dob.getTime())) {
+      spouse_dob = new Date(spouse_information.spouse_dob);
+      if (!spouse_dob || _.isNaN(spouse_dob.getTime())) {
         err_ind = true;
         errors.spouse_dob = "INVALIDDATAVALUE";
       }
@@ -3811,6 +3830,7 @@ function create_spouse_information(
           psspoeml: spouse_information.spouse_email_address,
           psspophn: spouse_information.spouse_phone_number,
           psspopic: spouse_information.spouse_picture,
+          psspogen: spouse_information.spouse_gender,
           crtuser: member_id,
           mntuser: member_id,
         },
