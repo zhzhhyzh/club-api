@@ -106,6 +106,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const allowedURL = process.env.CORS_URL.split(',');
 app.use(cors({
     credentials: true,
+    exposedHeaders: ['Content-Disposition'],
     origin: allowedURL
 }));
 

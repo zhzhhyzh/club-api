@@ -28,6 +28,7 @@ const order_common = require("../common/order_common");
 const notification_common = require("../common/notification_common");
 const general = require("../common/general");
 const generalConfig = require("../constant/generalConfig");
+const member_common = require("../common/member_common");
 
 exports.list_payment = async (req, res) => {
   let limit = 10;
@@ -99,16 +100,10 @@ exports.list_payment = async (req, res) => {
     if (description && !_.isEmpty(description.prgedesc))
       obj.psodrstsdsc = description.prgedesc;
     else obj.psodrstsdsc = obj.psodrsts;
-    let member = { psmbrnme: "" };
+    let member_name = ""
     let id_no = "";
     if (obj.psmbruid) {
-      member = await psmbrprf.findOne({
-        where: {
-          psmbruid: obj.psmbruid,
-        },
-        raw: true,
-        attributes: ["psmbrnme", "psmbrfnm"],
-      });
+      member_name = await member_common.get_display_name(obj.psmbruid)
 
       let apl = await psmbrapl.findOne({
         where: { psmbruid: obj.psmbruid },
@@ -117,6 +112,8 @@ exports.list_payment = async (req, res) => {
 
       if (apl) id_no = apl.psaplidn;
     }
+    
+
     newRows.push({
       id_no,
       member_name: member.psmbrnme,
