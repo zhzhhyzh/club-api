@@ -160,7 +160,7 @@ exports.view_payment = async (req, res) => {
       });
 
       let apl = await psmbrapl.findOne({
-        where: { psmbruid: order.psmbruid },
+        where: { psaplref: order.psodrerf },
         raw: true,
       });
 
@@ -178,11 +178,11 @@ exports.view_payment = async (req, res) => {
         else formatted.application_type = apl.psapltyp;
       } else formatted.application_type = "";
 
-      let tier = await pstiepar.findOne({
-        where: { pstiecde: member.psmbrtyp },
-        raw: true,
-      });
-      if (tier) formatted.membership_type = tier.pstiedsc;
+      // let tier = await pstiepar.findOne({
+      //   where: { pstiecde: member.psmbrtyp },
+      //   raw: true,
+      // });
+      if (plan) formatted.membership_type = plan.pstiedsc;
       else formatted.membership_type = "";
     }
     formatted.id_no = id_no;
