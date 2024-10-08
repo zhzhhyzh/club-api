@@ -164,7 +164,8 @@ exports.create = async (req, res) => {
                             created.psannimg,
                             // uuidv4(),
                             req.user.psusrunm,
-                            16
+                            16,
+                            t
                         )
                         .catch(async (err) => {
                             console.log("Write Image Error: ", err);
@@ -267,7 +268,8 @@ exports.update = async (req, res) => {
                                 req.body.psannimg,
                                 // uuidv4(),
                                 req.user.psusrunm,
-                                16
+                                16,
+                                t
                             ).catch(async (err) => {
                                 console.log("Write Image Error: ", err);
                                 errorFlag = true;
