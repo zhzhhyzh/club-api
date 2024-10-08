@@ -201,7 +201,7 @@ function get_display_name(id){
     let name = ""
 
     let member = await psmbrprf.findOne({where:{[Op.or]:[{psmbruid:id},{psmbreml:id}]},raw:true})
-    if(member) name = member.psmbrfnm
+    if(member) name = member.psmbrfnm ? member.psmbrfnm : member.psmbrpnm ? member.psmbrpnm:member.psmbrnme
 
     return resolve(name);
   })
