@@ -116,7 +116,7 @@ exports.list_payment = async (req, res) => {
 
     newRows.push({
       id_no,
-      member_name: member.psmbrnme,
+      member_name,
       order_number: obj.psodrnum,
       order_reference: obj.psodrref,
       order_type: obj.psodrtyp,
