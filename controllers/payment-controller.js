@@ -76,6 +76,7 @@ exports.list_payment = async (req, res) => {
       "psodramt",
       "psodrdat",
       "psodrsts",
+      "psodrerf",
     ],
   });
 
@@ -100,10 +101,10 @@ exports.list_payment = async (req, res) => {
     if (description && !_.isEmpty(description.prgedesc))
       obj.psodrstsdsc = description.prgedesc;
     else obj.psodrstsdsc = obj.psodrsts;
-    let member_name = ""
+    let member_name = "";
     let id_no = "";
     if (obj.psmbruid) {
-      member_name = await member_common.get_display_name(obj.psmbruid)
+      member_name = await member_common.get_display_name(obj.psmbruid);
 
       let apl = await psmbrapl.findOne({
         where: { psmbruid: obj.psmbruid },
@@ -112,7 +113,6 @@ exports.list_payment = async (req, res) => {
 
       if (apl) id_no = apl.psaplidn;
     }
-    
 
     newRows.push({
       id_no,
@@ -335,38 +335,41 @@ exports.payment_approval = async (req, res) => {
 
   if (order.psodrsts == "APV")
     return returnError(req, 500, "INVALIDSTATUS", res);
-
-  if (action == "APV") {
-    await psodrmas.update(
-      {
-        psodrsts: action,
-        psodrstd: new Date(),
-        psodrdsa: action == "APV" ? order.psodrdsa : 0,
-        psodrpmt: action == "APV" ? order.psodramt : 0,
-        psdocnme: req.body.psdocnme,
+  await psodrmas.update(
+    {
+      psodrsts: action,
+      psodrstd: new Date(),
+      psodrdsa: req.body.psodrdsa,
+      psodrpmt: req.body.psodrpmt,
+      psodramt: req.body.psodramt,
+      psdocnme: req.body.psdocnme,
+    },
+    {
+      where: {
+        id: order.id,
       },
-      {
-        where: {
-          id: order.id,
-        },
-      }
-    );
-
-    if (req.body.psdocnme && req.body.psdocnme !== order.psdocnme) {
-      await common.writeImage(
-        generalConfig.documentTempPath,
-        generalConfig.orderDocumentPath,
-        req.body.psdocnme,
-        req.user.psusrunm,
-        "12"
-      );
-      if (order.psdocnme && fs.existsSync(generalConfig.orderDocumentPath + order.psdocnme))
-        fs.unlinkSync(generalConfig.orderDocumentPath + order.psdocnme);
     }
+  );
+
+  if (req.body.psdocnme && req.body.psdocnme !== order.psdocnme) {
+    await common.writeImage(
+      generalConfig.documentTempPath,
+      generalConfig.orderDocumentPath,
+      req.body.psdocnme,
+      req.user.psusrunm,
+      "12"
+    );
+    if (
+      order.psdocnme &&
+      fs.existsSync(generalConfig.orderDocumentPath + order.psdocnme)
+    )
+      fs.unlinkSync(generalConfig.orderDocumentPath + order.psdocnme);
+  }
+  if (action == "APV") {
     /*if (payment_method && !_.isEmpty(payment_method.prgedesc))
       payment_method = payment_method.prgedesc;
     else payment_method = order.psodrpmd;*/
-    payment_method = "TRNF"
+    payment_method = req.body.psodrpmt;
 
     let receipt = await order_common
       .generate_receipt(reference, payment_method, res)
@@ -392,8 +395,8 @@ exports.payment_approval = async (req, res) => {
         let receivers = await common.formatReceiver([member.psmbreml], "EML");
         let members_with_lang =
           receivers &&
-            receivers.members_lang &&
-            receivers.members_lang.length > 0
+          receivers.members_lang &&
+          receivers.members_lang.length > 0
             ? receivers.members_lang
             : receivers.not_found;
 
