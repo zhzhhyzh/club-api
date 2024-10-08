@@ -2255,14 +2255,14 @@ async function retrieveRecipientsBySegmentRules(segmentCode) {
   });
 }
 
-async function writeImage(from, to, filename /*, org_filename*/, user, type) {
+async function writeImage(from, to, filename /*, org_filename*/, user, type, trans) {
   return new Promise(async (resolve, reject) => {
     try {
       // Get File Object
       let docmas = await psdocmas.findOne({
         where: {
           psdocfnm: filename
-        }, raw: true
+        }, raw: true, transaction: trans
       });
       if (!docmas) return reject("DOCUMENTNOTFOUND");
 
@@ -2287,7 +2287,7 @@ async function writeImage(from, to, filename /*, org_filename*/, user, type) {
               crtuser: user,
               mntuser: user,
             },
-            { where: { psdocfnm: filename } }
+            { where: { psdocfnm: filename }, transaction: trans }
           )
           .then(() => {
             return resolve(true);
