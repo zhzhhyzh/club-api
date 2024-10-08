@@ -196,10 +196,21 @@ function adjust_member_tier(member_id, tier) {
   })
 }
 
+function get_display_name(id){
+  return new Promise(async (resolve, reject) => {
+    let name = ""
+
+    let member = await psmbrprf.findOne({where:{[Op.or]:[{psmbruid:id},{psmbreml:id}]},raw:true})
+    if(member) name = member.psmbrfnm
+
+    return resolve(name);
+  })
+}
 module.exports = {
   member_current_tier,
   member_appointment,
   member_application,
   setup_reminder,
-  adjust_member_tier
+  adjust_member_tier,
+  get_display_name,
 };

@@ -116,6 +116,11 @@ exports.list = async (req, res) => {
     let tier = await pstiepar.findOne({ where: { pstiecde: obj.psapltyp } });
     if (tier) obj.psapltypdsc = tier.pstiedsc;
     else obj.psapltypdsc = "";
+
+
+    if (!_.isEmpty(obj.crtuser)) {
+      obj.crtuser = await member_common.get_display_name(obj.crtuser)
+    }
     if (!_.isEmpty(obj.psaplidt)) {
       let gencode = await common.retrieveSpecificGenCodes(
         req,
@@ -3276,6 +3281,7 @@ function create_application_information(
     if (selected_plan && selected_plan.pstiembf > 0) application_status = "PPY";
     else application_status = "PEN";
 
+    let user = await psusrprf.findOne({where:{psmbruid:member_id},raw: true})
     // Create Applicant Information
     let resp = await psmbrapl
       .create(
@@ -3889,7 +3895,7 @@ function create_firearm_information(
             psfapmke: firearm.firearm_make,
             psfapsnm: firearm.firearm_serial,
             psdocfnm: firearm.firearm_document,
-            psfaplic: firearm.firearm_license,
+            psdoclic: firearm.firearm_license,
             crtuser: member_id,
             mntuser: member_id,
           },
