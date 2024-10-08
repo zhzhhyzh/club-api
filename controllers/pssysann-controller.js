@@ -101,6 +101,18 @@ exports.detail = async (req, res) => {
                 anncde.psannnotdsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
             }
 
+            //Get original File Name
+            if(anncde.psannimg != ""){
+                let docmas = await psdocmas.findOne({
+                    where: {
+                        psdocfnm: anncde.psannimg
+                    }, raw: true,
+                    attributes: ["psdoconm"]
+                })
+                if(docmas){
+                    anncde.originalName = docmas.psdoconm;
+                }
+            }
             return returnSuccess(200, anncde, res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
     }).catch(err => {
