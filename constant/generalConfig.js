@@ -17,6 +17,7 @@ const orderDocumentPath = "./documents/order_document/";
 const receiptDocumentPath = "./documents/receipts/";
 const serverIconPath = "/var/www/public/icons/";
 const profilePicturePath = "./documents/profile_picture/";
+const announcementImagePath = "./documents/announcement_image/";
 
 module.exports = {
     documentTempPath: documentTempPath,
@@ -35,7 +36,8 @@ module.exports = {
     orderDocumentPath,
     receiptDocumentPath,
     serverIconPath: serverIconPath,
-    profilePicturePath
+    profilePicturePath,
+    announcementImagePath,
     // applicantSpouseImage,
     // tierPrivilegeIconPath: tierPrivilegeIconPath
 }

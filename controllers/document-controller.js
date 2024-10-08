@@ -47,6 +47,7 @@ exports.detail = async (req, res) => {
     else if (type == 13) DIR = constant.serverIconPath;
     else if (type == 14) DIR = constant.receiptDocumentPath;
     else if (type == 15) DIR = constant.profilePicturePath;
+    else if (type == 16) DIR = constant.announcementImagePath;
 
     let outputpath = DIR + document;
     // Check in Temp Folder if Image exist
@@ -638,6 +639,7 @@ function get_document_path(type) {
         else if (type == 13) DIR = constant.serverIconPath;
         else if (type == 14) DIR = constant.receiptDocumentPath;
         else if (type == 15) DIR = constant.profilePicturePath;
+        else if (type == 16) DIR = constant.announcementImagePath;
         // else if (type == 12) DIR = constant.applicantSpouseImage;
 
         return resolve(DIR);
