@@ -3717,8 +3717,8 @@ function validate_spouse_information(req, spouse_information) {
     }
 
     if (
-      !spouse_information.spouse_information.spouse_gender ||
-      _.isEmpty("" + spouse_information.spouse_information.spouse_gender)
+      !spouse_information.spouse_gender ||
+      _.isEmpty("" + spouse_information.spouse_gender)
     ) {
       err_ind = true;
       errors.spouse_information.spouse_gender = "FIELDISREQUIRED";
@@ -3726,7 +3726,7 @@ function validate_spouse_information(req, spouse_information) {
       let description = await common.retrieveSpecificGenCodes(
         req,
         "GENDER",
-        spouse_information.spouse_information.spouse_gender
+        spouse_information.spouse_gender
       );
       if (!description || _.isEmpty("" + description.prgedesc)) {
         err_ind = true;

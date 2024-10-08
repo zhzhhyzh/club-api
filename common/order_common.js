@@ -45,10 +45,12 @@ function create_order(member_id, item_code, sst_rate, service_rate, order_type, 
     };
 
     // Calculate Taxes
+    let raw_sst_rate = sst_rate;
     if (!sst_rate || _.isEmpty('' + sst_rate)) sst_rate = 0;
     else sst_rate = parseInt(sst_rate) / 100;
     let sst_value = total_payable * sst_rate;
 
+    let raw_service_rate = service_rate;
     if (!service_rate || _.isEmpty('' + service_rate)) service_rate = 0;
     else service_rate = parseInt(service_rate) / 100;
     let service_value = total_payable * service_rate;
@@ -79,7 +81,9 @@ function create_order(member_id, item_code, sst_rate, service_rate, order_type, 
       psodramt: total_payable,
       psodrgmt: total_gross,
       psodrsst: sst_value,
+      psodrssr: raw_sst_rate,
       psodrstx: service_value,
+      psodrstr: raw_service_rate,
       psodrerf: appl_reference
     });
 
