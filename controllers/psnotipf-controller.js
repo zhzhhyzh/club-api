@@ -27,6 +27,7 @@ const returnError = require('../common/error');
 const returnSuccess = require('../common/success');
 const returnSuccessMessage = require('../common/successMessage');
 const common = require('../common/common');
+const notification_common = require('../common/notification_common');
 const connection = require("../common/db");
 const genConfig = require("../constant/generalConfig");
 const general = require("../common/general");
@@ -808,6 +809,540 @@ exports.delete = async (req, res) => {
     } else return returnError(req, 500, "NORECORDFOUND", res);
 }
 
+// exports.send = async (req, res) => {
+//     try {
+//         // Logging
+//         await common.writeLog("", "/psnotipf/send", req.user.psusrnam, "O", "T", req.body);
+
+//         // Validation
+//         let { errors, isValid } = validateTriggerSendMessageInput(req.body, 'A');
+//         if (!isValid) return returnError(req, 400, errors, res);
+
+//         let template = await psnotipf.findOne({
+//             where: {
+//                 psnotcde: req.body.templateCode,
+//                 psnotchn: req.body.channel
+//             }, raw: true
+//         });
+//         if (!template) return returnError(req, 400, { psnotcde: "NORECORDFOUND" }, res);
+
+//         //Validate receiver email format
+//         if (req.body.receiver || !_.isEmpty(req.body.receiver)) {
+//             let receivers = await common.formatReceiver(req.body.receiver, req.body.channel);
+
+//             // Validate Push Notification Receiver  
+//             let members = receivers.members;
+//             let strangers = receivers.not_found;
+//             let emails = receivers.email;
+//             let members_with_lang = receivers.members_lang;
+
+//             if (req.body.channel == 'EML' || req.body.channel == "EMLE") {
+//                 let isValid = await common.validateEmailFormat(emails);
+//                 if (!isValid) {
+//                     return returnError(req, 500, "INVALIDEMAIL", res);
+//                 }
+
+//                 // Get Channel
+//                 let channel = await pschnncp.findOne({
+//                     where: {
+//                         psncpcde: template.psnotcat
+//                     }, raw: true
+//                 });
+//                 if (!channel) return returnError(req, 500, "CHANNELNOTFOUND", res);
+
+//                 // Check Attachments (Incoming)
+//                 let att_option = [];
+//                 for (var i = 0; i < req.body.attachment.length; i++) {
+//                     let att = req.body.attachment[i];
+//                     // Find Document
+//                     let doc = await common.retrieveFile(att).catch(err => {
+//                         console.log("File Retrieval Error", err);
+//                     });
+
+//                     if (doc) {
+//                         att_option.push({
+//                             filename: doc.name,
+//                             sysname: doc.sysname,
+//                             path: doc.path
+//                         });
+//                     } else {
+//                         // Find S3
+//                     }
+//                 }
+//                 if (req.body.attachment.length > 0 && att_option.length < 1)
+//                     return returnError(req, 400, { attachment: "INVALIDDOCUMENT" }, res);
+
+//                 // Format Messages
+//                 if (members_with_lang.length > 0) {
+//                     let toSend = await common.formatEmailRecvContent(members_with_lang, template, req.body.metadata);
+//                     await common.bulkSendEmail(toSend, "ADH", "SYS", channel.pschncde, template.psnotcde, "", req.body.channel, template.psnotcat).catch(err => {
+//                         console.log("Send Email Error: ", err);
+//                     });
+//                 }
+
+//                 if (strangers.length > 0) {
+//                     let toSend = await common.formatEmailRecvContent(strangers, template, req.body.metadata);
+//                     await common.bulkSendEmail(toSend, "ADH", "SYS", channel.pschncde, template.psnotcde, "", req.body.channel, template.psnotcat).catch(err => {
+//                         console.log("Send Email Error: ", err);
+//                     });
+//                 }
+//                 return returnSuccessMessage(req, 200, "EMAILSENT", res);
+//             } else if (req.body.channel == 'PSH') {
+//                 if (members.length < 1) return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
+//                 else {
+//                     let toSend = await common.formatPushRecvContent(members_with_lang, template, req.body.metadata, req.body.extraDataField);
+//                     // await common.send_push(toSend, strangers, "ADH", "SYS", template.psnotcat).catch(err => {
+//                     //     console.log("Send Push Notification Error", err);
+//                     // });
+
+//                     await common.osSendPush(toSend, strangers, template.psnotcde, template.psmsptyp == 'ACTION' ? true : false, "SYS", "", "", template.psmsptyp, template.psmspstp, template.pskeybdy, template.psnotcat).catch(err => {
+//                         console.log("Send Push Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
+//                     })
+//                     return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
+//                 }
+//             } else if (req.body.channel == 'WAP') {
+//                 // Get Channel
+//                 let getChannelCode = await pschnncp.findOne({
+//                     where: {
+//                         psncpcde: template.psnotcat
+//                     }, raw: true,
+//                     attributes: ["pschncde"]
+//                 });
+//                 if (!getChannelCode) return returnError(req, 500, "CHANNELNOTFOUND", res);
+
+//                 let channel = await pschnpar.findOne({
+//                     where: {
+//                         pschncde: getChannelCode.pschncde
+//                     }, raw: true
+//                 });
+//                 if (!channel) return returnError(req, 500, "CHANNELNOTFOUND", res);
+
+//                 if (members_with_lang.length > 0) {
+//                     let toSend = await common.formatWhatsappRecvContent(members_with_lang, template, req.body.metadata);
+//                     await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
+//                         console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
+//                     });
+//                 }
+
+//                 if (strangers.length > 0) {
+//                     let toSend = await common.formatWhatsappRecvContent(strangers, template, req.body.metadata);
+//                     await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
+//                         console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
+//                     });
+//                 }
+
+//                 return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
+//             } return returnError(req, 500, "METHODNOTSUPPORTED", res);
+//         } else return returnError(req, 400, { receiver: "FIELDISREQUIRED" }, res);
+//     } catch (err) {
+//         console.log("Error", err);
+//         return returnError(req, 500, "UNEXPECTEDERROR", res);
+//     }
+// }
+
+// exports.new_message = async (req, res) => {
+//     try {
+//         // Logging
+//         await common.writeLog("", "/psnotipf/send_message", req.user.psmbruid, "O", "T", req.body);
+
+//         // Validation
+//         let { errors, isValid } = validateSendMessageInput(req.body, 'A');
+//         if (!isValid) return returnError(req, 400, errors, res);
+
+//         // Format Receivers
+//         let receiverArray = req.body.receiver.split(";");
+//         let ccArray = req.body.cc.split(";");
+
+//         let receivers = [];
+//         let cc_receivers = [];
+//         if (req.body.segmentCode && !_.isEmpty(req.body.segmentCode)) {
+//             //Retrieve Recipients by Segment Rule
+//             let recipients = await common.retrieveRecipientsBySegmentRules(req.body.segmentCode);
+//             if (recipients.length > 0) {
+//                 let recipientsArray = [];
+//                 for (var i = 0; i < recipients.length; i++) {
+//                     let recipientsObj = recipients[i];
+//                     recipientsArray.push(recipientsObj.igcfemal)
+//                 }
+
+//                 if (req.body.distinctFlag) {
+//                     recipientsArray = recipientsArray
+//                         .filter((value, index, array) => {
+//                             return array.indexOf(value) === index;
+//                         })
+//                         .filter((value) => value.trim() !== "");
+//                 }
+//                 //receivers = recipientsArray//.join(";");
+//                 receivers = await common.formatReceiver(recipientsArray, req.body.channel);
+//             } else {
+//                 if (!req.body.schedule) {
+//                     return returnError(req, 500, "INVALIDRECVEMAIL", res);
+//                 }
+//             }
+//         } else {
+//             if (req.body.channel == "PSH") {
+//                 receivers = await common.formatReceiver(receiverArray, "PSH");
+//                 if (_.isEmpty(receivers)) return returnError(req, 400, { receiver: 'FIELDISREQUIRED' }, res);
+//             } else if (req.body.channel == "WAP") {
+//                 receivers = await common.formatReceiver(receiverArray, "WAP");
+//                 if (_.isEmpty(receivers)) return returnError(req, 400, { receiver: 'FIELDISREQUIRED' }, res);
+//             } else {
+//                 receivers = await common.formatReceiver(receiverArray, "EML");
+//                 cc_receivers = await common.formatReceiver(ccArray, "EML");
+
+//                 let no_err_indicator = true;
+//                 for (var i = 0; i < receivers.email.length; i++) {
+//                     let obj = receivers.email[i];
+//                     let no_err_indicator = await common.validateEmailFormat(obj);
+//                     if (!no_err_indicator) break;
+//                 }
+
+//                 if (!no_err_indicator) {
+//                     return returnError(req, 500, "INVALIDRECVEMAIL", res);
+//                 }
+
+//                 no_err_indicator = true;
+//                 for (var i = 0; i < cc_receivers.email.length; i++) {
+//                     let obj = cc_receivers.email[i];
+//                     let no_err_indicator = await common.validateEmailFormat(obj);
+//                     if (!no_err_indicator) break;
+//                 }
+
+//                 if (!no_err_indicator) {
+//                     return returnError(req, 500, "INVALIDCCRECVEMAIL", res);
+//                 }
+//             }
+//         }
+
+//         // let bccFlag = false;
+//         // if (req.body.recipientType === "SEGMENT" || req.body.recipientType === "MANUAL") {
+//         //     bccFlag = true;
+//         // }
+
+//         let att_option = [];
+//         let template = "";
+//         if (req.body.templateCode && !_.isEmpty(req.body.templateCode)) {
+//             template = await psnotipf.findOne({
+//                 where: {
+//                     psnotcde: req.body.templateCode,
+//                     psnotchn: req.body.channel
+//                 }, raw: true
+//             });
+//             if (!template) return returnError(req, 400, { psnotcde: "NORECORDFOUND" }, res);
+//             else if (template & template.psnotist != 'Y') return returnError(req, 400, { psnotcde: "NORECORDFOUND" }, res);
+//         }
+
+//         // Check Attachments
+//         let scheduleAtt = [];
+//         if (template) {
+//             let notatt = await psnotatt.findAll({
+//                 where: {
+//                     psnotcde: template.psnotcde,
+//                     psnotchn: template.psnotchn,
+//                     psmsglng: "1",
+//                 },
+//                 raw: true,
+//             });
+
+//             // Check Attachments
+//             for (var j = 0; j < notatt.length; j++) {
+//                 let att = notatt[j];
+//                 // Find Document
+//                 let doc = await common.retrieveFile(att.psmsgatt).catch((err) => {
+//                     console.log("File Retrieval Error", err);
+//                 });
+
+//                 if (doc) {
+//                     scheduleAtt.push(doc.sysname);
+//                 }
+//             }
+//         } else {
+//             for (var i = 0; i < req.body.attachment.length; i++) {
+//                 let att = req.body.attachment[i];
+//                 // Find Document
+//                 let doc = await common.retrieveFile(att).catch(err => {
+//                     console.log("File Retrieval Error", err);
+//                 });
+
+//                 if (doc) {
+//                     att_option.push({
+//                         filename: doc.name,
+//                         sysname: doc.sysname,
+//                         path: doc.path
+//                     });
+//                     scheduleAtt.push(doc.sysname);
+//                 } else {
+//                     // Find S3
+//                 }
+//             }
+//             if ((req.body.attachment).length > 0 && att_option.length < 1) {
+//                 return returnError(req, 400, { attachments: "INVALIDDOCUMENT" }, res);
+//             }
+//         }
+
+//         let notificationCategory = "";
+//         // Template Related
+//         if (template) {
+//             let notiCategory = await pschnncp.findOne({
+//                 where: {
+//                     psncpcde: template.psnotcat
+//                 }, raw: true
+//             });
+
+//             if (notiCategory) {
+//                 comChannelCode = notiCategory.pschncde;
+//                 notificationCategory = template.psnotcat;
+//             }
+//             else return returnError(req, 400, { notCategory: "FIELDISREQUIRED" }, res);
+
+
+//             // Check Template Default Attachment
+//             // let notatt = await psnotatt.findAll({
+//             //     where: {
+//             //         psnotcde: template_code,
+//             //         psnotchn: channel,
+//             //         psmsglng: language
+//             //     }, raw: true
+//             // });
+
+//             // Check Attachments
+//             // for (var i = 0; i < notatt.length; i++) {
+//             //     let att = notatt[i];
+//             //     // Find Document
+//             //     let doc = await common.retrieveFile(att.psmsgatt).catch(err => {
+//             //         console.log("File Retrieval Error", err);
+//             //     });
+
+//             //     if (doc) {
+//             //         att_option.push({
+//             //             filename: doc.name,
+//             //             path: doc.path
+//             //         });
+//             //     }
+//             // }
+//         } else {
+//             let notiCategory = await pschnncp.findOne({
+//                 where: {
+//                     psncpcde: req.body.notCategory
+//                 }, raw: true
+//             });
+
+//             if (notiCategory) {
+//                 comChannelCode = notiCategory.pschncde;
+//                 notificationCategory = req.body.notCategory;
+//             }
+//             else return returnError(req, 400, { notCategory: "FIELDISREQUIRED" }, res);
+//         }
+
+//         // Format Message
+//         let message = {};
+//         let pushNotType = "";
+//         let pushNotSubType = "";
+//         if (template && !_.isEmpty(template)) {
+//             // Format Message
+//             message = await common.formatTemplateMultiLingual(req, template, false);
+
+//             if (req.body.channel === "PSH") {
+//                 //Set msgTyp(ACTION or ACTVTY) & Set NotiType(AD, OT, QT)
+//                 pushNotType = template.psmsptyp;
+//                 pushNotSubType = template.psmspstp;
+//             }
+//         } else {
+//             if (req.body.channel === "PSH") {
+//                 pushNotType = req.body.psmsptyp;
+//                 pushNotSubType = req.body.psmspstp;
+//             }
+
+//             message = {
+//                 messages: [{
+//                     lang: "1",
+//                     lang_description: await common.retrieveSpecificGenCodes(req, "LANG", "1"),
+//                     message: req.body.msg,
+//                     title: req.body.title,
+//                     object: req.body.messageObj,
+//                     msgUrl: req.body.msgUrl
+//                 }],
+//                 multilingual: false
+//             }
+//         }
+
+//         if (req.body.schedule) {
+//             await psnotsch.create({
+//                 psnotcde: template && !_.isEmpty(template) ? template.psnotcde : "",
+//                 psnotsrf: uuidv4(),
+//                 psnotchn: req.body.channel,
+//                 psnotcat: req.body.notCategory,
+//                 pssegcde: req.body.segmentCode,
+//                 psschstd: req.body.schedule_date,
+//                 psschfrq: req.body.freq_code,
+//                 psschfrv: req.body.freq_value,
+//                 psschndt: req.body.schedule_date,
+//                 psschexp: req.body.expiry_date ? req.body.expiry_date : null,
+//                 psmsgttl: message.messages[0].title,
+//                 psmsgbdy: message.messages[0].message,
+//                 psmsgobj: message.messages[0].object,
+//                 psmsgurl: message.messages[0].msgUrl,
+//                 psmsgatt: scheduleAtt.length > 0 ? scheduleAtt.join(";") : "",
+//                 psmsptyp: pushNotType,
+//                 psmspstp: pushNotSubType,
+//                 pskeybdy: template && !_.isEmpty(template) ? template.pskeybdy : "",
+//                 psnotrcv: receivers.email && receivers.email.length > 0 ? receivers.email.join(";") : req.body.receiver,
+//                 psrcvdst: req.body.distinctFlag,
+//                 psmsgtid: req.body.psmsgtid,
+//                 crtuser: req.user.psusrunm,
+//                 mntuser: req.user.psusrunm
+//             });
+//             return returnSuccessMessage(req, 200, "NOTISCHEDULED", res);
+//         } else {
+//             if (message.messages.length > 0) {
+//                 let messageObj = message.messages[0];
+//                 if (req.body.channel == "EML" || req.body.channel == "EMLE") {
+//                     let toSend = [];
+//                     let toSendNotFound = [];
+//                     if (template) {
+//                         if (receivers.members_lang.length > 0) {
+//                             toSend = await common.formatEmailRecvContent(receivers.members_lang, template, req.body.metadata);
+//                         }
+
+//                         if (receivers.not_found.length > 0) {
+//                             toSendNotFound = await common.formatEmailRecvContent(receivers.not_found, template, req.body.metadata);
+//                         }
+//                     } else {
+//                         if (receivers.members_lang.length > 0) {
+//                             let receiver_eml = [];
+//                             for (var j = 0; j < receivers.members_lang.length; j++) {
+//                                 let obj = receivers.members_lang[j];
+//                                 receiver_eml.push(obj.to);
+//                             }
+
+//                             toSend = [{
+//                                 receivers: receiver_eml,
+//                                 cc_recv: [],
+//                                 bcc_recv: [],
+//                                 title: messageObj.title,
+//                                 content: messageObj.message,
+//                                 object: messageObj.object,
+//                                 language: '1',
+//                                 attachment: att_option
+//                             }];
+//                         }
+
+//                         if (receivers.not_found.length > 0) {
+//                             let receiver_eml = [];
+//                             for (var j = 0; j < receivers.not_found.length; j++) {
+//                                 let obj = receivers.not_found[j];
+//                                 receiver_eml.push(obj.to);
+//                             }
+//                             toSendNotFound = [{
+//                                 receivers: receiver_eml,
+//                                 cc_recv: [],
+//                                 bcc_recv: [],
+//                                 title: messageObj.title,
+//                                 content: messageObj.message,
+//                                 object: messageObj.object,
+//                                 language: '1',
+//                                 attachment: att_option
+//                             }];
+//                         }
+
+//                     }
+
+//                     if (toSend.length > 0) {
+//                         await common.bulkSendEmail(toSend, "ADH", req.user.psusrunm, comChannelCode, template.psnotcde, req.body.segmentCode, req.body.channel, notificationCategory).catch(err => {
+//                             console.log("Send Email Error", err);
+//                         });
+
+//                     }
+
+//                     if (toSendNotFound.length > 0) {
+//                         await common.bulkSendEmail(toSendNotFound, "ADH", req.user.psusrunm, comChannelCode, template.psnotcde, req.body.segmentCode, req.body.channel, notificationCategory).catch(err => {
+//                             console.log("Send Email Error", err);
+//                         });
+//                     }
+//                     return returnSuccessMessage(req, 200, "EMAILSENT", res);
+//                 } else if (req.body.channel == "PSH") {
+//                     // Find Receiver Push Token
+//                     let toSend = {}
+//                     let templateCode = "";
+
+//                     if (template) {
+//                         templateCode = template.psnotcde;
+//                         toSend = await common.formatPushRecvContent(receivers.members_lang, template, req.body.metadata, req.body.extraDataField);
+//                     } else {
+//                         let receiver_sid = [];
+//                         let receiver_uid = [];
+//                         for (var j = 0; j < receivers.members_lang.length; j++) {
+//                             let obj = receivers.members_lang[j];
+//                             receiver_sid.push(obj.to);
+//                             receiver_uid.push(obj.uid);
+//                         }
+
+//                         toSend = [{
+//                             receivers: receiver_sid,
+//                             receivers_uid: receiver_uid,
+//                             title: messageObj.title,
+//                             content: messageObj.message,
+//                             object: messageObj.object,
+//                             language: "1",
+//                             payload: {
+//                                 body: {},
+//                             },
+//                             type: pushNotType,
+//                             pskeybdy: {},//For history purpose
+//                             msgUrl: messageObj.msgUrl,
+//                             attachment: att_option
+//                         }];
+//                     }
+
+//                     await common.osSendPush(toSend, receivers.not_found, templateCode, pushNotType == 'ACTION' ? true : false, "SYS", "", req.body.segmentCode, pushNotType, pushNotSubType, toSend.pskeybdy, notificationCategory).catch(err => {
+//                         console.log("Send Push Notification Error", err.response && err.response.data ? err.response.data : err.response);
+//                     })
+//                     return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
+//                 } else if (req.body.channel == "WAP") {
+//                     if (template && !_.isEmpty(template)) {
+//                         // Get Channel
+//                         let getChannelCode = await pschnncp.findOne({
+//                             where: {
+//                                 psncpcde: template.psnotcat
+//                             }, raw: true,
+//                             attributes: ["pschncde"]
+//                         });
+//                         if (!getChannelCode) return returnError(req, 500, "CHANNELNOTFOUND", res);
+
+//                         let channel = await pschnpar.findOne({
+//                             where: {
+//                                 pschncde: getChannelCode.pschncde
+//                             }, raw: true
+//                         });
+//                         if (!channel) return returnError(req, 500, "CHANNELNOTFOUND", res);
+
+//                         if (receivers.members_lang.length > 0) {
+//                             let toSend = await common.formatWhatsappRecvContent(receivers.members_lang, template, req.body.metadata);
+//                             await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
+//                                 console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
+//                             });
+//                         }
+
+//                         if (receivers.not_found.length > 0) {
+//                             let toSend = await common.formatWhatsappRecvContent(receivers.not_found, template, req.body.metadata);
+//                             await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
+//                                 console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
+//                             });
+//                         }
+//                         return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
+//                     } else {
+//                         return returnError(req, 500, "TEMPLATENOTFOUND", res);
+//                     }
+//                 }
+//                 else return returnError(req, 500, "METHODNOTSUPPORTED", res);
+//             } else return returnError(req, 500, "MESSAGENOTFOUND", res);
+//         }
+//     } catch (err) {
+//         console.log("Error", err);
+//         return returnError(req, 500, "UNEXPECTEDERROR", res);
+//     }
+// }
+
 exports.send = async (req, res) => {
     try {
         // Logging
@@ -827,7 +1362,7 @@ exports.send = async (req, res) => {
 
         //Validate receiver email format
         if (req.body.receiver || !_.isEmpty(req.body.receiver)) {
-            let receivers = await common.formatReceiver(req.body.receiver, req.body.channel);
+            let receivers = await notification_common.formatReceiver(req.body.receiver, req.body.channel);
 
             // Validate Push Notification Receiver  
             let members = receivers.members;
@@ -854,7 +1389,7 @@ exports.send = async (req, res) => {
                 for (var i = 0; i < req.body.attachment.length; i++) {
                     let att = req.body.attachment[i];
                     // Find Document
-                    let doc = await common.retrieveFile(att).catch(err => {
+                    let doc = await notification_common.retrieveFile(att).catch(err => {
                         console.log("File Retrieval Error", err);
                     });
 
@@ -873,15 +1408,15 @@ exports.send = async (req, res) => {
 
                 // Format Messages
                 if (members_with_lang.length > 0) {
-                    let toSend = await common.formatEmailRecvContent(members_with_lang, template, req.body.metadata);
-                    await common.bulkSendEmail(toSend, "ADH", "SYS", channel.pschncde, template.psnotcde, "", req.body.channel, template.psnotcat).catch(err => {
+                    let toSend = await notification_common.formatEmailRecvContent(members_with_lang, template, req.body.metadata);
+                    await notification_common.bulkSendEmail(toSend, "ADH", "SYS", channel.pschncde, template.psnotcde, "", req.body.channel, template.psnotcat).catch(err => {
                         console.log("Send Email Error: ", err);
                     });
                 }
 
                 if (strangers.length > 0) {
-                    let toSend = await common.formatEmailRecvContent(strangers, template, req.body.metadata);
-                    await common.bulkSendEmail(toSend, "ADH", "SYS", channel.pschncde, template.psnotcde, "", req.body.channel, template.psnotcat).catch(err => {
+                    let toSend = await notification_common.formatEmailRecvContent(strangers, template, req.body.metadata);
+                    await notification_common.bulkSendEmail(toSend, "ADH", "SYS", channel.pschncde, template.psnotcde, "", req.body.channel, template.psnotcat).catch(err => {
                         console.log("Send Email Error: ", err);
                     });
                 }
@@ -889,7 +1424,7 @@ exports.send = async (req, res) => {
             } else if (req.body.channel == 'PSH') {
                 if (members.length < 1) return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
                 else {
-                    let toSend = await common.formatPushRecvContent(members_with_lang, template, req.body.metadata, req.body.extraDataField);
+                    let toSend = await notification_common.formatPushRecvContent(members_with_lang, template, req.body.metadata, req.body.extraDataField);
                     // await common.send_push(toSend, strangers, "ADH", "SYS", template.psnotcat).catch(err => {
                     //     console.log("Send Push Notification Error", err);
                     // });
@@ -899,39 +1434,7 @@ exports.send = async (req, res) => {
                     })
                     return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
                 }
-            } else if (req.body.channel == 'WAP') {
-                // Get Channel
-                let getChannelCode = await pschnncp.findOne({
-                    where: {
-                        psncpcde: template.psnotcat
-                    }, raw: true,
-                    attributes: ["pschncde"]
-                });
-                if (!getChannelCode) return returnError(req, 500, "CHANNELNOTFOUND", res);
-
-                let channel = await pschnpar.findOne({
-                    where: {
-                        pschncde: getChannelCode.pschncde
-                    }, raw: true
-                });
-                if (!channel) return returnError(req, 500, "CHANNELNOTFOUND", res);
-
-                if (members_with_lang.length > 0) {
-                    let toSend = await common.formatWhatsappRecvContent(members_with_lang, template, req.body.metadata);
-                    await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
-                        console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
-                    });
-                }
-
-                if (strangers.length > 0) {
-                    let toSend = await common.formatWhatsappRecvContent(strangers, template, req.body.metadata);
-                    await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
-                        console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
-                    });
-                }
-
-                return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
-            } return returnError(req, 500, "METHODNOTSUPPORTED", res);
+            } else return returnError(req, 500, "METHODNOTSUPPORTED", res);
         } else return returnError(req, 400, { receiver: "FIELDISREQUIRED" }, res);
     } catch (err) {
         console.log("Error", err);
@@ -972,7 +1475,7 @@ exports.new_message = async (req, res) => {
                         .filter((value) => value.trim() !== "");
                 }
                 //receivers = recipientsArray//.join(";");
-                receivers = await common.formatReceiver(recipientsArray, req.body.channel);
+                receivers = await notification_common.formatReceiver(recipientsArray, req.body.channel);
             } else {
                 if (!req.body.schedule) {
                     return returnError(req, 500, "INVALIDRECVEMAIL", res);
@@ -980,14 +1483,11 @@ exports.new_message = async (req, res) => {
             }
         } else {
             if (req.body.channel == "PSH") {
-                receivers = await common.formatReceiver(receiverArray, "PSH");
-                if (_.isEmpty(receivers)) return returnError(req, 400, { receiver: 'FIELDISREQUIRED' }, res);
-            } else if (req.body.channel == "WAP") {
-                receivers = await common.formatReceiver(receiverArray, "WAP");
+                receivers = await notification_common.formatReceiver(receiverArray, "PSH");
                 if (_.isEmpty(receivers)) return returnError(req, 400, { receiver: 'FIELDISREQUIRED' }, res);
             } else {
-                receivers = await common.formatReceiver(receiverArray, "EML");
-                cc_receivers = await common.formatReceiver(ccArray, "EML");
+                receivers = await notification_common.formatReceiver(receiverArray, "EML");
+                cc_receivers = await notification_common.formatReceiver(ccArray, "EML");
 
                 let no_err_indicator = true;
                 for (var i = 0; i < receivers.email.length; i++) {
@@ -1012,11 +1512,6 @@ exports.new_message = async (req, res) => {
                 }
             }
         }
-
-        // let bccFlag = false;
-        // if (req.body.recipientType === "SEGMENT" || req.body.recipientType === "MANUAL") {
-        //     bccFlag = true;
-        // }
 
         let att_option = [];
         let template = "";
@@ -1047,7 +1542,7 @@ exports.new_message = async (req, res) => {
             for (var j = 0; j < notatt.length; j++) {
                 let att = notatt[j];
                 // Find Document
-                let doc = await common.retrieveFile(att.psmsgatt).catch((err) => {
+                let doc = await notification_common.retrieveFile(att.psmsgatt).catch((err) => {
                     console.log("File Retrieval Error", err);
                 });
 
@@ -1059,7 +1554,7 @@ exports.new_message = async (req, res) => {
             for (var i = 0; i < req.body.attachment.length; i++) {
                 let att = req.body.attachment[i];
                 // Find Document
-                let doc = await common.retrieveFile(att).catch(err => {
+                let doc = await notification_common.retrieveFile(att).catch(err => {
                     console.log("File Retrieval Error", err);
                 });
 
@@ -1093,39 +1588,12 @@ exports.new_message = async (req, res) => {
                 notificationCategory = template.psnotcat;
             }
             else return returnError(req, 400, { notCategory: "FIELDISREQUIRED" }, res);
-
-
-            // Check Template Default Attachment
-            // let notatt = await psnotatt.findAll({
-            //     where: {
-            //         psnotcde: template_code,
-            //         psnotchn: channel,
-            //         psmsglng: language
-            //     }, raw: true
-            // });
-
-            // Check Attachments
-            // for (var i = 0; i < notatt.length; i++) {
-            //     let att = notatt[i];
-            //     // Find Document
-            //     let doc = await common.retrieveFile(att.psmsgatt).catch(err => {
-            //         console.log("File Retrieval Error", err);
-            //     });
-
-            //     if (doc) {
-            //         att_option.push({
-            //             filename: doc.name,
-            //             path: doc.path
-            //         });
-            //     }
-            // }
         } else {
             let notiCategory = await pschnncp.findOne({
                 where: {
                     psncpcde: req.body.notCategory
                 }, raw: true
             });
-
             if (notiCategory) {
                 comChannelCode = notiCategory.pschncde;
                 notificationCategory = req.body.notCategory;
@@ -1139,7 +1607,7 @@ exports.new_message = async (req, res) => {
         let pushNotSubType = "";
         if (template && !_.isEmpty(template)) {
             // Format Message
-            message = await common.formatTemplateMultiLingual(req, template, false);
+            message = await notification_common.formatTemplateMultiLingual(req, template, false);
 
             if (req.body.channel === "PSH") {
                 //Set msgTyp(ACTION or ACTVTY) & Set NotiType(AD, OT, QT)
@@ -1200,11 +1668,11 @@ exports.new_message = async (req, res) => {
                     let toSendNotFound = [];
                     if (template) {
                         if (receivers.members_lang.length > 0) {
-                            toSend = await common.formatEmailRecvContent(receivers.members_lang, template, req.body.metadata);
+                            toSend = await notification_common.formatEmailRecvContent(receivers.members_lang, template, req.body.metadata);
                         }
 
                         if (receivers.not_found.length > 0) {
-                            toSendNotFound = await common.formatEmailRecvContent(receivers.not_found, template, req.body.metadata);
+                            toSendNotFound = await notification_common.formatEmailRecvContent(receivers.not_found, template, req.body.metadata);
                         }
                     } else {
                         if (receivers.members_lang.length > 0) {
@@ -1247,14 +1715,14 @@ exports.new_message = async (req, res) => {
                     }
 
                     if (toSend.length > 0) {
-                        await common.bulkSendEmail(toSend, "ADH", req.user.psusrunm, comChannelCode, template.psnotcde, req.body.segmentCode, req.body.channel, notificationCategory).catch(err => {
+                        await notification_common.bulkSendEmail(toSend, "ADH", req.user.psusrunm, comChannelCode, template.psnotcde, req.body.segmentCode, req.body.channel, notificationCategory).catch(err => {
                             console.log("Send Email Error", err);
                         });
 
                     }
 
                     if (toSendNotFound.length > 0) {
-                        await common.bulkSendEmail(toSendNotFound, "ADH", req.user.psusrunm, comChannelCode, template.psnotcde, req.body.segmentCode, req.body.channel, notificationCategory).catch(err => {
+                        await notification_common.bulkSendEmail(toSendNotFound, "ADH", req.user.psusrunm, comChannelCode, template.psnotcde, req.body.segmentCode, req.body.channel, notificationCategory).catch(err => {
                             console.log("Send Email Error", err);
                         });
                     }
@@ -1266,7 +1734,7 @@ exports.new_message = async (req, res) => {
 
                     if (template) {
                         templateCode = template.psnotcde;
-                        toSend = await common.formatPushRecvContent(receivers.members_lang, template, req.body.metadata, req.body.extraDataField);
+                        toSend = await notification_common.formatPushRecvContent(receivers.members_lang, template, req.body.metadata, req.body.extraDataField);
                     } else {
                         let receiver_sid = [];
                         let receiver_uid = [];
@@ -1297,43 +1765,8 @@ exports.new_message = async (req, res) => {
                         console.log("Send Push Notification Error", err.response && err.response.data ? err.response.data : err.response);
                     })
                     return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
-                } else if (req.body.channel == "WAP") {
-                    if (template && !_.isEmpty(template)) {
-                        // Get Channel
-                        let getChannelCode = await pschnncp.findOne({
-                            where: {
-                                psncpcde: template.psnotcat
-                            }, raw: true,
-                            attributes: ["pschncde"]
-                        });
-                        if (!getChannelCode) return returnError(req, 500, "CHANNELNOTFOUND", res);
 
-                        let channel = await pschnpar.findOne({
-                            where: {
-                                pschncde: getChannelCode.pschncde
-                            }, raw: true
-                        });
-                        if (!channel) return returnError(req, 500, "CHANNELNOTFOUND", res);
-
-                        if (receivers.members_lang.length > 0) {
-                            let toSend = await common.formatWhatsappRecvContent(receivers.members_lang, template, req.body.metadata);
-                            await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
-                                console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
-                            });
-                        }
-
-                        if (receivers.not_found.length > 0) {
-                            let toSend = await common.formatWhatsappRecvContent(receivers.not_found, template, req.body.metadata);
-                            await common.infoBipWhatsapp(toSend, template, 'ADH', 'SYS', channel).catch(err => {
-                                console.log("Send Whatsapp Notification Error: ", err.response && err.response.data ? err.response.data : err.response);
-                            });
-                        }
-                        return returnSuccessMessage(req, 200, "NOTIFICATIONSENT", res);
-                    } else {
-                        return returnError(req, 500, "TEMPLATENOTFOUND", res);
-                    }
-                }
-                else return returnError(req, 500, "METHODNOTSUPPORTED", res);
+                } else return returnError(req, 500, "METHODNOTSUPPORTED", res);
             } else return returnError(req, 500, "MESSAGENOTFOUND", res);
         }
     } catch (err) {
