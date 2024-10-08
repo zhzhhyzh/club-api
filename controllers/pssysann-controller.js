@@ -1,12 +1,17 @@
 // Import
 const db = require("../models");
 const _ = require("lodash");
+const fs = require("fs");
 
 // Table File
 const pssysann = db.pssysann;
 const psmbrcon = db.psmbrcon;
 const prnotihs = db.prnotihs;
 const psmember = db.psmember;
+const psdocmas = db.psdocmas;
+
+// Constant
+const genConfig = require("../constant/generalConfig");
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -15,6 +20,7 @@ const returnSuccess = require('../common/success');
 const returnSuccessMessage = require('../common/successMessage');
 const common = require('../common/common');
 const general = require("../common/general");
+const connection = require("../common/db");
 
 // Input Validation
 const validateSsysannInput = require('../validation/pssysann-validation');
@@ -47,7 +53,7 @@ exports.list = async (req, res) => {
         limit: parseInt(limit),
         offset: from,
         where: option,
-        raw: true, attributes: [['psanncde', 'id'], 'psanncde', 'psannttl', 'psannmsg', 'psanntyp', 'psannsts', 'psannnot', 'psanndat'],
+        raw: true, attributes: [['psanncde', 'id'], 'psanncde', 'psannttl', 'psannmsg', 'psanntyp', 'psannsts', 'psannnot', 'psanndat', 'psannimg'],
         order: [['id', 'desc']]
     });
 
@@ -68,6 +74,7 @@ exports.list = async (req, res) => {
             obj.psannnotdsc = description.prgedesc && !_.isEmpty(description.prgedesc) ? description.prgedesc : '';
         }
 
+        obj.psanndat = await common.formatDateTime(obj.psanndat, "24");
         newRows.push(obj);
     }
 
@@ -104,7 +111,6 @@ exports.detail = async (req, res) => {
 }
 
 exports.create = async (req, res) => {
-
     //Validation
     const { errors, isValid } = validateSsysannInput(req.body, 'A');
     if (!isValid) return returnError(req, 400, errors, res);
@@ -121,10 +127,9 @@ exports.create = async (req, res) => {
             psanncde: reference
         }, raw: true
     }).then(async anncde => {
-        if (anncde)
-            return returnError(req, 400, { id: "RECORDEXISTS" }, res);
-
+        if (anncde) return returnError(req, 400, { id: "RECORDEXISTS" }, res);
         else {
+            const t = await connection.sequelize.transaction();
             pssysann.create({
                 psanncde: reference,
                 psannttl: req.body.psannttl,
@@ -132,19 +137,46 @@ exports.create = async (req, res) => {
                 psanntyp: req.body.psanntyp,
                 psannsts: req.body.psannsts,
                 psannnot: req.body.psannnot,
+                psannimg: req.body.psannimg,
                 crtuser: req.user.psusrunm,
                 mntuser: req.user.psusrunm
-            }).then(async data => {
+            }, { transaction: t }).then(async data => {
                 let created = data.get({ plain: true });
-                common.writeMntLog('pssysann', null, null, created.psanncde, 'A', req.user.psusrunm);
-                return returnSuccessMessage(req, 200, "RECORDCREATED", res);
-            })
+                let errorFlag = false;
+                if (created.psannimg != "") {
+                    //Add Image
+                    await common
+                        .writeImage(
+                            genConfig.documentTempPath,
+                            genConfig.announcementImagePath,
+                            created.psannimg,
+                            // uuidv4(),
+                            req.user.psusrunm,
+                            16
+                        )
+                        .catch(async (err) => {
+                            console.log("Write Image Error: ", err);
+                            errorFlag = true;
+                        });
+                }
+                if (errorFlag) {
+                    await t.rollback();
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                } else {
+                    await t.commit();
+                    common.writeMntLog('pssysann', null, null, created.psanncde, 'A', req.user.psusrunm);
+                    return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+                }
+            }).catch(async (err) => {
+                console.log(err);
+                await t.rollback();
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+            });
         }
     }).catch(err => {
         console.log(err);
         return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
-
 }
 
 exports.update = async (req, res) => {
@@ -170,26 +202,83 @@ exports.update = async (req, res) => {
         }, raw: true, attributes: {
             exclude: ['createdAt', 'updatedAt', 'crtuser', 'mntuser']
         }
-    }).then(data => {
+    }).then(async data => {
         if (data) {
-            pssysann.update({
+            let change_img = false;
+            if (data.psannimg != req.body.psannimg) {
+                // Image Validation
+                let img_exist = fs.existsSync(genConfig.documentTempPath + req.body.psannimg);
+                if (!img_exist) return returnError(req, 400, { psannimg: "INVALIDDATAVALUE" }, res);
+                change_img = true;
+            }
+
+            const t = await connection.sequelize.transaction();
+
+            const new_sysann = {
                 psannttl: psannttl,
                 psannmsg: psannmsg,
                 psanntyp: psanntyp,
                 psannsts: psannsts,
                 psannnot: psannnot,
                 mntuser: req.user.psusrunm
-            }, {
+            }
+
+            if (change_img) new_sysann.psannimg = req.body.psannimg;
+
+            await pssysann.update(new_sysann, {
                 where: {
                     id: data.id
-                }
+                }, returning: true, plain: true, transaction: t
             }).then(async () => {
-                common.writeMntLog('pssysann', data, await pssysann.findByPk(data.id, { raw: true }), data.psanncde, 'C', req.user.psusrunm);
-                return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
-            })
+                let errorFlag = false;
+                if (change_img) {
+                    if (data.psannimg != "") {
+                        // Remove Old Image
+                        if (fs.existsSync(genConfig.announcementImagePath + data.psannimg)) {
+                            fs.unlinkSync(genConfig.announcementImagePath + data.psannimg);
+                        }
+
+                        //Remove old image from psdocmas
+                        await psdocmas.destroy({
+                            where: { psdocfnm: data.psannimg }, transaction: t
+                        }).catch(err => {
+                            console.log("Remove psdocmas Error: ", err);
+                            errorFlag = true;
+                        });
+                    }
+
+                    if (req.body.psannimg != "") {
+                        await common
+                            .writeImage(
+                                genConfig.documentTempPath,
+                                genConfig.announcementImagePath,
+                                req.body.psannimg,
+                                // uuidv4(),
+                                req.user.psusrunm,
+                                16
+                            ).catch(async (err) => {
+                                console.log("Write Image Error: ", err);
+                                errorFlag = true;
+                            });
+                    }
+                }
+                if (errorFlag) {
+                    await t.rollback();
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                } else {
+                    await t.commit();
+                    common.writeMntLog('pssysann', data, await pssysann.findByPk(data.id, { raw: true }), data.psanncde, 'C', req.user.psusrunm);
+                    return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+                }
+            }).catch(async (err) => {
+                console.log(err);
+                await t.rollback();
+                return returnError(req, 500, "UNEXPECTEDERROR", res);
+            });
         }
         else return returnError(req, 500, "NORECORDFOUND", res);
     }).catch(err => {
+        console.log("Error: ", err)
         return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 }
@@ -204,13 +293,36 @@ exports.delete = async (req, res) => {
         where: {
             psanncde: id
         }, raw: true
-    }).then(anncde => {
+    }).then(async anncde => {
         if (anncde) {
-            pssysann.destroy({
-                where: { id: anncde.id }
-            }).then(() => {
-                common.writeMntLog('pssysann', null, null, anncde.psanncde, 'D', req.user.psusrunm);
-                return returnSuccessMessage(req, 200, "RECORDDELETED", res);
+            const t = await connection.sequelize.transaction();
+            let errorFlag = false;
+            await pssysann.destroy({
+                where: { id: anncde.id }, transaction: t
+            }).then(async () => {
+                if (anncde.psannimg != "") {
+                    // Remove Old Image
+                    if (fs.existsSync(genConfig.announcementImagePath + anncde.psannimg)) {
+                        fs.unlinkSync(genConfig.announcementImagePath + anncde.psannimg);
+                    }
+
+                    //Remove old image from psdocmas
+                    await psdocmas.destroy({
+                        where: { psdocfnm: anncde.psannimg }, transaction: t
+                    }).catch(err => {
+                        console.log("Remove psdocmas Error: ", err);
+                        errorFlag = true;
+                    });
+                }
+
+                if (errorFlag) {
+                    await t.rollback();
+                    return returnError(req, 500, "UNEXPECTEDERROR", res);
+                } else {
+                    await t.commit();
+                    common.writeMntLog('pssysann', null, null, anncde.psanncde, 'D', req.user.psusrunm);
+                    return returnSuccessMessage(req, 200, "RECORDDELETED", res);
+                }
             }).catch(err => {
                 console.log(err);
                 return returnError(req, 500, "UNEXPECTEDERROR", res);

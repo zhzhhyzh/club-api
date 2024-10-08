@@ -41,6 +41,11 @@ module.exports = (sequelize, Sequelize) => {
             defaultValue: new Date()
             //Announcement Notified Date Time
         },
+        psannimg: {
+            type: Sequelize.STRING(255),
+            allowNull: false
+            //Image
+        },
         crtuser: {
             type: Sequelize.STRING(10)
             // Creation User
