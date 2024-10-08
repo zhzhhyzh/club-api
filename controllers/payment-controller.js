@@ -360,13 +360,16 @@ exports.payment_approval = async (req, res) => {
         req.user.psusrunm,
         "12"
       );
-      if (order.psdocnme&&fs.existsSync(generalConfig.orderDocumentPath + order.psdocnme))
+      if (order.psdocnme && fs.existsSync(generalConfig.orderDocumentPath + order.psdocnme))
         fs.unlinkSync(generalConfig.orderDocumentPath + order.psdocnme);
     }
-
+    /*if (payment_method && !_.isEmpty(payment_method.prgedesc))
+      payment_method = payment_method.prgedesc;
+    else payment_method = order.psodrpmd;*/
+    payment_method = "TRNF"
 
     let receipt = await order_common
-      .generate_receipt(reference, order.psodrpmd, res)
+      .generate_receipt(reference, payment_method, res)
       .catch((err) => {
         console.log("Generate Receipt Error", err);
         return false;
@@ -389,8 +392,8 @@ exports.payment_approval = async (req, res) => {
         let receivers = await common.formatReceiver([member.psmbreml], "EML");
         let members_with_lang =
           receivers &&
-          receivers.members_lang &&
-          receivers.members_lang.length > 0
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
             ? receivers.members_lang
             : receivers.not_found;
 
