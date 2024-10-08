@@ -2667,6 +2667,7 @@ exports.app_application = async (req, res) => {
       spouse_dob: req.body.spouse_dob,
       spouse_picture: req.body.spouse_picture,
     };
+    spouse_ind = true;
   }
 
   // Validate Spouse
@@ -2824,7 +2825,7 @@ exports.app_application = async (req, res) => {
         "psmbrspo",
         null,
         application_resp.spouse,
-        application_resp.application.psaplref,
+        application_resp.psaplref,
         "A",
         member.psmbruid,
         "Member Spouse Information" // Actually Useless
@@ -2893,7 +2894,85 @@ exports.app_application = async (req, res) => {
       }
     }
 
-    // Send Email & Push Notification -- Pending Templates
+    // Send Email & Push Notification
+    let notipf = await notification_common.getTemplateInformation(
+      "APPLSUB",
+      "EML"
+    );
+    if (notipf) {
+      let receivers = await common.formatReceiver([member.psmbreml], "EML");
+      let members_with_lang =
+        receivers &&
+          receivers.members_lang &&
+          receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang.length > 0) {
+        let toSend = await common.formatEmailRecvContent(
+          members_with_lang,
+          notipf,
+          {
+            psaplsal: application_resp.psaplsal,
+            psaplnme: application_resp.psaplnme,
+            psaplref: application_resp.psaplref,
+            psapltyp: application_resp.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
+          }
+        );
+
+        await notification_common
+          .bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde)
+          .catch((err) => {
+            console.log("Send Email Error", err);
+          });
+        // return returnSuccessMessage(req, 200, "EMAILSENT", res);
+      }
+    }
+
+    notipf = await notification_common.getTemplateInformation(
+      "APPLSUB",
+      "PSH"
+    );
+    if (notipf) {
+      let receivers = await notification_common.formatReceiver(
+        [member.psmbreml],
+        "PSH"
+      );
+      let members_with_lang =
+        receivers && receivers.members_lang && receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang.length > 0) {
+        let toSend = await notification_common.formatPushRecvContent(
+          members_with_lang,
+          notipf,
+          {
+            psaplsal: application_resp.psaplsal,
+            psaplnme: application_resp.psaplnme,
+            psaplref: application_resp.psaplref,
+            psapltyp: application_resp.psapltyp,
+            psapldat: await common.formatDateTime(application_resp.psapldat, "12")
+          }
+        );
+
+        await notification_common.expoSendPush(
+          toSend,
+          "",
+          "APPLSUB",
+          true,
+          "SYS",
+          "",
+          "ACTVTY",
+          "APL",
+          toSend.pskeybdy,
+          ""
+        );
+      }
+    }
+
+
     // let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
     // if (notipf) {
     //   let receivers = await common.formatReceiver([member.psmbreml], "PSH");
@@ -3638,6 +3717,24 @@ function validate_spouse_information(req, spouse_information) {
     }
 
     if (
+      !spouse_information.spouse_gender ||
+      _.isEmpty("" + spouse_information.spouse_gender)
+    ) {
+      err_ind = true;
+      errors.spouse_information.spouse_gender = "FIELDISREQUIRED";
+    } else {
+      let description = await common.retrieveSpecificGenCodes(
+        req,
+        "GENDER",
+        spouse_information.spouse_gender
+      );
+      if (!description || _.isEmpty("" + description.prgedesc)) {
+        err_ind = true;
+        errors.spouse_information.spouse_gender = "INVALIDDATAVALUE";
+      }
+    }
+
+    if (
       !spouse_information.spouse_phone_number ||
       _.isEmpty("" + spouse_information.spouse_phone_number)
     ) {
@@ -3654,16 +3751,9 @@ function validate_spouse_information(req, spouse_information) {
     ) {
       err_ind = true;
       errors.spouse_email_address = "FIELDISREQUIRED";
-    } else {
-      let description = await common.retrieveSpecificGenCodes(
-        req,
-        "SALTN",
-        spouse_information.spouse_email_address
-      );
-      if (!description || _.isEmpty("" + description.prgedesc)) {
-        err_ind = true;
-        errors.spouse_email_address = "INVALIDVALUELENGTH&255";
-      }
+    } else if (spouse_information.spouse_email_address.length > 255) {
+      err_ind = true;
+      errors.spouse_email_address = "INVALIDVALUELENGTH&255";
     }
 
     let spouse_dob = "";
@@ -3674,6 +3764,7 @@ function validate_spouse_information(req, spouse_information) {
       err_ind = true;
       errors.spouse_dob = "FIELDISREQUIRED";
     } else {
+      spouse_dob = new Date(spouse_information.spouse_dob);
       if (!spouse_dob || _.isNaN(spouse_dob.getTime())) {
         err_ind = true;
         errors.spouse_dob = "INVALIDDATAVALUE";
@@ -3739,6 +3830,7 @@ function create_spouse_information(
           psspoeml: spouse_information.spouse_email_address,
           psspophn: spouse_information.spouse_phone_number,
           psspopic: spouse_information.spouse_picture,
+          psspogen: spouse_information.spouse_gender,
           crtuser: member_id,
           mntuser: member_id,
         },
