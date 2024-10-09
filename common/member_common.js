@@ -11,6 +11,7 @@ const psmbrapp = db.psmbrapp;
 const pstrcpar = db.pstrcpar;
 const psmbrapl = db.psmbrapl;
 const psmbrrmd = db.psmbrrmd;
+const psusrprf = db.psusrprf;
 
 // Constant
 
