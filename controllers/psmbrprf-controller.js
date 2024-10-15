@@ -740,7 +740,8 @@ exports.home = async (req, res) => {
       ann_arr.push({
         psanncde: ann_obj.psanncde,
         psannttl: ann_obj.psannttl,
-        psannmsg: short_text,
+        psannstm: short_text,
+        psannmsg: ann_obj.psannmsg,
         psannimg: ann_obj.psannimg,
       })
     }
