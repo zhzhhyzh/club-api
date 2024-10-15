@@ -129,7 +129,7 @@ exports.create = async (req, res) => {
 
     // Generate Code
     let code = await common.getNextRunning("ANN");
-    let initial = "ANN-"
+    let initial = "ANN"
     let reference = initial;
     reference += _.padStart(code, 6, '0');
 
