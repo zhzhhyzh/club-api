@@ -574,11 +574,11 @@ router.get("/country", async (req, res) => {
         const countryData = countries.map((country) => {
           const flagUrl = country.pscncflg
             ? `${req.protocol}://${req.get('host')}/icons/${country.pscncflg}` // Adjust to your actual icon URL
-            : null; 
+            : null;
 
           return {
             ...country,
-            flagUrl, 
+            flagUrl,
           };
         });
 
@@ -764,6 +764,7 @@ router.get("/classes", async (req, res) => {
   }
 
   let training_classes = [];
+  let training_codes = [];
   await pstrcpar
     .findAll({
       where: option,
@@ -775,13 +776,15 @@ router.get("/classes", async (req, res) => {
       if (classes) {
         for (var i = 0; i < classes.length; i++) {
           let cls = classes[i];
-
-          training_classes.push({
-            reference: cls.pstrcref,
-            class_code: cls.pstrccde,
-            description: cls.pstrcdsc,
-            local_description: cls.pstrclds
-          })
+          if (!training_codes.includes(cls.pstrccde)) {
+            training_classes.push({
+              reference: cls.pstrcref,
+              class_code: cls.pstrccde,
+              description: cls.pstrcdsc,
+              local_description: cls.pstrclds
+            })
+            training_codes.push(cls.pstrccde)
+          }
         }
 
         return returnSuccess(200, { data: training_classes }, res);
