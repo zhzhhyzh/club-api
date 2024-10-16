@@ -2225,6 +2225,9 @@ exports.appointment_history = async (req, res) => {
     obj.book_date = await common.formatDateTime(obj.createdAt, "-");
     delete obj.createdAt;
 
+    obj.pstrctot = _.padStart(obj.pstrctot, 4, '0');
+    obj.pstrcfrt = _.padStart(obj.pstrcfrt, 4, '0');
+
     newRows.push(obj);
   }
 
