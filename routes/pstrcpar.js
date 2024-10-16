@@ -31,6 +31,12 @@ router.get("/detail", authenticateRoute, pstrcpar.findOne);
 // @access  Private
 router.get("/list", authenticateRoute, pstrcpar.list);
 
+
+// @route   GET api/pstrcpar/list
+// @desc    List participants 
+// @access  Private
+router.get("/listCourseMembers", authenticateRoute, pstrcpar.listCourseMembers);
+
 // @route   POST api/pstrcpar/create
 // @desc    Create System Parameter
 // @access  Private
