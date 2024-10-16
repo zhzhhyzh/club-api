@@ -112,7 +112,7 @@ exports.list_payment = async (req, res) => {
 
       if (apl) id_no = apl.psaplidn;
     }
-    
+
 
     newRows.push({
       id_no,
