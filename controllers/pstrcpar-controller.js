@@ -75,7 +75,7 @@ exports.list_upcoming = async (req, res) => {
       }
     });
 
-    if (participants && participants > 0 && participants > cls.pstrc) cls.isFull = "Y"
+    if (participants && participants > 0 && participants > cls.pstrcmax) cls.isFull = "Y"
     else cls.isFull = "N"
 
     // Class Status
@@ -85,7 +85,7 @@ exports.list_upcoming = async (req, res) => {
     cls.pstrcstsdsc = class_status;
 
     // Calculate Capacity in Percentage
-    let percentage = (participants / cls.pstrccap) * 100;
+    let percentage = (participants / cls.pstrcmax) * 100;
     cls.remaining_capacity_perc = percentage;
 
     // Check Booking Status
@@ -111,7 +111,8 @@ exports.list_upcoming = async (req, res) => {
         cls.booking_status_description = "Available"
       }
     }
-
+    cls.pstrccap = cls.pstrcmax;
+    
     newRows.push(cls);
   }
 
@@ -138,7 +139,7 @@ exports.book_class = async (req, res) => {
     });
 
     let isFull = false;
-    if (participants && participants > 0 && participants > training_class.pstrccap) isFull = true
+    if (participants && participants > 0 && participants > training_class.pstrcmax) isFull = true
     else isFull = false
 
     if (isFull) return returnError(req, 500, "CLASSFULLYBOOKED", res);
