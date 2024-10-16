@@ -45,8 +45,8 @@ exports.list_upcoming = async (req, res) => {
   formattedTime = parseInt(formattedTime);
 
   // Format Dates
-  let today_start = new Date();
-  let today_end = new Date();
+  let today_start = new Date(today);
+  let today_end = new Date(today);
   today_start.setHours(0, 0, 0, 0);
   today_end.setHours(23, 59, 59, 999);
 
@@ -111,7 +111,8 @@ exports.list_upcoming = async (req, res) => {
         cls.booking_status_description = "Available"
       }
     }
-
+    cls.pstrccap = cls.pstrcmax;
+    
     newRows.push(cls);
   }
 
