@@ -693,6 +693,7 @@ exports.home = async (req, res) => {
     data.psmbrctc = member.psmbrctc;
     data.psmbrphn = member.psmbrphn;
     data.psmbrraw = member.psmbrraw;
+    data.psmbridn = member.psmbridn;
 
     if (member.psmbrsal && !_.isEmpty('' + member.psmbrsal)) {
       let sal_description = await common.retrieveSpecificGenCodes(req, "SALTN", member.psmbrsal)
