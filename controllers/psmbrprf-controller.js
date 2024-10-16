@@ -27,6 +27,7 @@ const psmbrnpm = db.psmbrnpm;
 const pstrcpar = db.pstrcpar;
 const pstrcpcr = db.pstrcpcr;
 const psodrmas = db.psodrmas;
+const pssysann = db.pssysann;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -692,6 +693,7 @@ exports.home = async (req, res) => {
     data.psmbrctc = member.psmbrctc;
     data.psmbrphn = member.psmbrphn;
     data.psmbrraw = member.psmbrraw;
+    data.psmbridn = member.psmbridn;
 
     if (member.psmbrsal && !_.isEmpty('' + member.psmbrsal)) {
       let sal_description = await common.retrieveSpecificGenCodes(req, "SALTN", member.psmbrsal)
@@ -717,6 +719,35 @@ exports.home = async (req, res) => {
     data.balance = await common.formatDecimal(parseFloat(wallet_balance[0].pswltbal));
   } else
     data.balance = "0.00";//await common.formatDecimal(93493.58);
+
+  // Get Annoucement List
+  let ann_arr = [];
+  let announcement_list = await pssysann.findAll({
+    where: {
+      psannsts: "Y"
+    }, raw: true, attributes: ['psanncde', 'psannttl', 'psannmsg', 'psannimg']
+  });
+  if (announcement_list) {
+    for (var i = 0; i < announcement_list.length; i++) {
+      let ann_obj = announcement_list[i];
+      let short_text = "";
+
+      if (ann_obj.psannmsg != "") {
+        let message = (ann_obj.psannmsg).trim();
+        short_text = message.substring(0, 50);
+        if (short_text.length >= 50) short_text = short_text + "...";
+      }
+
+      ann_arr.push({
+        psanncde: ann_obj.psanncde,
+        psannttl: ann_obj.psannttl,
+        psannstm: short_text,
+        psannmsg: ann_obj.psannmsg,
+        psannimg: ann_obj.psannimg,
+      })
+    }
+  }
+  if (ann_arr.length > 0) data.announcement = ann_arr;
 
   return returnSuccess(200, data, res);
 };
@@ -1495,7 +1526,7 @@ exports.notification_detail = async (req, res) => {
         else notification.decision = "";
 
         notification.remarks = request.psrqtrmk;
-      } 
+      }
     }
 
     return returnSuccess(200, notification, res);

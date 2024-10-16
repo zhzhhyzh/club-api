@@ -113,7 +113,7 @@ exports.findOne = async (req, res) => {
     else {
         await psprdpar.findOne({
             where: {
-                id: req.query.id
+                psprdcde: req.query.id
             }, raw: true
         }).then(async found => {
             if (found) {

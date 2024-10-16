@@ -11,6 +11,7 @@ const psmbrapp = db.psmbrapp;
 const pstrcpar = db.pstrcpar;
 const psmbrapl = db.psmbrapl;
 const psmbrrmd = db.psmbrrmd;
+const psusrprf = db.psusrprf;
 
 // Constant
 
@@ -201,8 +202,11 @@ function get_display_name(id){
     let name = ""
 
     let member = await psmbrprf.findOne({where:{[Op.or]:[{psmbruid:id},{psmbreml:id}]},raw:true})
-    if(member) name = member.psmbrfnm
-
+    if(member) name = member.psmbrfnm ? member.psmbrfnm : member.psmbrpnm ? member.psmbrpnm:member.psmbrnme
+    else{
+      let user = await psusrprf.findOne({where:{psusrunm:id},raw:true})
+      if(user) name = user.psusrnam
+    }
     return resolve(name);
   })
 }
