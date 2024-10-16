@@ -112,7 +112,9 @@ exports.list_upcoming = async (req, res) => {
       }
     }
     cls.pstrccap = cls.pstrcmax;
-    
+    cls.pstrctot = _.padStart(cls.pstrctot, 4, '0');
+    cls.pstrcfrt = _.padStart(cls.pstrcfrt, 4, '0');
+
     newRows.push(cls);
   }
 
