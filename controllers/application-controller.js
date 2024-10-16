@@ -3361,7 +3361,6 @@ function create_application_information(
     if (selected_plan && selected_plan.pstiembf > 0) application_status = "PPY";
     else application_status = "PEN";
 
-    let user = await psusrprf.findOne({where:{psmbruid:member_id},raw: true})
     // Create Applicant Information
     let resp = await psmbrapl
       .create(
