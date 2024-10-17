@@ -7,7 +7,7 @@ const { v4: uuidv4 } = require("uuid");
 // Table File
 const pstrcpar = db.pstrcpar;
 const pstrcpcr = db.pstrcpcr;
-
+const psmbrprf = db.psmbrprf;
 // Common Function
 const Op = db.Sequelize.Op;
 const returnError = require('../common/error.js');
@@ -151,6 +151,17 @@ exports.book_class = async (req, res) => {
         psmbruid: req.user.psmbruid,
       })
 
+      //Update Class person
+      // Update the record
+      let pstrccap = training_class + 1;
+      const update_trcpar = {
+        pstrccap: pstrccap
+      };
+
+      await pstrcpar.update(update_trcpar, {
+        where: { id: found.id }
+      });
+
       // Push Notification??
 
       return returnSuccessMessage(req, 200, "BOOKINGSUCCESS", res);
@@ -173,7 +184,15 @@ exports.cancel_class = async (req, res) => {
     if (training_class.pstrcsts != 'A' && training_class.pstrcsts != 'R') {
       return returnError(req, 500, "INVALIDSTATUSTOCANCEL", res);
     }
+    // Update the record
+    let pstrccap = training_class - 1;
+    const update_trcpar = {
+      pstrccap: pstrccap
+    };
 
+    await pstrcpar.update(update_trcpar, {
+      where: { id: found.id }
+    });
     // Any Other Requirements????
 
     let participation = await pstrcpcr.findOne({
@@ -220,6 +239,117 @@ exports.list_available_date = async (req, res) => {
 
   return returnSuccess(200, date_arr, res);
 }
+
+exports.listCourseMembers = async (req, res) => {
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  const pstrcref = req.query.id ? req.query.id : "";
+  if (!pstrcref || _.isEmpty('' + pstrcref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+
+  // let option = {};
+  // if (!_.isEmpty(req.query.search)) {
+  //   option = {
+  //     [Op.or]: [
+  //       { pstrccde: { [Op.like]: '%' + req.query.search + '%' } },
+  //       { pstrccde: req.query.search },
+  //       { pstrcdsc: { [Op.like]: '%' + req.query.search + '%' } },
+  //       { pstrcdsc: req.query.search },
+  //     ]
+  //   }
+  // }
+
+
+  // if (req.query.from && !_.isEmpty("" + req.query.from)) {
+  //   let fromDate = new Date(req.query.from);
+  //   fromDate.setHours(0, 0, 0, 0);
+  //   if (!_.isNaN(fromDate.getTime())) {
+  //     if (req.query.to && !_.isEmpty("" + req.query.to)) {
+  //       let toDate = new Date(req.query.to);
+  //       toDate.setHours(23, 59, 59, 999);
+  //       if (!_.isNaN(toDate.getTime())) {
+  //         option.pstrcdat = {
+  //           [Op.and]: [{ [Op.gte]: fromDate }, { [Op.lte]: toDate }],
+  //         };
+  //       } else {
+  //         option.pstrcdat = {
+  //           [Op.gte]: fromDate,
+  //         };
+  //       }
+  //     } else {
+  //       option.pstrcdat = {
+  //         [Op.gte]: fromDate,
+  //       };
+  //     }
+  //   }
+  // } else if (req.query.to && !_.isEmpty("" + req.query.to)) {
+  //   let toDate = new Date(req.query.to);
+  //   toDate.setHours(23, 59, 59, 999);
+  //   if (!_.isNaN(toDate.getTime())) {
+  //     option.pstrcdat = {
+  //       [Op.lte]: toDate,
+  //     };
+  //   }
+  // }
+
+  // if (!_.isEmpty(req.query.instructor)) {
+  //   option = {
+  //     [Op.or]: [
+  //       { pstrcins: { [Op.like]: '%' + req.query.instructor + '%' } },
+  //       { pstrcins: req.query.instructor },
+
+  //     ]
+  //   }
+  // }
+
+
+
+
+
+  const { count, rows } = await pstrcpcr.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    order: [['psmbruid', 'ASC']],
+    where: { pstrcref: pstrcref, pspcrsts: 'B' },
+    raw: true, attributes: [['psmbruid', 'id'], 'psmbruid']
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+    if (!_.isEmpty(obj.psmbruid)) {
+      await psmbrprf.findOne({
+        where: {
+          psmbruid: obj.psmbruid
+        }, raw: true, attributes: ['psmbrfnm', 'psmbreml', 'psmbrphn']
+      }).then((member) => {
+        obj.psmbrfnm = member.psmbrfnm;
+        obj.psmbreml = member.psmbreml;
+        obj.phone = member.psmbrphn;
+
+
+      });
+    }
+
+
+
+    if (!_.isEmpty('' + obj.createdAt)) {
+      obj.createdAt = await common.formatDate(obj.createdAt, "/");
+    }
+
+
+    newRows.push(obj);
+  }
+
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pstrcpcr', key: ['psmbruid'] } }, res);
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
 
 exports.list = async (req, res) => {
   let limit = 10;

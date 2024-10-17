@@ -102,6 +102,7 @@ const psanntyp = "Announcement Type";
 const psannsts = "Announcement Status";
 const psannnot = "Announcement Notified";
 const psanndat = "Announcement Date Time";
+const psannimg = "Announcement Image";
 //pstblmas
 const pstblnme = "Table Name";
 const pstbltyp = "Table Type";
@@ -658,6 +659,7 @@ module.exports = {
   psannsts: psannsts,
   psannnot: psannnot,
   psanndat: psanndat,
+  psannimg:psannimg,
   //psusrprf
   psusrunm: psusrunm,
   psusrnam: psusrnam,

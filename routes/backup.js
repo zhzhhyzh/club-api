@@ -152,6 +152,10 @@ router.get("/list", authenticateRoute, async (req, res) => {
         obj.modedsc = desc1 && !_.isEmpty(desc1.prgedesc) ? desc1.prgedesc : obj.mode;
         obj.statusdsc = desc2 && !_.isEmpty(desc2.prgedesc) ? desc2.prgedesc : obj.status;
 
+        if (!_.isEmpty('' + obj.createdAt)) {
+            obj.createdAt = await common.formatDate(obj.createdAt, "/");
+        }
+        
         newRows.push(obj);
     }
 
