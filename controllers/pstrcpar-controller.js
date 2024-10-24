@@ -14,6 +14,7 @@ const returnError = require('../common/error.js');
 const returnSuccess = require('../common/success.js');
 const returnSuccessMessage = require('../common/successMessage.js');
 const common = require('../common/common.js');
+const notification_common = require("../common/notification_common");
 
 // Input Validation
 const validatePstrcparInput = require('../validation/pstrcpar-validation.js');
@@ -125,6 +126,14 @@ exports.book_class = async (req, res) => {
   let class_ref = req.body.pstrcref ? req.body.pstrcref : "";
   if (!class_ref || _.isEmpty('' + class_ref)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid,
+    },
+    raw: true,
+  });
+  if (!member) return returnError(req, 500, "MEMBERNOTFOUND", res);
+
   let training_class = await pstrcpar.findOne({
     where: {
       pstrcref: class_ref
@@ -149,22 +158,79 @@ exports.book_class = async (req, res) => {
       await pstrcpcr.create({
         pstrcref: training_class.pstrcref,
         psmbruid: req.user.psmbruid,
-      })
+      }).then(async (result) => {
+        let created = result.get({ plain: true });
 
-      //Update Class person
-      // Update the record
-      let pstrccap = training_class + 1;
-      const update_trcpar = {
-        pstrccap: pstrccap
-      };
+        //Update Class Participant Count
+        let current_training_class_count = training_class.pstrcmax && training_class.pstrcmax > 0 ? training_class.pstrcmax : 0;
+        let pstrcmax = current_training_class_count > 0 ? current_training_class_count - 1 : current_training_class_count;
+        const update_trcpar = {
+          pstrcmax: pstrcmax
+        };
 
-      await pstrcpar.update(update_trcpar, {
-        where: { id: found.id }
+        await pstrcpar.update(update_trcpar, {
+          where: { id: training_class.id }
+        }).then(async () => {
+          // Push Notification
+          let notipf = await notification_common.getTemplateInformation(
+            "TRNCONFIRM",
+            "PSH"
+          );
+          if (notipf) {
+            let receivers = await notification_common.formatReceiver(
+              [member.psmbreml],
+              "PSH"
+            );
+            let members_with_lang =
+              receivers && receivers.members_lang && receivers.members_lang.length > 0
+                ? receivers.members_lang
+                : receivers.not_found;
+
+            if (members_with_lang.length > 0) {
+              //Format the time from Training Class
+              let from_time = _.padStart(training_class.pstrcfrt, 4, '0');
+              from_time = from_time.slice(0, 2) + ":" + from_time.slice(2);
+
+              let to_time =  _.padStart(training_class.pstrctot, 4, '0');
+              to_time = to_time.slice(0, 2) + ":" + to_time.slice(2);
+
+              let toSend = await notification_common.formatPushRecvContent(
+                members_with_lang,
+                notipf,
+                {
+                  psmbrnme: member.psmbrnme,
+                  trndate: await common.formatDateTime(training_class.pstrcdat, "", "DD-MM-YYYY"),
+                  trntimefr: from_time,
+                  trntimeto: to_time
+                }
+              );
+
+              await notification_common.expoSendPush(
+                toSend,
+                "",
+                "TRNCONFIRM",
+                true,
+                "SYS",
+                "",
+                "ACTVTY",
+                "",
+                "",
+                ""
+              );
+            }
+          }
+
+          common.writeMntLog('pstrcpcr', null, null, created.pstrcref + '-' + created.psmbruid, 'A', req.user.psusrunm);
+          common.writeMntLog('pstrcpar', training_class, await pstrcpar.findByPk(training_class.id, { raw: true }), training_class.pstrcref, 'C', req.user.psusrunm);
+          return returnSuccessMessage(req, 200, "BOOKINGSUCCESS", res);
+        }).catch(err => {
+          console.log("Training Class Update Error: ", err);
+          return returnError(req, 500, "UNEXPECTEDERROR", res);
+        });
+      }).catch(err => {
+        console.log("Participant Creation Error: ", err);
+        return returnError(req, 500, "UNEXPECTEDERROR", res);
       });
-
-      // Push Notification??
-
-      return returnSuccessMessage(req, 200, "BOOKINGSUCCESS", res);
     }
   } else return returnError(req, 500, "NORECORDFOUND", res);
 }
