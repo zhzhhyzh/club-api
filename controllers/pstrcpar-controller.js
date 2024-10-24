@@ -382,7 +382,7 @@ exports.listCourseMembers = async (req, res) => {
     offset: from,
     order: [['psmbruid', 'ASC']],
     where: { pstrcref: pstrcref, pspcrsts: 'B' },
-    raw: true, attributes: [['psmbruid', 'id'], 'psmbruid']
+    raw: true, attributes: [['psmbruid', 'id'], 'psmbruid','createdAt']
   });
 
   let newRows = [];
@@ -393,10 +393,12 @@ exports.listCourseMembers = async (req, res) => {
         where: {
           psmbruid: obj.psmbruid
         }, raw: true, attributes: ['psmbrfnm', 'psmbreml', 'psmbrphn']
-      }).then((member) => {
+      }).then(async (member) => {
+        obj.psmbrnme = member.psmbrnme
         obj.psmbrfnm = member.psmbrfnm;
         obj.psmbreml = member.psmbreml;
         obj.phone = member.psmbrphn;
+        obj.memberEnrol = await common.formatDate(member.createdAt, "/")
 
 
       });
