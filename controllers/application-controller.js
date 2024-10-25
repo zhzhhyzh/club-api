@@ -81,7 +81,7 @@ exports.list = async (req, res) => {
     };
   }
   if (req.query.active && req.query.active==="Y"){
-    let members = await psmbrprf.findAll({where:{psmbrsts:"Y"},raw:true})
+    let members = await psmbrprf.findAll({where:{psmbrsts:"A"},raw:true})
     let arr = []
     for(var i =0;i<members.length;i++){
       arr.push(members[i].psmbruid)
