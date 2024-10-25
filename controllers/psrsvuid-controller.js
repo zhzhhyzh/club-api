@@ -26,7 +26,7 @@ exports.list = async (req, res) => {
 
   let option = {};
 
-  if(!_.isEmpty(req.query.psuidcat)||!_.isEmpty(req.query.psuidnum)){
+  if(_.isEmpty(req.query.psuidcat)&&_.isEmpty(req.query.psuidnum)&&_.isEmpty(req.query.psuidrsv)&&_.isEmpty(req.query.psuidusg)){
     returnSuccess(200, { total: 0, data: [] }, res);
   }
 
