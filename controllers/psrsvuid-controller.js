@@ -26,11 +26,23 @@ exports.list = async (req, res) => {
 
   let option = {};
 
+  if(!_.isEmpty(req.query.psuidcat)||!_.isEmpty(req.query.psuidnum)){
+    returnSuccess(200, { total: 0, data: [] }, res);
+  }
+
+
+
   if (!_.isEmpty(req.query.psuidcat)) {
     option.psuidcat = req.query.psuidcat;
   }
   if (!_.isEmpty(req.query.psuidnum)) {
     option.psuidnum = req.query.psuidnum;
+  }
+  if (!_.isEmpty(req.query.psuidrsv)) {
+    option.psuidrsv = req.query.psuidrsv;
+  }
+  if (!_.isEmpty(req.query.psuidusg)) {
+    option.psuidusg = req.query.psuidusg;
   }
 
   const { count, rows } = await psrsvuid.findAndCountAll({
@@ -94,11 +106,11 @@ exports.findOne = async (req, res) => {
       })
       .then(async (found) => {
         if (found) {
-          if (!_.isEmpty(obj.psuidcat)) {
+          if (!_.isEmpty(found.psuidcat)) {
             let usageDesc = await common.retrieveSpecificGenCodes(
               req,
               "UIDCAT",
-              obj.psuidcat
+              found.psuidcat
             );
             found.psuidcatdsc = usageDesc ? usageDesc.prgedesc : "";
           }
@@ -171,10 +183,10 @@ exports.create = async (req, res) => {
         }
       }
       if (
-        !psrsvuid.findOne({
+        !(await psrsvuid.findOne({
           where: { psuidcat: req.body.psuidcat, psuidnum: i },
           transaction: t,
-        })
+        }))
       ) {
         //   if (!_.isEmpty(req.body.psuidusg)) {
         //     let usageDesc = await common.retrieveSpecificGenCodes(

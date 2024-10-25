@@ -19,7 +19,7 @@ module.exports = function validatePsrvuidInput(data, mode) {
   }
 
   // Validate psuidnum
-  if (mode==="C"&&Validator.isEmpty(data.id)) {
+  if (mode==="C"&&Validator.isEmpty(""+data.id)) {
     errors.id = "FIELDISREQUIRED";
   } 
 
@@ -31,9 +31,9 @@ module.exports = function validatePsrvuidInput(data, mode) {
 //   }
 
   // Validate psuidrsv
-  if (Validator.isEmpty(data.psuidrsv)) {
+  if (mode==="C"&&Validator.isEmpty(data.psuidrsv)) {
     errors.psuidrsv = "FIELDISREQUIRED";
-  } else if (!Validator.isLength(data.psuidrsv, { max: 1 })) {
+  } else if (mode==="C"&&!Validator.isLength(data.psuidrsv, { max: 1 })) {
     errors.psuidrsv = "INVALIDVALUELENGTH&1";
   }
 
