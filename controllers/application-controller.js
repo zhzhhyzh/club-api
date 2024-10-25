@@ -80,6 +80,15 @@ exports.list = async (req, res) => {
       [Op.or]: orArr,
     };
   }
+  if (req.query.active && req.query.active==="Y"){
+    let members = await psmbrprf.findAll({where:{psmbrsts:"Y"},raw:true})
+    let arr = []
+    for(var i =0;i<members.length;i++){
+      arr.push(members[i].psmbruid)
+    }
+
+    option.psmbruid = arr
+  }
 
   if (req.query.psapldat) {
     let start = new Date(req.query.psapldat);
