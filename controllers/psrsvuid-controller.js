@@ -60,7 +60,7 @@ exports.list = async (req, res) => {
   const { count, rows } = await psrsvuid.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
-    order: [["psuidcat", "ASC"]],
+    order: [["psuidcat", "ASC"],["psuidnum","ASC"]],
     where: option,
     raw: true,
     attributes: ["id", "psuidcat", "psuidnum", "psuidusg", "psuidrsv"],
