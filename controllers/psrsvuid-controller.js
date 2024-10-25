@@ -27,7 +27,7 @@ exports.list = async (req, res) => {
   let option = {};
 
   if(_.isEmpty(req.query.psuidcat)&&_.isEmpty(req.query.from)&&_.isEmpty(req.query.to)&&_.isEmpty(req.query.psuidrsv)&&_.isEmpty(req.query.psuidusg)){
-    returnSuccess(200, { total: 0, data: [] }, res);
+    return returnSuccess(200, { total: 0, data: [] }, res);
   }
 
 
@@ -38,16 +38,16 @@ exports.list = async (req, res) => {
   if (!_.isEmpty(req.query.from)) {
     if (!_.isEmpty(req.query.to)){
       option.psuidnum = {
-        [Op.and]: [{ [Op.gte]: from }, { [Op.lte]: to }],
+        [Op.and]: [{ [Op.gte]: req.query.from }, { [Op.lte]: req.query.to }],
       }
     }else{
       option.psuidnum = {
-        [Op.and]: [{ [Op.gte]: from }],
+        [Op.and]: [{ [Op.gte]: req.query.from }],
       }
     }
   }else if(!_.isEmpty(req.query.to)){
     option.psuidnum = {
-      [Op.and]: [{ [Op.lte]: from }],
+      [Op.and]: [{ [Op.lte]: req.query.to }],
     }
   }
   if (!_.isEmpty(req.query.psuidrsv)) {
