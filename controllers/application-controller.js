@@ -168,7 +168,7 @@ exports.list = async (req, res) => {
         let gencode = await common.retrieveSpecificGenCodes(
           req,
           "MBRSTS",
-          obj.psmbrsts
+          member.psmbrsts
         );
         obj.psmbrstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
       }
