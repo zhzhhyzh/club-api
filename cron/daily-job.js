@@ -86,7 +86,7 @@ async function reset_daily_login() {
 }
 
 async function daily_course_reminder() {
-    cron.schedule('5 * * * *', async () => {
+    cron.schedule('*/1 * * * *', async () => {
         // cron.schedule('0 0 * * *', async () => {
         try {
             console.log('Running a daily course at 00:00 at Asia/Shanghai timezone');
