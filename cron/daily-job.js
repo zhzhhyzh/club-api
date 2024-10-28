@@ -23,6 +23,8 @@ const prnotsch = db.prnotsch;
 // Common
 const common = require("../common/common");
 const general = require("../common/general");
+const notification_common = require("../common/notification_common");
+
 
 async function reset_daily_login() {
     cron.schedule('0 0 * * *', async function () {
