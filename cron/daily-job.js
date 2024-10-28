@@ -89,8 +89,8 @@ async function reset_daily_login() {
 }
 
 async function daily_course_reminder() {
-    cron.schedule('*/1 * * * *', async () => {
-        // cron.schedule('0 0 * * *', async () => {
+    // cron.schedule('*/1 * * * *', async () => {
+        cron.schedule('0 0 * * *', async () => {
         try {
             console.log('Running a daily course at 00:00 at Asia/Shanghai timezone');
             let start = new Date();
@@ -107,7 +107,6 @@ async function daily_course_reminder() {
             });
 
 
-            console.log("COURSE DAILY>>>", courseDaily);
             for (let i = 0; i < courseDaily.length; i++) {
                 let obj = courseDaily[i];
                 let courseToday = await pstrcpcr.findAll({
@@ -119,13 +118,11 @@ async function daily_course_reminder() {
 
                 for (let j = 0; j < courseToday.length; j++) {
                     let crstdy = courseToday[j];
-                    console.log("COURSE Today>>>", crstdy);
 
                     let member = await psmbrprf.findOne({
                         where: { psmbruid: crstdy.psmbruid },
                         raw: true,
                     });
-                    console.log("Member>>", member);
 
                     let notipf = await notification_common.getTemplateInformation(
                         "DLYCRS",
@@ -149,7 +146,6 @@ async function daily_course_reminder() {
                             })
 
                             let classname = classnameFind.prgedesc;
-                            obj.pstrccde = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
 
                             let from_time = _.padStart(obj.pstrcfrt, 4, '0');
                             from_time = from_time.slice(0, 2) + ":" + from_time.slice(2);
