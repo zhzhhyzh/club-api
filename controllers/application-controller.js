@@ -163,6 +163,14 @@ exports.list = async (req, res) => {
       );
       obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
+    if (!_.isEmpty(obj.psaplsal)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "SALTN",
+        obj.psaplsal
+      );
+      obj.psaplsaldsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
     if (!_.isEmpty(obj.psmbruid)) {
       let member = await psmbrprf.findOne({where:{psmbruid:obj.psmbruid},raw:true})
       if (member && member.psmbrsts) {
