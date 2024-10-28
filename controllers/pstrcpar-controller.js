@@ -162,10 +162,10 @@ exports.book_class = async (req, res) => {
         let created = result.get({ plain: true });
 
         //Update Class Participant Count
-        let current_training_class_count = training_class.pstrcmax && training_class.pstrcmax > 0 ? training_class.pstrcmax : 0;
-        let pstrcmax = current_training_class_count > 0 ? current_training_class_count - 1 : current_training_class_count;
+        let current_training_class_count = training_class.pstrccap + 1;
+
         const update_trcpar = {
-          pstrcmax: pstrcmax
+          pstrccap: current_training_class_count
         };
 
         await pstrcpar.update(update_trcpar, {
@@ -191,7 +191,7 @@ exports.book_class = async (req, res) => {
               let from_time = _.padStart(training_class.pstrcfrt, 4, '0');
               from_time = from_time.slice(0, 2) + ":" + from_time.slice(2);
 
-              let to_time =  _.padStart(training_class.pstrctot, 4, '0');
+              let to_time = _.padStart(training_class.pstrctot, 4, '0');
               to_time = to_time.slice(0, 2) + ":" + to_time.slice(2);
 
               let toSend = await notification_common.formatPushRecvContent(
@@ -382,7 +382,7 @@ exports.listCourseMembers = async (req, res) => {
     offset: from,
     order: [['psmbruid', 'ASC']],
     where: { pstrcref: pstrcref, pspcrsts: 'B' },
-    raw: true, attributes: [['psmbruid', 'id'], 'psmbruid','createdAt']
+    raw: true, attributes: [['psmbruid', 'id'], 'psmbruid', 'createdAt']
   });
 
   let newRows = [];

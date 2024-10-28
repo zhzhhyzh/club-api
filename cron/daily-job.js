@@ -19,6 +19,7 @@ const psmbrths = db.psmbrths;
 const psmbrben = db.psmbrben;
 const psmbrodr = db.psmbrodr;
 const prnotsch = db.prnotsch;
+const prgencde = db.prgencde;
 
 // Common
 const common = require("../common/common");
@@ -140,6 +141,14 @@ async function daily_course_reminder() {
                                 : receivers.not_found;
 
                         if (members_with_lang.length > 0) {
+                            let classnameFind = await prgencde.findOne({
+                                where: {
+                                    prgtycde: "TRNCDE",
+                                    prgecode: obj.pstrccde
+                                }, raw: true
+                            })
+
+                            let classname = classnameFind.prgedesc;
                             obj.pstrccde = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
 
                             let from_time = _.padStart(obj.pstrcfrt, 4, '0');
@@ -155,7 +164,7 @@ async function daily_course_reminder() {
                                 {
                                     //   psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
                                     psmbrnme: member.psmbrnme,
-                                    classname: obj.pstrccde,
+                                    classname: classname,
                                     trndate: await common.formatDateTime(obj.pstrcdat, "", "DD-MM-YYYY"),
                                     trntimefr: from_time,
                                     trntimeto: to_time
