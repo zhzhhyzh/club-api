@@ -405,8 +405,8 @@ exports.create = async (req, res) => {
     if(req.body.psmbridn){
         psmbridn = req.body.psmbridn
     }else{
-      let code = await psrsvuid.findOne({where:{psuidusg:"N",psuidrsv:"N"},raw:true,limit:1,order:['psuidnum','ASC']})[0]
-        psmbridn = code
+      let code = await psrsvuid.findOne({where:{psuidusg:"N",psuidrsv:"N"},raw:true,limit:1,order:[['psuidnum','ASC']]})[0]
+      if(code)  psmbridn = code.psuidnum
     }
     await psmbrapl
       .create(
