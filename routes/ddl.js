@@ -26,6 +26,7 @@ const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const psprdpar = db.psprdpar;
 const pstrcpar = db.pstrcpar;
+const psrsvuid = db.psrsvuid;
 
 const Op = db.Sequelize.Op;
 
@@ -796,5 +797,29 @@ router.get("/classes", async (req, res) => {
       return returnSuccess(200, { data: [] }, res);
     });
 });
-
+// @route   POST api/ddl/psrsvuid
+// @desc    Reserved UID
+// @access  Private
+router.get("/psrsvuid", authenticateRoute, async (req, res) => {
+  let option = {};
+  if (req.query.search && !_.isEmpty(req.query.search)) {
+    option = {
+      psuidusg:"N",
+    };
+  }
+  psrsvuid
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["psuidcat", "psuidnum", "psuidrsv"],
+    })
+    .then((rsv) => {
+      if (rsv) return returnSuccess(200, { data: rsv }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
+});
 module.exports = router;

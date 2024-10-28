@@ -17,6 +17,7 @@ const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const pstrcpar = db.pstrcpar;
 const psodrmas = db.psodrmas;
+const psrsvuid = db.psrsvuid;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -161,6 +162,27 @@ exports.list = async (req, res) => {
         obj.psaplcom
       );
       obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psaplsal)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "SALTN",
+        obj.psaplsal
+      );
+      obj.psaplsaldsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psmbruid)) {
+      let member = await psmbrprf.findOne({where:{psmbruid:obj.psmbruid},raw:true})
+      if (member && member.psmbrsts) {
+        obj.psmbrsts = member.psmbrsts
+
+        let gencode = await common.retrieveSpecificGenCodes(
+          req,
+          "MBRSTS",
+          member.psmbrsts
+        );
+        obj.psmbrstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+      }
     }
     newRows.push(obj);
   }
@@ -379,11 +401,18 @@ exports.create = async (req, res) => {
     else next_sqn = prefix + "-" + date + "-" + next_sqn;
     const psaplref = next_sqn;
 
+    let psmbridn = ''
+    if(req.body.psmbridn){
+        psmbridn = req.body.psmbridn
+    }else{
+      let code = await psrsvuid.findOne({where:{psuidusg:"N",psuidrsv:"N"},raw:true,limit:1,order:['psuidnum','ASC']})[0]
+        psmbridn = code
+    }
     await psmbrapl
       .create(
         {
           psaplref,
-          psmbridn: req.body.psmbridn,
+          psmbridn,
           psapldob: req.body.psapldob,
           psaplnat: req.body.psaplnat,
           psaplpic: req.body.psaplpic,
