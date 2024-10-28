@@ -162,6 +162,17 @@ exports.list = async (req, res) => {
       );
       obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
+    if (!_.isEmpty(obj.psmbruid)) {
+      let member = await psmbrprf.findOne({where:{psmbruid:obj.psmbruid},raw:true})
+      if (member && member.psmbrsts) {
+        let gencode = await common.retrieveSpecificGenCodes(
+          req,
+          "MBRSTS",
+          obj.psmbrsts
+        );
+        obj.psmbrstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+      }
+    }
     newRows.push(obj);
   }
 
