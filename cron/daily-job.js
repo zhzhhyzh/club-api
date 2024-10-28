@@ -83,6 +83,123 @@ async function reset_daily_login() {
     });
 }
 
+async function daily_course_reminder() {
+    cron.schedule('5 * * * *', async () => {
+        // cron.schedule('0 0 * * *', async () => {
+        try {
+            console.log('Running a daily course at 00:00 at Asia/Shanghai timezone');
+            let start = new Date();
+            let today = new Date(start);
+
+            today.setHours(0, 0, 0, 0);
+            // Find All Voucher (Member)
+            let [courseDaily, count] = await pstrcpar.findAll({
+                where: {
+                    pstrcdat: {
+                        [Op.lte]: today
+                    }
+                }
+            });
+
+            for (let i = 0; i < count; i++) {
+                let obj = courseDaily[i];
+                let courseToday = await pstrcpcr.findAll({
+                    where: {
+                        pspcrsts: "B",
+                        pstrcref: obj.pstrcref
+                    }
+                });
+
+                for (let j = 0; j < courseToday.length; j++) {
+                    let crstdy = courseToday[i];
+                    let member = await psmbrprf.findOne({
+                        where: { psmbruid: crstdy.psmbruid },
+                        raw: true,
+                    });
+                    let notipf = await notification_common.getTemplateInformation(
+                        "DLYCRS",
+                        "PSH"
+                    );
+                    if (notipf) {
+                        let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
+                        let members_with_lang =
+                            receivers &&
+                                receivers.members_lang &&
+                                receivers.members_lang.length > 0
+                                ? receivers.members_lang
+                                : receivers.not_found;
+
+                        if (members_with_lang.length > 0) {
+                            if (!_.isEmpty(obj.pstrccde)) {
+                                let mkests = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
+                                obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : '';
+                            }
+                            let from_time = _.padStart(obj.pstrcfrt, 4, '0');
+                            from_time = from_time.slice(0, 2) + ":" + from_time.slice(2);
+
+                            let to_time = _.padStart(obj.pstrctot, 4, '0');
+                            to_time = to_time.slice(0, 2) + ":" + to_time.slice(2);
+
+
+                            let toSend = await notification_common.formatPushRecvContent(
+                                members_with_lang,
+                                notipf,
+                                {
+                                    //   psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                                    psmbrnme: member.psmbrnme,
+                                    classname: obj.pstrccdedsc,
+                                    trndate: await common.formatDateTime(obj.pstrcdat, "", "DD-MM-YYYY"),
+                                    trntimefr: from_time,
+                                    trntimeto: to_time
+                                }
+                                // ,{
+                                //     id: req.body.id,
+                                // }
+                            );
+
+                            await notification_common.expoSendPush(
+                                toSend,
+                                "",
+                                "DLYCRS",
+                                true,
+                                "SYS",
+                                "",
+                                "ACTVTY",
+                                "",
+                                "",
+                                ""
+                            );
+                        }
+                    }
+                }
+
+
+
+            }
+            pssysjob.create({
+                psjobcde: "SCHN",
+                psjobsts: "CMP",
+                psjobmsg: "",
+                psjobstd: start,
+                psjobend: new Date()
+            });
+
+        } catch (err) {
+            console.log("Daily Course Notification Error", err);
+            pssysjob.create({
+                psjobcde: "SCHN",
+                psjobsts: "ERR",
+                psjobmsg: err && err.message ? JSON.stringify(err.message) : JSON.stringify(err),
+                psjobstd: start,
+                psjobend: new Date()
+            })
+        }
+    }, {
+        scheduled: true,
+        timezone: "Asia/Shanghai"
+    });
+}
+
 async function voucher_expiry() {
     cron.schedule('0 0 * * *', async function () {
         try {
@@ -709,5 +826,6 @@ module.exports = {
     reset_voucher_claim: reset_voucher_claim,
     tier_benefit: tier_benefit,
     send_notifications: send_notifications,
-    notify_expiry: notify_expiry
+    notify_expiry: notify_expiry,
+    daily_course_reminder: daily_course_reminder
 }

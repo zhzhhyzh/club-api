@@ -263,6 +263,7 @@ const dailyJob = require("./cron/daily-job");
 // dailyJob.tier_benefit();
 // dailyJob.tier_check();
 // dailyJob.voucher_expiry();
+dailyJob.daily_course_reminder();
 backupJob.backupDB();
 // backupJob.cleanDB();
 // backupJob.cleanFS();
