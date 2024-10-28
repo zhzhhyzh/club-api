@@ -6,6 +6,8 @@ const { v4: uuidv4 } = require('uuid');
 
 const db = require("../models");
 const Op = db.Sequelize.Op;
+const pstrcpcr = db.pstrcpcr;
+const pstrcpar = db.pstrcpar;
 const psmbrprf = db.psmbrprf;
 const pssysjob = db.pssysjob;
 const pstiepar = db.pstiepar;
