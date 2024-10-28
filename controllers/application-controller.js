@@ -165,6 +165,8 @@ exports.list = async (req, res) => {
     if (!_.isEmpty(obj.psmbruid)) {
       let member = await psmbrprf.findOne({where:{psmbruid:obj.psmbruid},raw:true})
       if (member && member.psmbrsts) {
+        obj.psmbrsts = member.psmbrsts
+
         let gencode = await common.retrieveSpecificGenCodes(
           req,
           "MBRSTS",
