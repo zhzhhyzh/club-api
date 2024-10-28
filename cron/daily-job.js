@@ -111,7 +111,7 @@ async function daily_course_reminder() {
                 });
 
                 for (let j = 0; j < courseToday.length; j++) {
-                    let crstdy = courseToday[i];
+                    let crstdy = courseToday[j];
                     let member = await psmbrprf.findOne({
                         where: { psmbruid: crstdy.psmbruid },
                         raw: true,
@@ -194,10 +194,11 @@ async function daily_course_reminder() {
                 psjobend: new Date()
             })
         }
-    }, {
-        scheduled: true,
-        timezone: "Asia/Shanghai"
-    });
+    }, )
+    // {
+    //     scheduled: true,
+    //     timezone: "Asia/Shanghai"
+    // });
 }
 
 async function voucher_expiry() {
