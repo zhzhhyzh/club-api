@@ -19,10 +19,13 @@ const psmbrths = db.psmbrths;
 const psmbrben = db.psmbrben;
 const psmbrodr = db.psmbrodr;
 const prnotsch = db.prnotsch;
+const prgencde = db.prgencde;
 
 // Common
 const common = require("../common/common");
 const general = require("../common/general");
+const notification_common = require("../common/notification_common");
+
 
 async function reset_daily_login() {
     cron.schedule('0 0 * * *', async function () {
@@ -86,24 +89,25 @@ async function reset_daily_login() {
 }
 
 async function daily_course_reminder() {
-    cron.schedule('5 * * * *', async () => {
-        // cron.schedule('0 0 * * *', async () => {
+    // cron.schedule('*/1 * * * *', async () => {
+        cron.schedule('0 0 * * *', async () => {
         try {
             console.log('Running a daily course at 00:00 at Asia/Shanghai timezone');
             let start = new Date();
-            let today = new Date(start);
-
+            let today = new Date();
             today.setHours(0, 0, 0, 0);
-            // Find All Voucher (Member)
-            let [courseDaily, count] = await pstrcpar.findAll({
+
+            let courseDaily = await pstrcpar.findAll({
                 where: {
                     pstrcdat: {
-                        [Op.lte]: today
+                        [Op.gte]: today,
+                        [Op.lt]: new Date(today.getTime() + 24 * 60 * 60 * 1000)
                     }
                 }
             });
 
-            for (let i = 0; i < count; i++) {
+
+            for (let i = 0; i < courseDaily.length; i++) {
                 let obj = courseDaily[i];
                 let courseToday = await pstrcpcr.findAll({
                     where: {
@@ -114,10 +118,12 @@ async function daily_course_reminder() {
 
                 for (let j = 0; j < courseToday.length; j++) {
                     let crstdy = courseToday[j];
+
                     let member = await psmbrprf.findOne({
                         where: { psmbruid: crstdy.psmbruid },
                         raw: true,
                     });
+
                     let notipf = await notification_common.getTemplateInformation(
                         "DLYCRS",
                         "PSH"
@@ -132,10 +138,15 @@ async function daily_course_reminder() {
                                 : receivers.not_found;
 
                         if (members_with_lang.length > 0) {
-                            if (!_.isEmpty(obj.pstrccde)) {
-                                let mkests = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
-                                obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : '';
-                            }
+                            let classnameFind = await prgencde.findOne({
+                                where: {
+                                    prgtycde: "TRNCDE",
+                                    prgecode: obj.pstrccde
+                                }, raw: true
+                            })
+
+                            let classname = classnameFind.prgedesc;
+
                             let from_time = _.padStart(obj.pstrcfrt, 4, '0');
                             from_time = from_time.slice(0, 2) + ":" + from_time.slice(2);
 
@@ -149,14 +160,12 @@ async function daily_course_reminder() {
                                 {
                                     //   psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
                                     psmbrnme: member.psmbrnme,
-                                    classname: obj.pstrccdedsc,
+                                    classname: classname,
                                     trndate: await common.formatDateTime(obj.pstrcdat, "", "DD-MM-YYYY"),
                                     trntimefr: from_time,
                                     trntimeto: to_time
                                 }
-                                // ,{
-                                //     id: req.body.id,
-                                // }
+
                             );
 
                             await notification_common.expoSendPush(
@@ -178,6 +187,7 @@ async function daily_course_reminder() {
 
 
             }
+            console.log("END OF DAILY COURSE REMINDER")
             pssysjob.create({
                 psjobcde: "SCHN",
                 psjobsts: "CMP",
@@ -185,6 +195,7 @@ async function daily_course_reminder() {
                 psjobstd: start,
                 psjobend: new Date()
             });
+
 
         } catch (err) {
             console.log("Daily Course Notification Error", err);
@@ -196,7 +207,7 @@ async function daily_course_reminder() {
                 psjobend: new Date()
             })
         }
-    }, )
+    },)
     // {
     //     scheduled: true,
     //     timezone: "Asia/Shanghai"
