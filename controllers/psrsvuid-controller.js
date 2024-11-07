@@ -32,6 +32,10 @@ exports.list = async (req, res) => {
 
 
 
+  if (!_.isEmpty(req.query.pstiecde)) {
+    option.pstiecde = req.query.pstiecde;
+  }
+
   if (!_.isEmpty(req.query.psuidcat)) {
     option.psuidcat = req.query.psuidcat;
   }
@@ -63,13 +67,17 @@ exports.list = async (req, res) => {
     order: [["psuidcat", "ASC"],["psuidnum","ASC"]],
     where: option,
     raw: true,
-    attributes: ["id", "psuidcat", "psuidnum", "psuidusg", "psuidrsv"],
+    attributes: ["id", "pstiecde", "psuidcat", "psuidnum", "psuidusg", "psuidrsv"],
   });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
 
+    if (!_.isEmpty(obj.pstiecde)) {
+    let tier = await pstiecde.findOne({where:{pstiecde:obj.pstiecde},raw:true})
+      obj.pstiedsc = tier ? tier.pstiedsc : "";
+    }
     if (!_.isEmpty(obj.psuidcat)) {
       let usageDesc = await common.retrieveSpecificGenCodes(
         req,
@@ -175,6 +183,7 @@ exports.create = async (req, res) => {
     for (let i = start; i <= end; i++) {
       // Generate new ID or other unique values here if needed
       const newRecord = {
+        pstiecde: req.body.pstiecde,
         psuidcat: req.body.psuidcat,
         psuidnum: i, // Set i as the psuidnum for this iteration
         psuidusg: "N",

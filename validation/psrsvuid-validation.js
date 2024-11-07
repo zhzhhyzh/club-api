@@ -6,6 +6,7 @@ module.exports = function validatePsrvuidInput(data, mode) {
 
   // Ensure fields are non-empty
   data.id = !isEmpty(data.id) ? data.id : "";
+  data.pstiecde = !isEmpty(data.pstiecde) ? data.pstiecde : "";
   data.psuidcat = !isEmpty(data.psuidcat) ? data.psuidcat : "";
   data.psuidnum = !isEmpty(data.psuidnum) ? data.psuidnum : "";
 //   data.psuidusg = !isEmpty(data.psuidusg) ? data.psuidusg : "";
@@ -16,6 +17,11 @@ module.exports = function validatePsrvuidInput(data, mode) {
     errors.psuidcat = "FIELDISREQUIRED";
   } else if (mode==="A"&&!Validator.isLength(data.psuidcat, { max: 10 })) {
     errors.psuidcat = "INVALIDVALUELENGTH&10";
+  }
+  if (mode==="A"&&Validator.isEmpty(data.pstiecde)) {
+    errors.pstiecde = "FIELDISREQUIRED";
+  } else if (mode==="A"&&!Validator.isLength(data.pstiecde, { max: 25 })) {
+    errors.pstiecde = "INVALIDVALUELENGTH&25";
   }
 
   // Validate psuidnum
