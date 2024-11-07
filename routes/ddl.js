@@ -815,7 +815,7 @@ router.get("/psrsvuid", authenticateRoute, async (req, res) => {
   let option = {};
   option.psuidusg = "N";
   if (req.query.pstiecde) option.pstiecde = req.query.pstiecde;
-
+  else return returnSuccess(200, { data: [] }, res);
   psrsvuid
     .findAll({
       where: option,
