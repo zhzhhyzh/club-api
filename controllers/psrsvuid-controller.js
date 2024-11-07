@@ -5,6 +5,7 @@ const { v4: uuidv4 } = require("uuid");
 
 // Table File
 const psrsvuid = db.psrsvuid;
+const pstiepar = db.pstiepar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -75,7 +76,7 @@ exports.list = async (req, res) => {
     let obj = rows[i];
 
     if (!_.isEmpty(obj.pstiecde)) {
-    let tier = await pstiecde.findOne({where:{pstiecde:obj.pstiecde},raw:true})
+    let tier = await pstiepar.findOne({where:{pstiecde:obj.pstiecde},raw:true})
       obj.pstiedsc = tier ? tier.pstiedsc : "";
     }
     if (!_.isEmpty(obj.psuidcat)) {
