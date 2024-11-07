@@ -2,6 +2,11 @@ module.exports = (sequelize, Sequelize) => {
   const psrsvuid = sequelize.define(
     "psrsvuid",
     {
+      pstiecde: {
+        type: Sequelize.STRING(25),
+        allowNull: false,
+        // Tier Code
+      },
       psuidcat: {
         type: Sequelize.STRING(10),
         allowNull: false,
@@ -36,7 +41,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ["psuidcat","psuidnum"],
+          fields: ["pstiepar","psuidcat","psuidnum"],
         },
       ],
     }
