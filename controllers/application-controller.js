@@ -17,6 +17,7 @@ const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const pstrcpar = db.pstrcpar;
 const psodrmas = db.psodrmas;
+const psrsvuid = db.psrsvuid;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -79,6 +80,15 @@ exports.list = async (req, res) => {
     option = {
       [Op.or]: orArr,
     };
+  }
+  if (req.query.psmbrsts){
+    let members = await psmbrprf.findAll({where:{psmbrsts:req.query.psmbrsts},raw:true})
+    let arr = []
+    for(var i =0;i<members.length;i++){
+      arr.push(members[i].psmbruid)
+    }
+
+    option.psmbruid = arr
   }
 
   if (req.query.psapldat) {
@@ -152,6 +162,27 @@ exports.list = async (req, res) => {
         obj.psaplcom
       );
       obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psaplsal)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "SALTN",
+        obj.psaplsal
+      );
+      obj.psaplsaldsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psmbruid)) {
+      let member = await psmbrprf.findOne({where:{psmbruid:obj.psmbruid},raw:true})
+      if (member && member.psmbrsts) {
+        obj.psmbrsts = member.psmbrsts
+
+        let gencode = await common.retrieveSpecificGenCodes(
+          req,
+          "MBRSTS",
+          member.psmbrsts
+        );
+        obj.psmbrstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+      }
     }
     newRows.push(obj);
   }
@@ -370,11 +401,18 @@ exports.create = async (req, res) => {
     else next_sqn = prefix + "-" + date + "-" + next_sqn;
     const psaplref = next_sqn;
 
+    let psmbridn = ''
+    if(req.body.psmbridn){
+        psmbridn = req.body.psmbridn
+    }else{
+      let code = await psrsvuid.findOne({where:{psuidusg:"N",psuidrsv:"N"},raw:true,limit:1,order:[['psuidnum','ASC']]})[0]
+      if(code)  psmbridn = code.psuidnum
+    }
     await psmbrapl
       .create(
         {
           psaplref,
-          psmbridn: req.body.psmbridn,
+          psmbridn,
           psapldob: req.body.psapldob,
           psaplnat: req.body.psaplnat,
           psaplpic: req.body.psaplpic,
@@ -600,6 +638,8 @@ exports.create = async (req, res) => {
                             );
                           }
                         }
+                        let  member = await psmbrprf.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
+                        let myTier = await pstiepar.findOne({where:{pstiecde:member.psmbrtyp},raw:true})
                         let selected_plan = await pstiepar.findOne({
                           where: {
                             pstiecde: req.body.psapltyp,
@@ -613,14 +653,14 @@ exports.create = async (req, res) => {
                             { psapltyp: "PLANNOTFOUND" },
                             res
                           );
-                        else if (selected_plan.pstiesqn < myTier.pstiesqn)
+                        else if (myTier&&selected_plan.pstiesqn < myTier.pstiesqn)
                           return returnError(
                             req,
                             400,
                             { psapltyp: "PLANISNOTAVAILABLE" },
                             res
                           );
-                        else if (selected_plan.pstiecde == myTier.pstiecde)
+                        else if (myTier&&selected_plan.pstiecde == myTier.pstiecde)
                           return returnError(
                             req,
                             400,
@@ -628,18 +668,18 @@ exports.create = async (req, res) => {
                             res
                           );
 
-                        // Get Application Status
-                        let description = await common.retrieveSpecificGenCodes(
-                          req,
-                          "APRV",
-                          application_resp.psaplsts
-                        );
-                        if (
-                          description &&
-                          !_.isEmpty("" + description.prgedesc)
-                        )
-                          description = description.prgedesc;
-                        else description = application_resp.psaplsts;
+                        // // Get Application Status
+                        // let description = await common.retrieveSpecificGenCodes(
+                        //   req,
+                        //   "APRV",
+                        //   application_resp.psaplsts
+                        // );
+                        // if (
+                        //   description &&
+                        //   !_.isEmpty("" + description.prgedesc)
+                        // )
+                        //   description = description.prgedesc;
+                        // else description = application_resp.psaplsts;
 
                         // Generate Application Order
                         let sst_rate = await common.retrieveSpecificGenCodes(

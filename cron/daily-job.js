@@ -6,6 +6,8 @@ const { v4: uuidv4 } = require('uuid');
 
 const db = require("../models");
 const Op = db.Sequelize.Op;
+const pstrcpcr = db.pstrcpcr;
+const pstrcpar = db.pstrcpar;
 const psmbrprf = db.psmbrprf;
 const pssysjob = db.pssysjob;
 const pstiepar = db.pstiepar;
@@ -17,10 +19,13 @@ const psmbrths = db.psmbrths;
 const psmbrben = db.psmbrben;
 const psmbrodr = db.psmbrodr;
 const prnotsch = db.prnotsch;
+const prgencde = db.prgencde;
 
 // Common
 const common = require("../common/common");
 const general = require("../common/general");
+const notification_common = require("../common/notification_common");
+
 
 async function reset_daily_login() {
     cron.schedule('0 0 * * *', async function () {
@@ -81,6 +86,132 @@ async function reset_daily_login() {
             });
         }
     });
+}
+
+async function daily_course_reminder() {
+    // cron.schedule('*/1 * * * *', async () => {
+        cron.schedule('0 0 * * *', async () => {
+        try {
+            console.log('Running a daily course at 00:00 at Asia/Shanghai timezone');
+            let start = new Date();
+            let today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let courseDaily = await pstrcpar.findAll({
+                where: {
+                    pstrcdat: {
+                        [Op.gte]: today,
+                        [Op.lt]: new Date(today.getTime() + 24 * 60 * 60 * 1000)
+                    }
+                }
+            });
+
+
+            for (let i = 0; i < courseDaily.length; i++) {
+                let obj = courseDaily[i];
+                let courseToday = await pstrcpcr.findAll({
+                    where: {
+                        pspcrsts: "B",
+                        pstrcref: obj.pstrcref
+                    }
+                });
+
+                for (let j = 0; j < courseToday.length; j++) {
+                    let crstdy = courseToday[j];
+
+                    let member = await psmbrprf.findOne({
+                        where: { psmbruid: crstdy.psmbruid },
+                        raw: true,
+                    });
+
+                    let notipf = await notification_common.getTemplateInformation(
+                        "DLYCRS",
+                        "PSH"
+                    );
+                    if (notipf) {
+                        let receivers = await notification_common.formatReceiver([member.psmbreml], "PSH");
+                        let members_with_lang =
+                            receivers &&
+                                receivers.members_lang &&
+                                receivers.members_lang.length > 0
+                                ? receivers.members_lang
+                                : receivers.not_found;
+
+                        if (members_with_lang.length > 0) {
+                            let classnameFind = await prgencde.findOne({
+                                where: {
+                                    prgtycde: "TRNCDE",
+                                    prgecode: obj.pstrccde
+                                }, raw: true
+                            })
+
+                            let classname = classnameFind.prgedesc;
+
+                            let from_time = _.padStart(obj.pstrcfrt, 4, '0');
+                            from_time = from_time.slice(0, 2) + ":" + from_time.slice(2);
+
+                            let to_time = _.padStart(obj.pstrctot, 4, '0');
+                            to_time = to_time.slice(0, 2) + ":" + to_time.slice(2);
+
+
+                            let toSend = await notification_common.formatPushRecvContent(
+                                members_with_lang,
+                                notipf,
+                                {
+                                    //   psmbrnme: member.psmbrfnm ? member.psmbrfnm : member.psmbrnme,
+                                    psmbrnme: member.psmbrnme,
+                                    classname: classname,
+                                    trndate: await common.formatDateTime(obj.pstrcdat, "", "DD-MM-YYYY"),
+                                    trntimefr: from_time,
+                                    trntimeto: to_time
+                                }
+
+                            );
+
+                            await notification_common.expoSendPush(
+                                toSend,
+                                "",
+                                "DLYCRS",
+                                true,
+                                "SYS",
+                                "",
+                                "ACTVTY",
+                                "",
+                                "",
+                                ""
+                            );
+                        }
+                    }
+                }
+
+
+
+            }
+            console.log("END OF DAILY COURSE REMINDER")
+            pssysjob.create({
+                psjobcde: "SCHN",
+                psjobsts: "CMP",
+                psjobmsg: "",
+                psjobstd: start,
+                psjobend: new Date()
+            });
+
+
+        } catch (err) {
+            console.log("Daily Course Notification Error", err);
+            pssysjob.create({
+                psjobcde: "SCHN",
+                psjobsts: "ERR",
+                psjobmsg: err && err.message ? JSON.stringify(err.message) : JSON.stringify(err),
+                psjobstd: start,
+                psjobend: new Date()
+            })
+        }
+    },)
+    // {
+    //     scheduled: true,
+    //     timezone: "Asia/Shanghai"
+    // });
 }
 
 async function voucher_expiry() {
@@ -710,5 +841,6 @@ module.exports = {
     reset_voucher_claim: reset_voucher_claim,
     tier_benefit: tier_benefit,
     send_notifications: send_notifications,
-    notify_expiry: notify_expiry
+    notify_expiry: notify_expiry,
+    daily_course_reminder: daily_course_reminder
 }

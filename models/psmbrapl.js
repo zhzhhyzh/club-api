@@ -115,7 +115,7 @@ module.exports = (sequelize, Sequelize) => {
       },
       psaplocp: {
         type: Sequelize.STRING(255),
-        allowNull:false,
+        // allowNull:false,
         // Applicant Occupation
       },
       crtuser: {
