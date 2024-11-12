@@ -1707,6 +1707,14 @@ exports.update = async (req, res) => {
             );
           }
         }
+
+        await psmbrprf.update({
+          psmbrsal: application.psaplsal
+        }, {
+          where: {
+            id: member.id
+          }
+        })
       }
       if (req.body.psaplsts == "REJ") {
         let notipf = await notification_common.getTemplateInformation(
@@ -2977,52 +2985,6 @@ exports.app_application = async (req, res) => {
       }
     }
 
-
-    // let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
-    // if (notipf) {
-    //   let receivers = await common.formatReceiver([member.psmbreml], "PSH");
-    //   let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
-
-    //   if (members_with_lang.length > 0) {
-    //     // let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
-    //     let toSend = await common.formatPushRecvContent(
-    //       members_with_lang, notipf,
-    //       {
-    //         psaplsal: application_resp.psaplsal,
-    //         psaplnme: application_resp.psaplnme,
-    //         psaplref: application_resp.psaplref,
-    //         psapltyp: application_resp.psapltyp,
-    //         psapldat: await common.formatDateTime(application_resp.psapldat, "12")
-    //       },
-    //       {
-    //         id: application_resp.psaplref
-    //       }
-    //     )
-    //     console.log("Push notification tosend", toSend);
-    //     // await notification_common.expoSendPush(toSend, receivers.not_found, notipf.psnotcde, true, "APPL", "", "ACTION", "APPL", toSend.pskeybdy, "APPL", "ADH", "");
-    //   }
-
-    //   notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
-    //   if (notipf) {
-    //     receivers = await common.formatReceiver([member.psmbreml], "EML");
-    //     members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
-
-    //     if (members_with_lang.length > 0) {
-    //       let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
-    //         psaplsal: application_resp.psaplsal,
-    //         psaplnme: application_resp.psaplnme,
-    //         psaplref: application_resp.psaplref,
-    //         psapltyp: application_resp.psapltyp,
-    //         psapldat: await common.formatDateTime(application_resp.psapldat, "12")
-    //       });
-    //       await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
-    //         console.log("Send Email Error", err);
-    //         // return returnSuccess(200, { otp: otp }, res);
-    //       });
-    //     }
-    //   }
-    // }
-
     // Get Application Status
     let description = await common.retrieveSpecificGenCodes(
       req,
@@ -3078,6 +3040,157 @@ exports.app_application = async (req, res) => {
     );
   }
 };
+
+exports.buy_package = async (req, res) => {
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid,
+    },
+    raw: true,
+  });
+
+  // Validate Plan
+  let plan = req.body.plan ? req.body.plan : "";
+  let selected_plan = "";
+  if (!plan || _.isEmpty(plan))
+    return returnError(req, 400, { plan: "FIELDISREQUIRED" }, res);
+  else {
+    // Validate Plan
+    if (member && member.psmbrtyp) {
+      let myTier = await pstiepar.findOne({
+        where: {
+          pstiecde: member.psmbrtyp,
+        },
+        raw: true,
+      });
+
+      selected_plan = await pstiepar.findOne({
+        where: {
+          pstiecde: plan,
+        },
+        raw: true,
+      });
+      if (!selected_plan)
+        return returnError(req, 400, { plan: "PLANNOTFOUND" }, res);
+      else if (selected_plan.pstiesqn < myTier.pstiesqn)
+        return returnError(req, 400, { plan: "PLANISNOTAVAILABLE" }, res);
+      else if (selected_plan.pstiecde == myTier.pstiecde)
+        return returnError(req, 400, { plan: "UNABLETOBUYSAMEPLAN" }, res);
+    }
+  }
+
+  // Create Payment (Order)
+  let sst_rate = await common.retrieveSpecificGenCodes(req, "TAX", "SST");
+  if (!sst_rate || _.isEmpty(sst_rate.prgedesc)) sst_rate = 0;
+  else sst_rate = parseInt(sst_rate.prgedesc);
+
+  let service_rate = await common.retrieveSpecificGenCodes(
+    req,
+    "TAX",
+    "SERVICE"
+  );
+  if (!service_rate || _.isEmpty(service_rate.prgedesc)) service_rate = 0;
+  else service_rate = parseInt(service_rate.prgedesc);
+
+  let order_id = "";
+  let order_date = new Date();
+  if (parseFloat(selected_plan.pstiembf) > 0) {
+    order_id = await order_common
+      .create_order(
+        member.psmbruid,
+        plan,
+        sst_rate,
+        service_rate,
+        "U",
+        application_resp.psaplref,
+        order_date
+      )
+      .catch((err) => {
+        console.log("Create Order Error", err);
+        return "";
+      });
+  }
+
+  if (order_id) {
+    // Send Email & Push Notification
+    let notipf = await notification_common.getTemplateInformation(
+      "ORDERCREATED",
+      "EML"
+    );
+    if (notipf) {
+      let receivers = await common.formatReceiver([member.psmbreml], "EML");
+      let members_with_lang =
+        receivers &&
+          receivers.members_lang &&
+          receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang.length > 0) {
+        let toSend = await common.formatEmailRecvContent(
+          members_with_lang,
+          notipf,
+          {
+            psaplsal: member.psmbrsal,
+            psaplnme: member.psmbrnme,
+            psodrnum: order_id,
+            psodrtyp: "U",
+            psodrdat: await common.formatDateTime(order_date, "12")
+          }
+        );
+
+        await notification_common
+          .bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde)
+          .catch((err) => {
+            console.log("Send Email Error", err);
+          });
+        // return returnSuccessMessage(req, 200, "EMAILSENT", res);
+      }
+    }
+
+    notipf = await notification_common.getTemplateInformation(
+      "ORDERCREATED",
+      "PSH"
+    );
+    if (notipf) {
+      let receivers = await notification_common.formatReceiver(
+        [member.psmbreml],
+        "PSH"
+      );
+      let members_with_lang =
+        receivers && receivers.members_lang && receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang.length > 0) {
+        let toSend = await notification_common.formatPushRecvContent(
+          members_with_lang,
+          notipf,
+          {
+            psaplsal: member.psmbrsal,
+            psaplnme: member.psmbrnme,
+            psodrnum: order_id,
+            psodrtyp: "U",
+            psodrdat: await common.formatDateTime(order_date, "12")
+          }
+        );
+
+        await notification_common.expoSendPush(
+          toSend,
+          "",
+          "ORDERCREATED",
+          true,
+          "SYS",
+          "",
+          "ACTVTY",
+          "APL",
+          toSend.pskeybdy,
+          ""
+        );
+      }
+    }
+  } else return returnError(req, 500, "UNEXPECTEDERROR", res);
+}
 
 function hasDuplicatedFirearms(values) {
   var valueArr = values.map(function (item) {
