@@ -75,6 +75,7 @@ const prrpttmp = require("./routes/prrpttmp");
 const psfappar = require("./routes/psfappar");
 const psrsvuid = require("./routes/psrsvuid");
 const pass = require("./routes/pass");
+const pspaspar = require("./routes/pspaspar");
 
 // MISC Routes
 const document = require('./routes/document');
@@ -193,6 +194,7 @@ app.use('/api/payment', payment);
 app.use('/api/prrpttmp', prrpttmp);
 app.use('/api/psrsvuid', psrsvuid);
 app.use('/api/pass', pass);
+app.use('/api/pspaspar', pspaspar);
 
 // MISC Routes
 app.use('/api/document', document);
