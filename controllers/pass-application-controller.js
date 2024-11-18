@@ -241,6 +241,16 @@ exports.update = async (req, res) => {
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
 
+  // Pass Type
+  let pass = await pspaspar.findOne({
+    where: {
+      pspascde: application.pspalprd
+    }, raw: true
+  });
+  let pass_description = "";
+  if (pass) pass_description = pass.pspasdsc;
+  else pass_description = application.pspalprd;
+
   const t = await connection.sequelize.transaction();
   await pspasapl.update({
     pspalsts: status,
@@ -253,8 +263,6 @@ exports.update = async (req, res) => {
   });
 
   let approved = false;
-  let toSend = [];
-  let toSendStranger = [];
   let participants = await pspaspac.findAll({
     where: {
       pspalref: reference
@@ -290,8 +298,7 @@ exports.update = async (req, res) => {
           update_error = true;
         });
 
-        toSend.push(member.psmbreml);
-      } else toSendStranger.push(obj.pspaceml);
+      }
 
       if (update_error) break;
     }
@@ -304,16 +311,6 @@ exports.update = async (req, res) => {
     // Send Push Notification & Email
   } else {
     approved = false;
-
-    let member = await psmbrprf.findOne({
-      where: {
-        psmbruid: application.psmbruid
-      }, raw: true
-    });
-    if (member)
-      toSend.push(member.psmbruid)
-
-    toSendStranger.push(application.pspalcpe)
   }
   await t.commit();
 
@@ -329,15 +326,17 @@ exports.update = async (req, res) => {
       pspalcpn: member.pspalcpn,
       pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
       psappsrf: short_refn,
-      pax: participants.length
+      pax: participants.length,
+      pspalprd: pass_description
     }, applicant.psmbreml);
 
     // Send Push Notification -- Push Notification
     await sendPush([applicant.psmbreml], "PASSAPLAPV", {
-      psmbrnme: applicant.psmbrnme,
+      pspalcpn: applicant.psmbrnme,
       pspasdat: await common.formatDateTime(pass_date, "12"),
       psappsrf: short_refn,
-      pax: participants.length
+      pax: participants.length,
+      pspalprd: pass_description
     });
 
     // Send Push Notification -- Participants
@@ -354,17 +353,19 @@ exports.update = async (req, res) => {
 
       if (member) {
         // Send Push Notification
-        await sendPush([member.psmbreml], "PASSAPP", {
+        await sendPush([member.psmbreml], "PASSAPPCFM", {
           psmbrnme: member.psmbrnme,
           pspasdat: await common.formatDateTime(pass_date, "12"),
           psappsrf: short_refn,
+          pspalprd: pass_description
         });
       }
 
-      await sendEmail([obj.pspaceml], "PASSAPP", {
-        pspacnme: obj.pspacnme,
+      await sendEmail([obj.pspaceml], "PASSAPPCFM", {
+        psmbrnme: obj.pspacnme,
         pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
         psappsrf: short_refn,
+        pspalprd: pass_description
       });
     }
   } else {
@@ -623,7 +624,8 @@ exports.pass_application = async (req, res) => {
     pspalcpn: member.pspalcpn,
     pspasdat: await common.formatDateTime(pass_date, "12"),
     psappsrf: short_refn,
-    pax: participants.length
+    pax: participants.length,
+    pspalprd: pass.pspasdsc
   }, member.psmbreml);
 
   // Send Push Notification
@@ -631,7 +633,8 @@ exports.pass_application = async (req, res) => {
     pspalcpn: member.pspalcpn,
     pspasdat: await common.formatDateTime(pass_date, "12"),
     psappsrf: short_refn,
-    pax: participants.length
+    pax: participants.length,
+    pspalprd: pass.pspasdsc
   });
 
   return returnSuccess(200, { reference: appl_refn, selected_date }, res);
