@@ -18,6 +18,10 @@ const psnotipf = db.psnotipf;
 const pstrcpar = db.pstrcpar;
 const psodrmas = db.psodrmas;
 const psrsvuid = db.psrsvuid;
+const pspaspar = db.pspaspar;
+const pspaspac = db.pspaspac;
+const psmbrapp = db.psmbrapp;
+const pspasapl = db.pspasapl;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -81,10 +85,10 @@ exports.list = async (req, res) => {
       [Op.or]: orArr,
     };
   }
-  if (req.query.psmbrsts){
-    let members = await psmbrprf.findAll({where:{psmbrsts:req.query.psmbrsts},raw:true})
+  if (req.query.psmbrsts) {
+    let members = await psmbrprf.findAll({ where: { psmbrsts: req.query.psmbrsts }, raw: true })
     let arr = []
-    for(var i =0;i<members.length;i++){
+    for (var i = 0; i < members.length; i++) {
       arr.push(members[i].psmbruid)
     }
 
@@ -172,7 +176,7 @@ exports.list = async (req, res) => {
       obj.psaplsaldsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
     if (!_.isEmpty(obj.psmbruid)) {
-      let member = await psmbrprf.findOne({where:{psmbruid:obj.psmbruid},raw:true})
+      let member = await psmbrprf.findOne({ where: { psmbruid: obj.psmbruid }, raw: true })
       if (member && member.psmbrsts) {
         obj.psmbrsts = member.psmbrsts
 
@@ -402,11 +406,11 @@ exports.create = async (req, res) => {
     const psaplref = next_sqn;
 
     let psmbridn = ''
-    if(req.body.psmbridn){
-        psmbridn = req.body.psmbridn
-    }else{
-      let code = await psrsvuid.findOne({where:{psuidusg:"N",psuidrsv:"N"},raw:true,limit:1,order:[['psuidnum','ASC']]})[0]
-      if(code)  psmbridn = code.psuidnum
+    if (req.body.psmbridn) {
+      psmbridn = req.body.psmbridn
+    } else {
+      let code = await psrsvuid.findOne({ where: { psuidusg: "N", psuidrsv: "N" }, raw: true, limit: 1, order: [['psuidnum', 'ASC']] })[0]
+      if (code) psmbridn = code.psuidnum
     }
     await psmbrapl
       .create(
@@ -638,8 +642,8 @@ exports.create = async (req, res) => {
                             );
                           }
                         }
-                        let  member = await psmbrprf.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
-                        let myTier = await pstiepar.findOne({where:{pstiecde:member.psmbrtyp},raw:true})
+                        let member = await psmbrprf.findOne({ where: { psmbruid: req.body.psmbruid }, raw: true })
+                        let myTier = await pstiepar.findOne({ where: { pstiecde: member.psmbrtyp }, raw: true })
                         let selected_plan = await pstiepar.findOne({
                           where: {
                             pstiecde: req.body.psapltyp,
@@ -653,14 +657,14 @@ exports.create = async (req, res) => {
                             { psapltyp: "PLANNOTFOUND" },
                             res
                           );
-                        else if (myTier&&selected_plan.pstiesqn < myTier.pstiesqn)
+                        else if (myTier && selected_plan.pstiesqn < myTier.pstiesqn)
                           return returnError(
                             req,
                             400,
                             { psapltyp: "PLANISNOTAVAILABLE" },
                             res
                           );
-                        else if (myTier&&selected_plan.pstiecde == myTier.pstiecde)
+                        else if (myTier && selected_plan.pstiecde == myTier.pstiecde)
                           return returnError(
                             req,
                             400,
@@ -3152,6 +3156,14 @@ exports.buy_package = async (req, res) => {
   }
 
   if (order_id) {
+    // Generate Upgrade Request
+    await psupgreq.create({
+      psmbruid: member.psmbruid,
+      psupgref: uuidv4(),
+      psodrref: order_id,
+      psupgpln: nmjjjjwww
+    })
+
     // Send Email & Push Notification
     let notipf = await notification_common.getTemplateInformation(
       "ORDERCREATED",

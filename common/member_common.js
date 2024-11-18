@@ -12,6 +12,7 @@ const pstrcpar = db.pstrcpar;
 const psmbrapl = db.psmbrapl;
 const psmbrrmd = db.psmbrrmd;
 const psusrprf = db.psusrprf;
+const psuidrsv = db.psuidrsv;
 
 // Constant
 
@@ -44,47 +45,48 @@ function member_current_tier(member_id) {
   })
 }
 
-function member_appointment(member_id, upcoming_ind) {
+function upcoming_appointment(member_id) {
   return new Promise(async (resolve, reject) => {
     let option = {
-      psmbruid: member_id
-    }
-
-    let order = [['createdAt', 'desc']]
-    if (upcoming_ind) {
-      option.psappsts = "B"
-      order = [['createdAt', 'asc']]
+      psmbruid: member_id,
+      psappsts: "B"
     }
 
     let appointment = await psmbrapp.findAll({
-      where: option, order: order, raw: true, limit: 1
+      where: option, order: [['createdAt', 'asc']], raw: true, limit: 1
     });
     if (appointment && appointment.length > 0) appointment = appointment[0];
     else appointment = false;
     if (!appointment) return resolve(false);
 
-    // Get Class Information
-    let cls = await pstrcpar.findAll({
-      where: {
-        pstrcref: appointment.pstrcref,
-        pstrcsts: "A"
-      }, raw: true, order: [['pstrcdat', 'ASC']], limit: 1
-    });
+    let resp = {};
+    // Check Appointment Type
+    if (appointment.psapptyp == 'C') {
+      // Get Class Information
+      let cls = await pstrcpar.findAll({
+        where: {
+          pstrcref: appointment.psextref,
+          pstrcsts: "A"
+        }, raw: true, order: [['pstrcdat', 'ASC']], limit: 1
+      });
 
-    if (cls.length > 0) cls = cls[0]
-    else cls = "";
+      if (cls.length > 0) cls = cls[0]
+      else cls = "";
 
-    if (cls && !_.isEmpty('' + cls)) {
-      return resolve({
-        pstrcref: cls.pstrcref,
-        pstrccde: cls.pstrccde,
-        pstrcdat: cls.pstrcdat,
-        pstrcven: cls.pstrcven,
-        pstrcins: cls.pstrcins,
-        pstrcfrt: cls.pstrcfrt,
-        pstrctot: cls.pstrctot,
-      })
-    } else return resolve(false)
+      if (cls && !_.isEmpty('' + cls)) {
+        resp = {
+          pstrcref: cls.pstrcref,
+          pstrccde: cls.pstrccde,
+          pstrcdat: cls.pstrcdat,
+          pstrcven: cls.pstrcven,
+          pstrcins: cls.pstrcins,
+          pstrcfrt: cls.pstrcfrt,
+          pstrctot: cls.pstrctot,
+        }
+      }
+    } else {
+      // Get Pass Information
+    }
   })
 }
 
@@ -197,22 +199,57 @@ function adjust_member_tier(member_id, tier) {
   })
 }
 
-function get_display_name(id){
+function get_display_name(id) {
   return new Promise(async (resolve, reject) => {
     let name = ""
 
-    let member = await psmbrprf.findOne({where:{[Op.or]:[{psmbruid:id},{psmbreml:id}]},raw:true})
-    if(member) name = member.psmbrfnm ? member.psmbrfnm : member.psmbrpnm ? member.psmbrpnm:member.psmbrnme
-    else{
-      let user = await psusrprf.findOne({where:{psusrunm:id},raw:true})
-      if(user) name = user.psusrnam
+    let member = await psmbrprf.findOne({ where: { [Op.or]: [{ psmbruid: id }, { psmbreml: id }] }, raw: true })
+    if (member) name = member.psmbrfnm ? member.psmbrfnm : member.psmbrpnm ? member.psmbrpnm : member.psmbrnme
+    else {
+      let user = await psusrprf.findOne({ where: { psusrunm: id }, raw: true })
+      if (user) name = user.psusrnam
     }
     return resolve(name);
   })
 }
+
+function generate_member_id(plan, category) {
+  return new Promise(async (resolve, reject) => {
+    // Get Next Running Sequence
+    let next_running = 1;
+    // Check Reserve
+    let reserve = await psuidrsv.findOne({
+      where: {
+        psrsvcat: category,
+      }, raw: true
+    });
+
+    while (reserve) {
+      next_running = next_running + 1;
+      reserve = await psuidrsv.findOne({
+        where: {
+          pstiecde: plan,
+          psrsvnum: next_running
+        }, raw: true
+      });
+    }
+
+    // Update Running Number
+    await syrnsqpf.update({
+      current: next_running
+    }, {
+      where: {
+        id: running.id
+      }
+    });
+
+    return resolve(running);
+  })
+}
+
 module.exports = {
   member_current_tier,
-  member_appointment,
+  upcoming_appointment,
   member_application,
   setup_reminder,
   adjust_member_tier,

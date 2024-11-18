@@ -14,15 +14,35 @@ module.exports = (sequelize, Sequelize) => {
         allowNull: false,
         // Appointment Reference
       },
-      pstrcref: {
+      psappsrf: {
+        type: Sequelize.STRING(255),
+        allowNull: false
+        // Appointment Short Reference - ShortUID
+      },
+      psapptyp: {
         type: Sequelize.STRING(10),
-        allowNull: false,
-        // Appointment Class - pstrcpar
+        allowNull: false
+        // Appointment Type (APPTYPE: P - Passes, C - Classes)
+      },
+      psextref: {
+        type: Sequelize.STRING(255),
+        defaultValue: ""
+        // External Reference -- Trainning Class / Group Reference Number -- Short
+      },
+      psappdat: {
+        type: Sequelize.DATE,
+        defaultValue: new Date()
+        // Appoinment Date
       },
       psappsts: {
         type: Sequelize.STRING(10),
         defaultValue: "B"
         // Appointment Status (APPMSTS: B - Booked, J - Joined, C - Cancelled, R - Rejected, A - Absent)
+      },
+      psappstd: {
+        type: Sequelize.DATE,
+        defaultValue: new Date()
+        // Status Date
       }
     },
     { freezeTableName: true },
@@ -30,7 +50,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ["psmbruid", "psappref"],
+          fields: ["psmbruid", "psappref", 'psappsrf'],
         },
       ],
     }

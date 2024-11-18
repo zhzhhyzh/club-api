@@ -3457,6 +3457,19 @@ async function getSysPar() {
   });
 }
 
+async function get_days_difference(from, to) {
+  // To must be greater than From
+  return new Promise(async (resolve, reject) => {
+    try {
+      const oneDay = 24 * 60 * 60 * 1000; // Hours * minutes * seconds * milliseconds
+      const diffInTime = Math.abs(new Date(to) - new Date(from));
+      return resolve(Math.floor(diffInTime / oneDay));
+    } catch (err) {
+      return reject(err)
+    }
+  })
+}
+
 module.exports = {
   retrieveGenCodes,
   retrieveSpecificGenCodes,
@@ -3517,5 +3530,6 @@ module.exports = {
   getTemplateInformation,
   filterByNotificationPermission,
   writeResponseLog,
-  getSysPar
+  getSysPar,
+  get_days_difference
 };

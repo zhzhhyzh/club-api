@@ -22,7 +22,7 @@ const genConfig = require("../constant/generalConfig");
 const wallet_common = require("./wallet_common");
 const common = require("./common");
 
-function create_order(member_id, item_code, sst_rate, service_rate, order_type, appl_reference) {
+function create_order(member_id, item_code, sst_rate, service_rate, order_type, appl_reference, order_date) {
   return new Promise(async (resolve, reject) => {
     let reference = uuidv4();
     let total_payable = 0;
@@ -84,7 +84,8 @@ function create_order(member_id, item_code, sst_rate, service_rate, order_type, 
       psodrssr: raw_sst_rate,
       psodrstx: service_value,
       psodrstr: raw_service_rate,
-      psodrerf: appl_reference
+      psodrerf: appl_reference,
+      psodrdat: order_date ? order_date : new Date()
     });
 
     await psodritm.create(order_item);

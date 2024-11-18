@@ -22,7 +22,7 @@ module.exports = (sequelize, Sequelize) => {
       pspastyp: {
         type: Sequelize.STRING(10),
         defaultValue: "S"
-        // Pass Type (PASSTYP: S - Single, M - Multiple)
+        // Pass Type (PASSTYP: S - Single, G - Group)
       },
       pspascap: {
         type: Sequelize.INTEGER,
@@ -38,6 +38,31 @@ module.exports = (sequelize, Sequelize) => {
         type: Sequelize.DATE,
         defaultValue: new Date()
         // Pass Status Date
+      },
+      pspasadv: {
+        type: Sequelize.INTEGER,
+        defaultValue: 0
+        // Appointment in Advance - Value
+      },
+      pspasadc: {
+        type: Sequelize.STRING(10),
+        defaultValue: "D"
+        // Appointment in Advance - Code (TERMS)
+      },
+      pspascdv: {
+        type: Sequelize.INTEGER,
+        defaultValue: 0
+        // Cancellation in Advance (Hours)
+      },
+      pspasrsv: {
+        type: Sequelize.INTEGER,
+        defaultValue: 0
+        // Reschedule in Advance (Hours)
+      },
+      pspasscr: {
+        type: Sequelize.STRING(10),
+        defaultValue: "N"
+        // Safety Class Required? YESORNO
       }
     },
     { freezeTableName: true },

@@ -2,6 +2,8 @@
 const db = require("../models");
 const _ = require("lodash");
 const fs = require("fs");
+const { v4: uuidv4 } = require("uuid");
+
 // Table File
 const psmbrapl = db.psmbrapl;
 const psmbrspo = db.psmbrspo;
@@ -14,25 +16,17 @@ const psaplckl = db.psaplckl;
 const psmbrprf = db.psmbrprf;
 const pstiepar = db.pstiepar;
 const psfappar = db.psfappar;
-const psnotipf = db.psnotipf;
-const pstrcpar = db.pstrcpar;
-const psodrmas = db.psodrmas;
+const psupgreq = db.psupgreq;
 
 // Common Function
-const Op = db.Sequelize.Op;
 const returnError = require("../common/error");
 const returnSuccess = require("../common/success");
-const returnSuccessMessage = require("../common/successMessage");
 const common = require("../common/common");
 const connection = require("../common/db");
-const applicationCommon = require("../common/application_common");
 const generalConfig = require("../constant/generalConfig");
-const general = require("../common/general");
 const notification_common = require("../common/notification_common");
 const file_common = require("../common/file_common");
 const order_common = require("../common/order_common");
-const member_common = require("../common/member_common");
-const wallet_common = require("../common/wallet_common");
 
 // Input Validation
 

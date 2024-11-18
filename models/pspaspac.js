@@ -4,10 +4,15 @@ module.exports = (sequelize, Sequelize) => {
   const pspaspac = sequelize.define(
     "pspaspac",
     {
-      pspasref: {
+      psappref: {
+        type: Sequelize.STRING(255),
+        defaultValue: ""
+        // Appointment Reference -- Link to psmbrapp
+      },
+      pspalref: {
         type: Sequelize.STRING(255),
         allowNull: false
-        // Pass Reference
+        // Pass Application Reference
       },
       psmbruid: {
         type: Sequelize.STRING(255),
@@ -25,9 +30,19 @@ module.exports = (sequelize, Sequelize) => {
         // Participant Email Address
       },
       pspacphn: {
-        type: Sequelize.STRING(255),
+        type: Sequelize.STRING(25),
         defaultValue: ""
         // Participant Phone Number
+      },
+      pspacidt: {
+        type: Sequelize.STRING(10),
+        defaultValue: ""
+        // Participant ID Type
+      },
+      pspacidn: {
+        type: Sequelize.STRING(20),
+        defaultValue: ""
+        // Participant ID Number
       },
       pspacatd: {
         type: Sequelize.STRING(10),
@@ -45,7 +60,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ["pspasref", "pspascde", "psmbruid"],
+          fields: ["psappref", "psmbruid"],
         },
       ],
     }
