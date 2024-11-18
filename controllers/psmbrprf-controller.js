@@ -747,6 +747,7 @@ exports.home = async (req, res) => {
       })
     }
   }
+
   if (ann_arr.length > 0) data.announcement = ann_arr;
 
   return returnSuccess(200, data, res);
@@ -762,7 +763,7 @@ exports.get_header_information = async (req, res) => {
   } else data.member_tier = {};
 
   // Find Active Booking
-  let member_booking = await member_common.member_appointment(req.user.psmbruid, true);
+  let member_booking = await member_common.upcoming_appointment(req.user.psmbruid);
   if (member_booking) {
     let class_name = await common.retrieveSpecificGenCodes(req, "TRNCDE", member_booking.pstrccde)
     if (class_name && !_.isEmpty(class_name.prgedesc)) class_name = class_name.prgedesc;

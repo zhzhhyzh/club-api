@@ -796,12 +796,13 @@ async function send_notifications() {
                 // Find Member
                 let member = await psmbrprf.findOne({
                     where: {
-                        psmbrphn: obj.psnotrcv
+                        psmbreml: obj.psnotrcv
                     }, raw: true
                 });
 
-                if (member)
-                    await general.appPush(obj.prnotttl, obj.prnotmsg, member.psmbrphn, "SYS", member.psmbruid);
+                if (member) {
+                    
+                }
 
                 await prnotsch.destroy({
                     where: {

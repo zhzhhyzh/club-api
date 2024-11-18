@@ -13,6 +13,7 @@ const psprdpar = db.psprdpar; // Product Parameter
 const pspympar = db.pspympar;
 const psmbrapl = db.psmbrapl;
 const pstiepar = db.pstiepar;
+const psupgreq = db.psupgreq;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -292,10 +293,10 @@ exports.payment = async (req, res) => {
 
     // Check Order Type
     if (order.psodrtyp == "M") await complete_application_payment(order);
-    else if (order.psodrtyp == "P") await complete_pass_payment(order);
-    else {
-      // Work in Progress
-    }
+    // else if (order.psodrtyp == "P") await complete_pass_payment(order);
+    // else {
+    //   // Work in Progress
+    // }
     await file_common.move_document(document, 12);
     if (order.psdocnme && !_.isEmpty(order.psdocnme)) {
       // Delete Old Document
@@ -395,8 +396,8 @@ exports.payment_approval = async (req, res) => {
         let receivers = await common.formatReceiver([member.psmbreml], "EML");
         let members_with_lang =
           receivers &&
-          receivers.members_lang &&
-          receivers.members_lang.length > 0
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
             ? receivers.members_lang
             : receivers.not_found;
 
@@ -498,6 +499,20 @@ exports.payment_approval = async (req, res) => {
           toSend.pskeybdy,
           ""
         );
+      }
+    }
+
+    if (order.psodrtyp == 'U') {
+      // Find Selected Plan
+      let upgrade_request = await psupgreq.findOne({
+        where: {
+          psodrref: order.psodrref
+        }, raw: true
+      });
+
+      if (upgrade_request) {
+        // Upgrade Tier
+        await member_common.adjust_member_tier(member.psmbruid, upgrade_request.psupgpln)
       }
     }
   } else if (action == "REJ") {
@@ -618,20 +633,11 @@ function complete_pass_payment(order) {
     let application = await psmbrapl.findOne({
       where: {
         psaplref: order.psodrerf,
-      },
-      raw: true,
+      }, raw: true,
       attributes: ["id"],
     });
-    await psmbrapl.update(
-      {
-        psaplsts: "PEN",
-      },
-      {
-        where: {
-          id: application.id,
-        },
-      }
-    );
+
+    // Do Pass Thinggy
 
     return resolve(true);
   });

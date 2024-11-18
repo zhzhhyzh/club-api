@@ -1,0 +1,1079 @@
+// Import
+const db = require("../models");
+const _ = require("lodash");
+const fs = require("fs");
+// Table File
+const psmbrprf = db.psmbrprf;
+const pspaspar = db.pspaspar;
+const pspaspac = db.pspaspac;
+const psmbrapp = db.psmbrapp;
+const pspasapl = db.pspasapl;
+const psusrprf = db.psusrprf;
+
+// Common Function
+const Op = db.Sequelize.Op;
+const returnError = require("../common/error");
+const returnSuccess = require("../common/success");
+const returnSuccessMessage = require("../common/successMessage");
+const common = require("../common/common");
+const notification_common = require("../common/notification_common");
+
+
+// Input Validation
+
+exports.list = async (req, res) => {
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  if (req.query.reference && !_.isEmpty('' + req.query.reference)) {
+    option.pspalref = req.query.reference
+  }
+  if (req.query.status && !_.isEmpty('' + req.query.status)) {
+    option.pspalsts = req.query.status
+  }
+
+  if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {
+    let from_date = new Date(req.query.from_date);
+    from_date.setHours(0, 0, 0, 0);
+    if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+      let to_date = new Date(req.query.to_date);
+      to_date.setHours(23, 59, 59, 999)
+
+      option.pspalstd = {
+        [Op.and]: [
+          { [Op.gte]: from_date },
+          { [Op.lte]: to_date }
+        ]
+      }
+    } else option.pspalstd = { [Op.gte]: from_date }
+  } else if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+    let to_date = new Date(req.query.to_date);
+    to_date.setHours(23, 59, 59, 999)
+
+    option.pspalstd = { [Op.lte]: to_date }
+  }
+
+  if (req.query.search && !_.isEmpty('' + req.query.search)) {
+    let members = await psmbrprf.findAll({
+      where: {
+        [Op.or]: [
+          { psmbruid: { [Op.eq]: req.query.search } },
+          { psmbruid: { [Op.like]: '%' + req.query.search + '%' } },
+          { psmbreml: { [Op.eq]: req.query.search } },
+          { psmbreml: { [Op.like]: '%' + req.query.search + '%' } },
+          { psmbrphn: { [Op.eq]: req.query.search } },
+          { psmbrphn: { [Op.like]: '%' + req.query.search + '%' } },
+          { psmbrnme: { [Op.eq]: req.query.search } },
+          { psmbrnme: { [Op.like]: '%' + req.query.search + '%' } },
+        ]
+      }, raw: true, order: [['psmbrnme', 'asc']], attributes: ['psmbruid']
+    });
+
+    let member_ids = []
+    for (var i = 0; i < members.length; i++) {
+      member_ids.push(members[i].psmbruid)
+    }
+
+    option.psmbruid = member_ids
+  }
+
+  let option = {};
+
+  const { count, rows } = await pspasapl.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    where: option,
+    raw: true,
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+    let newObj = {};
+    newObj.reference = obj.pspalref;
+    newObj.application_number = obj.pspalrnm;
+    newObj.pspalrnm = obj.pspalrnm;
+
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbruid: obj.psmbruid
+      }, raw: true, attributes: ['psmbrnme', 'psmbrphn', 'psmbreml']
+    });
+    if (member && !_.isEmpty('' + member)) {
+      newObj.member_name = member.psmbrnme;
+      newObj.phone_number = member.psmbrphn;
+      newObj.email_address = member.psmbreml;
+    } else {
+      newObj.member_name = "";
+      newObj.phone_number = "";
+      newObj.email_address = "";
+    }
+
+    let status = await common.retrieveSpecificGenCodes(req, 200, obj.pspalsts);
+    if (status && !_.isEmpty('' + status.prgedesc)) newObj.application_status = status.pregedesc;
+    else newObj.application_status = obj.pspalsts;
+
+    newObj.status_date = await common.formatDateTime(obj.pspalstd, "12");
+
+    if (obj.pspalapv) {
+      let approver = await psusrprf.findOne({
+        where: {
+          psusrunm: obj.pspalapv
+        }, raw: true, attributes: ['psusrnam']
+      });
+      if (approver)
+        newObj.approver = approver.psusrnam;
+      else newObj.approver = obj.pspalapv;
+    }
+    newObj.selected_date = await common.formatDateTime(obj.pspaldat, "12");
+
+    let pass = await pspaspar.findOne({
+      where: {
+        pspascde: obj.pspalprd
+      }, raw: true
+    });
+    if (pass) newObj.selected_pass = req.headers['locale'] != 'en' ? pass.pspaslds : pass.pspasdsc
+
+    newRows.push(newObj)
+  }
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspasapl', key: ['pspalrnm'] } }, res);
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
+exports.findOne = async (req, res) => {
+  let reference = req.query.reference ? req.query.reference : "";
+  if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let application = await pspasapl.findOne({
+    where: {
+      pspalref: reference
+    }, raw: true
+  });
+  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
+  else {
+    let formatted = {
+      reference: reference,
+      application_number: application.pspalrnm,
+      approver_remarks: application.pspalrmk,
+      selected_pass: application.pspalprd,
+      selected_date: await common.formatDateTime(obj.pspaldat, "12")
+    };
+
+    // Purchaser information
+    let purchaser = await psmbrprf.findOne({
+      where: {
+        psmbruid: application.psmbruid
+      }, raw: true
+    });
+    if (purchaser) {
+      formatted.purchaser_name = purchaser.psmbrnme;
+      formatted.purchaser_id = purchaser.psmbruid;
+      formatted.purchaser_phone = purchaser.psmbrphn;
+      formatted.purchaser_email = purchaser.psmbreml;
+    } else {
+      formatted.purchaser_name = "";
+      formatted.purchaser_id = "";
+      formatted.purchaser_phone = "";
+      formatted.purchaser_email = "";
+    }
+
+    // Contact Person Information
+    formatted.contact_name = application.pspalcpn;
+    formatted.contact_phone = application.pspalcpp;
+    formatted.contact_email = application.pspalcpe;
+
+    // Pass Information    
+    let pass = await pspaspar.findOne({
+      where: {
+        pspascde: application.pspalprd
+      }, raw: true
+    });
+    if (pass) formatted.pass_description = req.headers['locale'] != 'en' ? pass.pspaslds : pass.pspasdsc;
+    else formatted.pass_description = application.pspalprd;
+
+    // Approver Information
+    let approver = await psusrprf.findone({
+      where: {
+        psusrunm: application.pspalapv
+      }, raw: true, attributes: ['psusrnam']
+    });
+    if (approver) formatted.approver_name = approver.psusrnam;
+    else formatted.approver_name = application.pspalapv;
+    formatted.approver_remarks = application.pspalrmk;
+
+    formatted.appointment = application.psappref ? application.psappref : "";
+    formatted.status = application.pspalsts;
+    formatted.status_date = application.pspalstd;
+
+    return returnSuccess(200, formatted, res);
+  }
+}
+
+exports.update = async (req, res) => {
+  let reference = req.body.reference ? req.body.reference : "";
+  if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let status = req.body.status ? req.body.status : "";
+
+  let errors = {};
+  let err_ind = false;
+  if (!status || _.isEmpty('' + status)) {
+    err_ind = true;
+    errors.status = "FIELDISREQUIRED"
+  } else {
+    let description = await common.retrieveSpecificGenCodes(req, "APRV", status);
+    if (!description || _.isEmpty('' + description)) {
+      err_ind = true;
+      errors.status = "INVALIDDATAVALUE";
+    }
+  }
+  if (err_ind) return returnError(req, 400, errors, res);
+
+  let remarks = req.body.remarks ? req.body.remarks : "";
+
+  let application = await pspasapl.findOne({
+    where: {
+      pspalref: reference
+    }, raw: true
+  });
+  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
+
+  const t = await connection.sequelize.transaction();
+  await pspasapl.update({
+    pspalsts: status,
+    pspalapv: req.user.psusrunm,
+    pspalrmk: remarks
+  }, {
+    where: {
+      id: application.id
+    }, transaction: t
+  });
+
+  let approved = false;
+  let toSend = [];
+  let toSendStranger = [];
+  let participants = await pspaspac.findAll({
+    where: {
+      pspalref: reference
+    }, raw: true
+  });
+
+  if (status == 'APV') {
+    approved = true;
+    // Generate a Short Refn as External Reference for them
+    let short_refn = await generate_short_ref();
+    let update_error = false;
+    for (var i = 0; i < participants.length; i++) {
+      let obj = participants[i];
+
+      // Find Member
+      let option = {}
+      if (obj.psmbruid) option.psmbruid = obj.psmbruid;
+      else option.psmbreml = obj.pspaceml;
+      let member = await psmbrprf.findOne({
+        where: option, raw: true
+      });
+
+      if (member) {
+        // Create Reservation for the Customer
+        await psmbrapp.create({
+          psmbruid: member.psmbruid,
+          psappref: uuidv4(),
+          psappsrf: short_refn,
+          psapptyp: "P",
+          psappdat: application.pspaldat,
+        }, { transaction: t }).catch(err => {
+          console.log("Create Appointment Error", err);
+          update_error = true;
+        });
+
+        toSend.push(member.psmbreml);
+      } else toSendStranger.push(obj.pspaceml);
+
+      if (update_error) break;
+    }
+
+    if (update_error) {
+      await t.rollback();
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    }
+
+    // Send Push Notification & Email
+  } else {
+    approved = false;
+
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbruid: application.psmbruid
+      }, raw: true
+    });
+    if (member)
+      toSend.push(member.psmbruid)
+
+    toSendStranger.push(application.pspalcpe)
+  }
+  await t.commit();
+
+  let applicant = await psmbrprf.findOne({
+    where: {
+      psmbruid: application.psmbruid
+    }, raw: true, attributes: ['psmbreml', 'psmbrnme']
+  });
+
+  if (approved) {
+    // Send Approved Message -- Email
+    await sendEmail([contact_email], "PASSAPLAPV", {
+      pspalcpn: member.pspalcpn,
+      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+      psappsrf: short_refn,
+      pax: participants.length
+    }, applicant.psmbreml);
+
+    // Send Push Notification -- Push Notification
+    await sendPush([applicant.psmbreml], "PASSAPLAPV", {
+      psmbrnme: applicant.psmbrnme,
+      pspasdat: await common.formatDateTime(pass_date, "12"),
+      psappsrf: short_refn,
+      pax: participants.length
+    });
+
+    // Send Push Notification -- Participants
+    for (var i = 0; i < participants.length; i++) {
+      let obj = participants[i];
+
+      let option = {}
+      if (obj.psmbruid) option.psmbruid = obj.psmbruid;
+      else option.psmbreml = obj.pspaceml;
+
+      let member = await psmbrprf.findOne({
+        where: option, raw: true, attributes: ['psmbreml']
+      });
+
+      if (member) {
+        // Send Push Notification
+        await sendPush([member.psmbreml], "PASSAPP", {
+          psmbrnme: member.psmbrnme,
+          pspasdat: await common.formatDateTime(pass_date, "12"),
+          psappsrf: short_refn,
+        });
+      }
+
+      await sendEmail([obj.pspaceml], "PASSAPP", {
+        pspacnme: obj.pspacnme,
+        pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+        psappsrf: short_refn,
+      });
+    }
+  } else {
+    // Send Rejected Message -- Email
+    await sendEmail([contact_email], "PASSAPLREJ", {
+      pspalcpn: member.pspalcpn,
+      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+      psappsrf: short_refn,
+      pax: participants.length
+    }, applicant.psmbreml);
+
+    // Send Push Notification -- Push Notification
+    await sendPush([applicant.psmbreml], "PASSAPLREJ", {
+      psmbrnme: applicant.psmbrnme,
+      pspasdat: await common.formatDateTime(pass_date, "12"),
+      psappsrf: short_refn,
+      pax: participants.length
+    });
+  }
+
+  common.writeMntLog('pspasapl', application, await pspasapl.findByPk(application.id, { raw: true }), reference, "U", req.user.psusrunm);
+  return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+}
+
+exports.pass_application = async (req, res) => {
+  let pass_code = req.body.pass_code ? req.body.pass_code : "";
+  if (!pass_code || _.isEmpty('' + pass_code)) return returnError(req, 400, { pass_code: "FIELDISREQUIRED" }, res);
+  let selected_date = req.body.selected_date ? req.body.selected_date : "";
+  let contact_name = req.body.contact_name ? req.body.contact_name : "";
+  let contact_number = req.body.contact_number ? req.body.contact_number : "";
+  let contact_email = req.body.contact_emamil ? req.body.contact_email : "";
+  let company_name = req.body.company_name ? req.body.company_name : "";
+  let remarks = req.body.remarks ? req.body.remarks : "";
+  let participants = req.body.participants ? req.body.participants : [];
+
+  // Check Pass Parameter
+  let pass = await pspaspar.findOne({
+    where: {
+      pspascde: pass_code
+    }, raw: true
+  });
+  if (!pass) return returnError(req, 400, { pass_code: "INVALIDDATAVALUE" }, res);
+
+  // Validate Participants Information
+  let errors = {};
+  let err_ind = false;
+  let err_idx = 0;
+  for (var i = 0; i < participants.length; i++) {
+    let obj = participants[i];
+
+    let name = obj.name ? obj.name : "";
+    let email = obj.email_address ? obj.email_address : "";
+    let phone = obj.phone_number ? obj.phone_number : "";
+    let id_type = obj.id_type ? obj.id_type : "";
+    let id_number = obj.id_number ? obj.id_number : "";
+
+    if (!name || _.isEmpty('' + name)) {
+      err_idx = i;
+      err_ind = true;
+      errors.name = "FIELDISREQUIRED"
+    } else if (name.length > 255) {
+      err_idx = i;
+      err_ind = true;
+      errors.name = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!email || _.isEmpty('' + email)) {
+      err_idx = i;
+      err_ind = true;
+      errors.email = "FIELDISREQUIRED"
+    } else if (email.length > 255) {
+      err_idx = i;
+      err_ind = true;
+      errors.email = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!phone || _.isEmpty('' + phone)) {
+      err_idx = i;
+      err_ind = true;
+      errors.phone = "FIELDISREQUIRED"
+    } else if (phone.length > 25) {
+      err_idx = i;
+      err_ind = true;
+      errors.phone = "INVALIDVALUELENGTH&25"
+    }
+
+    if (!id_type || _.isEmpty('' + id_type)) {
+      err_idx = i;
+      err_ind = true;
+      errors.id_type = "FIELDISREQUIRED"
+    } else {
+      let description = await common.retrieveSpecificGenCodes(req, "IDTYPE", id_type);
+      if (!description || _.isEmpty('' + description.prgedesc)) {
+        err_idx = i;
+        err_ind = true;
+        errors.id_type = "INVALIDDATAVALUE"
+      }
+    }
+
+    if (!id_number || _.isEmpty('' + id_number)) {
+      err_idx = i;
+      err_ind = true;
+      errors.id_number = "FIELDISREQUIRED"
+    } else if (id_number.length > 20) {
+      err_idx = i;
+      err_ind = true;
+      errors.id_number = "INVALIDVALUELENGTH&20"
+    }
+
+    if (err_ind) break;
+  }
+  if (err_ind) {
+    return returnError(req, 400, errors, res, "", "", { err_idx });
+  }
+
+  if (contact_name && !_.isEmpty('' + contact_name)) {
+    err_ind = true;
+    errors = "FIELDISREQUIRED"
+  } else if (contact_name.length > 255) {
+    err_ind = true;
+    errors = "INVALIDVALUELENGTH&255"
+  }
+
+  if (contact_number && !_.isEmpty('' + contact_number)) {
+    err_ind = true;
+    errors = "FIELDISREQUIRED"
+  } else if (contact_number.length > 25) {
+    err_ind = true;
+    errors = "INVALIDVALUELENGTH&25"
+  }
+
+  if (contact_email && !_.isEmpty('' + contact_email)) {
+    err_ind = true;
+    errors = "FIELDISREQUIRED"
+  } else if (contact_email.length > 255) {
+    err_ind = true;
+    errors = "INVALIDVALUELENGTH&255"
+  }
+
+  if (company_name && !_.isEmpty('' + company_name) && company_name.length > 255) {
+    err_ind = true;
+    errors = "INVALIDVALUELENGTH&255"
+  }
+  if (err_ind) return returnError(req, 400, errors, res);
+
+  // Get Member Information
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+  if (!member) return returnError(req, 500, "UNEXPECTEDERROR", res);
+
+  if (pass.pspasscr == 'Y' && member.psmbrcls != 'Y') return returnError(req, 500, "SAFETYCLASSISREQUIRED", res);
+
+  // Validate Pass Booking Date
+  let today = new Date();
+  today.setHours(0, 0, 0, 0);
+  let pass_date = new Date(selected_date);
+  pass_date.setHours(0, 0, 0, 0);
+  if (pass_date.getTime() < today.getTime()) return returnError(req, 400, { selected_date: "PASTDATE" }, res);
+  let day_difference = await common.get_days_difference(today, pass_date);
+  if (day_difference < 1) return returnError(req, 400, { selected_date: "MUSTBEDAYADVANCED&1" }, res);
+
+  // Validate Slot Availability
+  // let availability = await day_pass_availability(selected_date, "", pass).catch(err => {
+  //   if (err == 'MAXIMUMCAPACITY') return returnError(req, 400, { selected_date: "MAXIMUMCAPACITY" }, res);
+  //   else return returnError(req, 500, "UNEXPECTEDERROR", res);
+  // });
+  // if (!availability.available) return returnError(req, 400, { selected_date: "MAXIMUMCAPACITY" }, res);
+  // else {
+  // Create Pass Application Record
+  // let short_refn = await generate_short_ref(member.psmbruid).catch(err => {
+  //   console.log("Generate Short Refn Error", err);
+  //   return ""
+  // });
+
+  // Generate Application ID
+  let next_sqn = await common.getNextRunning("PAS");
+  if (!next_sqn || _.isEmpty("" + next_sqn)) next_sqn = sqn;
+  else next_sqn = prefix + "-" + date + "-" + next_sqn;
+  const appl_refn = next_sqn;
+
+  const t = await connection.sequelize.transaction();
+
+  await pspasapl.create({
+    pspalref: uuidv4(),
+    pspalrnm: appl_refn,
+    psmbruid: member.psmbruid,
+    pspaldat: pass_date,
+    pspalprd: pass_code,
+    pspalcpn: contact_name,
+    pspalcpp: contact_number,
+    pspalcpe: contact_email,
+    pspalrmk: remarks
+  }, { transaction: t }).catch(err => {
+    console.log("Create Application Error", err);
+    return returnError(req, 500, "UNEXPECTEDERROR", res);
+  });
+
+  let mntlog = [];
+  mntlog.push({
+    file: 'pspasapl',
+    key: appl_refn
+  })
+
+
+  // Create applicant as the first participant
+  let create_err = false;
+  for (var i = 0; i < participants.length; i++) {
+    let participant = participants[i];
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbreml: participant.email
+      }, raw: true, attributes: ['psmbruid']
+    })
+    await pspaspac.create({
+      pspalref: appl_refn,
+      psmbruid: member.psmbruid,
+      pspacnme: participant.name,
+      pspaceml: participant.email,
+      pspacphn: participant.phone,
+      pspacidt: participant.id_type,
+      pspacidn: participant.id_number,
+    }, { transaction: t }).catch(err => {
+      create_err = true;
+      console.log("Participant Creation Error", err);
+    });
+    if (create_err) break;
+    mntlog.push({
+      file: 'pspaspac',
+      key: appl_refn
+    })
+  }
+
+  if (create_err) {
+    await t.rollback();
+    return returnError(req, 500, "UNEXPECTEDERROR", res);
+  }
+
+  await t.commit();
+  for (var i = 0; i < mntlog.length; i++) {
+    common.writeMntLog(mntlog[i].file, null, null, mntlog[i].key, "A", req.user.psmbruid);
+  }
+
+  // await psmbrapp.create({
+  //   psmbruid: member.pmsbruid,
+  //   psappref: appointment_ref,
+  //   psappsrf: short_refn,
+  //   psapptyp: "P",
+  //   psappdat: pass_date,
+  // })
+
+  // Send Email
+  await sendEmail([contact_email], "PASSAPLSUB", {
+    pspalcpn: member.pspalcpn,
+    pspasdat: await common.formatDateTime(pass_date, "12"),
+    psappsrf: short_refn,
+    pax: participants.length
+  }, member.psmbreml);
+
+  // Send Push Notification
+  await sendPush([member.psmbreml], "PASSAPLSUB", {
+    pspalcpn: member.pspalcpn,
+    pspasdat: await common.formatDateTime(pass_date, "12"),
+    psappsrf: short_refn,
+    pax: participants.length
+  });
+
+  return returnSuccess(200, { reference: appl_refn, selected_date }, res);
+  //}
+}
+
+exports.add_participant = async (req, res) => {
+  let appl_refn = req.body.reference ? req.body.reference : "";
+  if (!appl_refn || _.isEmpty('' + appl_refn)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let member_id = req.body.member_id ? req.body.member_id : "";
+  let name = req.body.name ? req.body.name : "";
+  let phone_number = req.body.phone_number ? req.body.phone_number : "";
+  let email_address = req.body.email_address ? req.body.email_address : "";
+  let id_number = req.body.id_number ? req.body.id_number : "";
+  let id_type = req.body.id_type ? req.body.id_type : "";
+
+  // Validate Fields
+  let err = false;
+  let errors = {};
+  if (!member_id || _.isEmpty('' + member_id)) {
+    if (!name || _.isEmpty('' + name)) {
+      err = true;
+      errors.name = "FIELDISREQUIRED"
+    } else if (name.length > 255) {
+      err = true;
+      errors.name = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!phone_number || _.isEmpty('' + phone_number)) {
+      err = true;
+      errors.phone_number = "FIELDISREQUIRED"
+    } else if (phone_number.length > 255) {
+      err = true;
+      errors.phone_number = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!email_address || _.isEmpty('' + email_address)) {
+      err = true;
+      errors.email_address = "FIELDISREQUIRED"
+    } else if (email_address.length > 255) {
+      err = true;
+      errors.email_address = "INVALIDVALUELENGTH&255"
+    }
+  }
+
+  if (!id_number || _.isEmpty('' + id_number)) {
+    err = true;
+    errors.id_number = "FIELDISREQUIRED"
+  }
+
+  if (!id_type || _.isEmpty('' + id_type)) {
+    err = true;
+    errors.id_type = "FIELDISREQUIRED"
+  } else {
+    let description = await common.retrieveSpecificGenCodes(req, "IDTYPE", id_type);
+    if (!description) {
+      err = true;
+      errors.id_type = "INVALIDDATAVALUE"
+    }
+  }
+  if (err) return returnError(req, 400, errors, res);
+
+  // Find if Member Exist
+  let member = "";
+  if (member_id && !_.isEmpty('' + member_id)) {
+    member = await psmbrprf.findOne({
+      where: {
+        psmbreml: email_address
+      }, raw: true, attributes: ['psmbruid']
+    })
+
+    if (!member) return returnError(req, 400, { member_id: "MEMBERNOTFOUND" }, res)
+  }
+
+  let application = await pspasapl.findOne({
+    where: {
+      pspalref: appl_refn
+    }, raw: true
+  });
+  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
+  else if (application.pspalsts != 'PEN') return returnError(req, 500, "INVALIDSTATUS", res);
+
+  // Validate Applicant Information
+  let dup_check_option = {
+    pspalref: appl_refn,
+  }
+  if (member && !_.isEmpty('' + member.psmbruid)) dup_check_option.psmbruid = member.psmbruid;
+  else {
+    dup_check_option.pspaceml = email_address;
+  }
+  let applicant = await pspaspac.findOne({
+    where: dup_check_option, raw: true
+  });
+  if (applicant) {
+    if (member)
+      return returnError(req, 400, { member_id: "RECORDEXISTS" }, res);
+    else return returnError(req, 400, { email_address: "RECORDEXISTS" }, res);
+  }
+
+  let option = {
+    pspalref: appl_refn,
+    pspacidt: id_type,
+    pspacidn: id_number,
+  }
+  if (member) {
+    option.psmbruid = member.member_id;
+    option.pspacnme = member.psmbrnme;
+    option.pspaceml = member.psmbreml;
+    option.pspacphn = member.psmbrphn;
+  } else {
+    option.pspacnme = name;
+    option.pspaceml = email_address;
+    option.pspacphn = phone_number
+  }
+
+  await pspaspac.create(option)
+  common.writeMntLog('pspaspac', null, null, appl_refn, "A", req.user.psusrunm);
+
+  return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+}
+
+exports.update_participant = async (req, res) => {
+  let appl_refn = req.body.reference ? req.body.reference : "";
+  if (!appl_refn || _.isEmpty('' + appl_refn)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let id = req.body.id ? req.body.id : "";
+  if (!id || _.isEmpty('' + id)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let member_id = req.body.member_id ? req.body.member_id : "";
+  let name = req.body.name ? req.body.name : "";
+  let phone_number = req.body.phone_number ? req.body.phone_number : "";
+  let email_address = req.body.email_address ? req.body.email_address : "";
+  let id_number = req.body.id_number ? req.body.id_number : "";
+  let id_type = req.body.id_type ? req.body.id_type : "";
+
+  // Validate Fields
+  let err = false;
+  let errors = {};
+  if (!member_id || _.isEmpty('' + member_id)) {
+    if (!name || _.isEmpty('' + name)) {
+      err = true;
+      errors.name = "FIELDISREQUIRED"
+    } else if (name.length > 255) {
+      err = true;
+      errors.name = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!phone_number || _.isEmpty('' + phone_number)) {
+      err = true;
+      errors.phone_number = "FIELDISREQUIRED"
+    } else if (phone_number.length > 255) {
+      err = true;
+      errors.phone_number = "INVALIDVALUELENGTH&255"
+    }
+
+    if (!email_address || _.isEmpty('' + email_address)) {
+      err = true;
+      errors.email_address = "FIELDISREQUIRED"
+    } else if (email_address.length > 255) {
+      err = true;
+      errors.email_address = "INVALIDVALUELENGTH&255"
+    }
+  }
+
+  if (!id_number || _.isEmpty('' + id_number)) {
+    err = true;
+    errors.id_number = "FIELDISREQUIRED"
+  }
+
+  if (!id_type || _.isEmpty('' + id_type)) {
+    err = true;
+    errors.id_type = "FIELDISREQUIRED"
+  } else {
+    let description = await common.retrieveSpecificGenCodes(req, "IDTYPE", id_type);
+    if (!description) {
+      err = true;
+      errors.id_type = "INVALIDDATAVALUE"
+    }
+  }
+  if (err) return returnError(req, 400, errors, res);
+
+  // Find if Member Exist
+  let member = "";
+  if (member_id && !_.isEmpty('' + member_id)) {
+    member = await psmbrprf.findOne({
+      where: {
+        psmbreml: email_address
+      }, raw: true, attributes: ['psmbruid']
+    })
+
+    if (!member) return returnError(req, 400, { member_id: "MEMBERNOTFOUND" }, res)
+  }
+
+  let application = await pspasapl.findOne({
+    where: {
+      pspalref: appl_refn
+    }, raw: true
+  });
+  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
+  else if (application.pspalsts != 'PEN') return returnError(req, 500, "INVALIDSTATUS", res);
+
+  // Find Applicant Information
+  let applicant = await pspaspac.findOne({
+    where: {
+      id: id
+    }, raw: true
+  });
+  if (!applicant) {
+    if (member)
+      return returnError(req, 400, { member_id: "NORECORDFOUND" }, res);
+    else return returnError(req, 400, { email_address: "NORECORDFOUND" }, res);
+  }
+
+  let option = {
+    pspalref: appl_refn,
+    pspacidt: id_type,
+    pspacidn: id_number,
+  }
+  if (member) {
+    option.psmbruid = member.member_id;
+    option.pspacnme = member.psmbrnme;
+    option.pspaceml = member.psmbreml;
+    option.pspacphn = member.psmbrphn;
+  } else {
+    option.pspacnme = name;
+    option.pspaceml = email_address;
+    option.pspacphn = phone_number
+  }
+
+  let resp = await pspaspac.update(option, {
+    where: {
+      id: applicant.id
+    }
+  });
+  resp = resp.get({ plain: true });
+
+  common.writeMntLog('pspaspac', applicant, resp, appl_refn, "C", req.user.psusrunm);
+
+  return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+}
+
+exports.delete_participant = async (req, res) => {
+  let id = req.body.id ? req.body.id : "";
+  if (!id || _.isEmpty('' + id)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let applicant = await pspaspac.findOne({
+    where: {
+      id: id
+    }, raw: true
+  });
+  if (applicant) {
+    await pspaspac.destroy({
+      where: {
+        id: applicant.id
+      }
+    });
+
+    common.writeMntLog('pspaspac', null, null, applicant.pspalref, "D", req.user.psmbruid);
+    return returnSuccessMessage(req, 200, "RECORDDELETED", res);
+  } else return returnError(req, 500, "NORECORDFOUND", res);
+}
+
+exports.list_participant = async (req, res) => {
+  let appl_refn = req.body.reference ? req.body.reference : "";
+  if (!appl_refn || _.isEmpty('' + appl_refn)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  const { count, rows } = await pspasapl.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    where: {
+      pspalref: appl_refn
+    }, raw: true,
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+
+    newRows.push({
+      id: obj.id,
+      reference: appl_refn,
+      pspalrnm: appl_refn,
+      member_id: obj.psmbruid ? obj.psmbruid : "",
+      name: obj.pspacnme ? obj.pspacnme : "",
+      email_address: obj.pspaceml ? obj.pspaceml : "",
+      phone_number: obj.pspacphn ? obj.pspacphn : "",
+      id_type: obj.pspacidt ? obj.pspacidt : "",
+      id_number: obj.pspacidn ? obj.pspacidn : ""
+    })
+  }
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspaspac', key: ['pspalrnm'] } }, res);
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
+function day_pass_availability(selected_date, pass_type, pass_obj) {
+  return new Promise(async (resolve, reject) => {
+    if (!pass_obj) {
+      pass_obj = await pspaspar.findOne({
+        where: {
+          pspascde: pass_type
+        }, raw: true
+      });
+    }
+
+    // Check Availability
+    selected_date = new Date(selected_date);
+    selected_date.setHours(0, 0, 0, 0);
+    let appointments = await psmbrapp.findAll({
+      where: {
+        psappdat: selected_date,
+        psappsts: "B"
+      }, raw: true, order: [['id', 'desc']]
+    });
+
+    // Scan Participants
+    let participants_count = 0;
+    for (var i = 0; i < appointments.length; i++) {
+      let app = appointments[i];
+
+      let participants = await pspaspac.count({
+        where: {
+          psappref: app.psappref
+        }
+      });
+      if (participants) participants_count = participants_count + participants;
+      else participants_count = participants_count + 0;
+    }
+
+    let slot_left = parseInt(pass_obj.pspascap) > parseInt(participants_count);
+    if (slot_left < 1) return reject("MAXIMUMCAPACITY")
+    else return resolve({ available: true, slot_left });
+  });
+}
+
+function generate_short_ref() {
+  return new Promise(async (resolve, reject) => {
+    let short_uid_char = await common.generateRandomLetterNum(4, "U");
+    let short_uid_numb = await common.generateRandomLetterNum(4, "N");
+
+    let dup_check = await psmbrapp.findOne({
+      where: {
+        psappsrf: short_uid_char + "-" + short_uid_numb
+      }, raw: true
+    });
+    let formatted = short_uid_char + "-" + short_uid_numb;
+    while (dup_check) {
+      dup_check = await psmbrapp.findOne({
+        where: {
+          psappsrf: formatted
+        }, raw: true
+      });
+      if (!dup_check) break;
+      else {
+        let short_uid_char = await common.generateRandomLetterNum(4, "U");
+        let short_uid_numb = await common.generateRandomLetterNum(4, "N");
+        formatted = short_uid_char + "-" + short_uid_numb;
+      }
+    }
+
+    return resolve(formatted)
+  })
+}
+
+function sendEmail(email_address, template_code, payload, cc) {
+  return new Promise(async (resolve, reject) => {
+    let notipf = await notification_common.getTemplateInformation(
+      template_code,
+      "EML"
+    );
+
+    if (!notipf) return resolve(false);
+
+    let receivers = await common.formatReceiver(email_address, "EML");
+    let members_with_lang =
+      receivers &&
+        receivers.members_lang &&
+        receivers.members_lang.length > 0
+        ? receivers.members_lang
+        : receivers.not_found;
+
+    if (members_with_lang.length > 0) {
+      let toSend = await common.formatEmailRecvContent(
+        members_with_lang,
+        notipf,
+        payload,
+        cc
+      );
+
+      await notification_common
+        .bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde)
+        .catch((err) => {
+          console.log("Send Email Error", err);
+        });
+
+      return resolve(true);
+    }
+  })
+}
+
+function sendPush(email_address, template_code, payload) {
+  return new Promise(async (resolve, reject) => {
+    let notipf = await notification_common.getTemplateInformation(
+      template_code,
+      "PSH"
+    );
+    if (notipf) {
+      let receivers = await notification_common.formatReceiver(
+        email_address,
+        "PSH"
+      );
+      let members_with_lang =
+        receivers && receivers.members_lang && receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang.length > 0) {
+        let toSend = await notification_common.formatPushRecvContent(
+          members_with_lang,
+          notipf,
+          payload
+        );
+
+        await notification_common.expoSendPush(
+          toSend,
+          "",
+          template_code,
+          true,
+          "SYS",
+          "",
+          "ACTVTY",
+          "APL",
+          toSend.pskeybdy,
+          ""
+        );
+      }
+    }
+  })
+}

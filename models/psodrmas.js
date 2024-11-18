@@ -20,7 +20,7 @@ module.exports = (sequelize, Sequelize) => {
     psodrtyp: {
       type: Sequelize.STRING(10),
       defaultValue: "N"
-      // Order Type (ODRTYPE: N - Normal Order, M - Membership order, P - Pass Order)
+      // Order Type (ODRTYPE: N - Normal Order, M - Membership order, P - Pass Order, U - Plan Upgrade Order)
     },
     psodramt: {
       type: Sequelize.DECIMAL(15, 2),
