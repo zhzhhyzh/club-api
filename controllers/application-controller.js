@@ -1817,6 +1817,16 @@ exports.update = async (req, res) => {
         application.psmbruid,
         application.psapltyp
       );
+
+      
+    await psmbrprf.update({
+      psmbrsal: application.psaplsal
+    }, {
+      where: {
+        psmbruid:        application.psmbruid,
+
+      }
+    });
       let order = await psodrmas.findOne({
         where: { psodrerf: application.psaplref },
       });
