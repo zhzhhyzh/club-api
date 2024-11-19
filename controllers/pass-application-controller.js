@@ -2,6 +2,8 @@
 const db = require("../models");
 const _ = require("lodash");
 const fs = require("fs");
+const { v4: uuidv4 } = require("uuid");
+
 // Table File
 const psmbrprf = db.psmbrprf;
 const pspaspar = db.pspaspar;
@@ -17,7 +19,7 @@ const returnSuccess = require("../common/success");
 const returnSuccessMessage = require("../common/successMessage");
 const common = require("../common/common");
 const notification_common = require("../common/notification_common");
-
+const connection = require("../common/db");
 
 // Input Validation
 
@@ -29,8 +31,8 @@ exports.list = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
-  if (req.query.reference && !_.isEmpty('' + req.query.reference)) {
-    option.pspalref = req.query.reference
+  if (req.query.application_number && !_.isEmpty('' + req.query.application_number)) {
+    option.pspalrnm = req.query.application_number
   }
   if (req.query.status && !_.isEmpty('' + req.query.status)) {
     option.pspalsts = req.query.status
@@ -94,7 +96,6 @@ exports.list = async (req, res) => {
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
     let newObj = {};
-    newObj.reference = obj.pspalref;
     newObj.application_number = obj.pspalrnm;
     newObj.pspalrnm = obj.pspalrnm;
 
@@ -147,22 +148,21 @@ exports.list = async (req, res) => {
 }
 
 exports.findOne = async (req, res) => {
-  let reference = req.query.reference ? req.query.reference : "";
-  if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_number = req.query.application_number ? req.query.application_number : "";
+  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
   let application = await pspasapl.findOne({
     where: {
-      pspalref: reference
+      pspalrnm: application_number
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
   else {
     let formatted = {
-      reference: reference,
       application_number: application.pspalrnm,
       approver_remarks: application.pspalrmk,
       selected_pass: application.pspalprd,
-      selected_date: await common.formatDateTime(obj.pspaldat, "12")
+      selected_date: await common.formatDateTime(application.pspaldat, "12")
     };
 
     // Purchaser information
@@ -198,7 +198,7 @@ exports.findOne = async (req, res) => {
     else formatted.pass_description = application.pspalprd;
 
     // Approver Information
-    let approver = await psusrprf.findone({
+    let approver = await psusrprf.findOne({
       where: {
         psusrunm: application.pspalapv
       }, raw: true, attributes: ['psusrnam']
@@ -403,6 +403,15 @@ exports.pass_application = async (req, res) => {
   let remarks = req.body.remarks ? req.body.remarks : "";
   let participants = req.body.participants ? req.body.participants : [];
 
+  // Duplicate Check
+  let dup_check = await pspasapl.findOne({
+    where: {
+      psmbruid: member.psmbruid,
+      pspalsts: 'PEN'
+    }, raw: true
+  });
+  if (dup_check) return returnError(req, 500, "MULTIPLESUBMISSION", res);
+
   // Check Pass Parameter
   let pass = await pspaspar.findOne({
     where: {
@@ -550,15 +559,17 @@ exports.pass_application = async (req, res) => {
   if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
   else prefix = prefix.prgedesc;
 
+  let date = await common.formatDate(new Date(), "");
+
   let next_sqn = await common.getNextRunning("PAS");
   if (!next_sqn || _.isEmpty("" + next_sqn)) next_sqn = sqn;
   else next_sqn = prefix + "-" + date + "-" + next_sqn;
   const appl_refn = next_sqn;
 
   const t = await connection.sequelize.transaction();
-
+  let reference = uuidv4();
   await pspasapl.create({
-    pspalref: uuidv4(),
+    pspalref: reference,
     pspalrnm: appl_refn,
     psmbruid: member.psmbruid,
     pspaldat: pass_date,
@@ -585,15 +596,16 @@ exports.pass_application = async (req, res) => {
     let participant = participants[i];
     let member = await psmbrprf.findOne({
       where: {
-        psmbreml: participant.email
+        psmbreml: participant.email_address
       }, raw: true, attributes: ['psmbruid']
     })
+
     await pspaspac.create({
       pspalref: appl_refn,
       psmbruid: member.psmbruid,
       pspacnme: participant.name,
-      pspaceml: participant.email,
-      pspacphn: participant.phone,
+      pspaceml: participant.email_address,
+      pspacphn: participant.phone_number,
       pspacidt: participant.id_type,
       pspacidn: participant.id_number,
     }, { transaction: t }).catch(err => {
@@ -627,20 +639,24 @@ exports.pass_application = async (req, res) => {
 
   // Send Email
   await sendEmail([contact_email], "PASSAPLSUB", {
-    pspalcpn: member.pspalcpn,
-    pspasdat: await common.formatDateTime(pass_date, "12"),
-    psappsrf: short_refn,
+    pspalcpn: contact_name,
+    pspasdat: await common.formatDate(pass_date, "-"),
+    psappsrf: appl_refn,
     pax: participants.length,
     pspalprd: pass.pspasdsc
-  }, member.psmbreml);
+  }, member.psmbreml).catch(err => {
+    console.log("Send Email Error", err);
+  });
 
   // Send Push Notification
   await sendPush([member.psmbreml], "PASSAPLSUB", {
-    pspalcpn: member.pspalcpn,
-    pspasdat: await common.formatDateTime(pass_date, "12"),
-    psappsrf: short_refn,
+    pspalcpn: member.psmbrnme,
+    pspasdat: await common.formatDate(pass_date, "-"),
+    psappsrf: appl_refn,
     pax: participants.length,
     pspalprd: pass.pspasdsc
+  }).catch(err => {
+    console.log("Send Push Notification Error", err);
   });
 
   return returnSuccess(200, { reference: appl_refn, selected_date }, res);
@@ -648,8 +664,8 @@ exports.pass_application = async (req, res) => {
 }
 
 exports.add_participant = async (req, res) => {
-  let appl_refn = req.body.reference ? req.body.reference : "";
-  if (!appl_refn || _.isEmpty('' + appl_refn)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_number = req.body.application_number ? req.body.application_number : "";
+  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
   let member_id = req.body.member_id ? req.body.member_id : "";
   let name = req.body.name ? req.body.name : "";
@@ -718,7 +734,7 @@ exports.add_participant = async (req, res) => {
 
   let application = await pspasapl.findOne({
     where: {
-      pspalref: appl_refn
+      pspalref: application_number
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
@@ -726,7 +742,7 @@ exports.add_participant = async (req, res) => {
 
   // Validate Applicant Information
   let dup_check_option = {
-    pspalref: appl_refn,
+    pspalref: application_number,
   }
   if (member && !_.isEmpty('' + member.psmbruid)) dup_check_option.psmbruid = member.psmbruid;
   else {
@@ -904,8 +920,8 @@ exports.delete_participant = async (req, res) => {
 }
 
 exports.list_participant = async (req, res) => {
-  let appl_refn = req.body.reference ? req.body.reference : "";
-  if (!appl_refn || _.isEmpty('' + appl_refn)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_number = req.query.application_number ? req.query.application_number : "";
+  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
   let limit = 10;
   if (req.query.limit) limit = req.query.limit;
@@ -914,11 +930,11 @@ exports.list_participant = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
-  const { count, rows } = await pspasapl.findAndCountAll({
+  const { count, rows } = await pspaspac.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
     where: {
-      pspalref: appl_refn
+      pspalref: application_number
     }, raw: true,
   });
 
@@ -928,8 +944,8 @@ exports.list_participant = async (req, res) => {
 
     newRows.push({
       id: obj.id,
-      reference: appl_refn,
-      pspalrnm: appl_refn,
+      application_number: application_number,
+      pspalref: application_number,
       member_id: obj.psmbruid ? obj.psmbruid : "",
       name: obj.pspacnme ? obj.pspacnme : "",
       email_address: obj.pspaceml ? obj.pspaceml : "",
@@ -938,7 +954,7 @@ exports.list_participant = async (req, res) => {
       id_number: obj.pspacidn ? obj.pspacidn : ""
     })
   }
-  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspaspac', key: ['pspalrnm'] } }, res);
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspaspac', key: ['pspalref'] } }, res);
   else return returnSuccess(200, { total: 0, data: [] }, res);
 }
 
@@ -1083,6 +1099,8 @@ function sendPush(email_address, template_code, payload) {
           ""
         );
       }
-    }
+
+      return resolve(true);
+    } else return resolve(false);
   })
 }

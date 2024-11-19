@@ -1,8 +1,8 @@
 // Passes Application
 
 module.exports = (sequelize, Sequelize) => {
-  const pspalmas = sequelize.define(
-    "pspalmas",
+  const pspasapl = sequelize.define(
+    "pspasapl",
     {
       pspalref: {
         type: Sequelize.STRING(255),
@@ -85,5 +85,5 @@ module.exports = (sequelize, Sequelize) => {
     }
   );
 
-  return pspalmas;
+  return pspasapl;
 };
