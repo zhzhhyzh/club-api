@@ -722,6 +722,7 @@ function getTemplateInformation(template_code, channel) {
     let template = await psnotipf.findOne({
       where: {
         psnotcde: template_code,
+        psnotchn: channel,
         psnotist: 'Y'
       }, raw: true
     });
