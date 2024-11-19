@@ -555,6 +555,27 @@ const prwrkusr = "Workgroup User";
 const prwrkgrp = "Workgroup Usergroup";
 const prspvind = "Workgroup Supervisor Indicator";
 const prlstasdt = "Last Assignation Datetime";
+// pspasapl
+const pspalref = "Pass Application Reference";
+const pspalrnm = "Pass Application Number";
+const psappref = "Appointment Reference Number";
+const pspalsts = "Application Status";
+const pspalstd = "Application Status Date";
+const pspalapv = "Application Approver";
+const pspalarm = "Application Approver Remarks";
+const pspaldat = "Applied Date";
+const pspalprd = "Selected Product";
+const pspalcpn = "Contact Person Name";
+const pspalcpp = "Contact Person Number";
+const pspalcpe = "Contact Person Email";
+const pspalrmk = "Remarks";
+// pspalpac
+const pspacnme = "Participant Name";
+const pspaceml = "Participant Email";
+const pspacphn = "Participant Phone";
+const pspacidt = "Participant ID Type";
+const pspacidn = "Participant ID Number";
+const pspacatd = "Participant Attendant";
 
 module.exports = {
   //common
@@ -659,7 +680,7 @@ module.exports = {
   psannsts: psannsts,
   psannnot: psannnot,
   psanndat: psanndat,
-  psannimg:psannimg,
+  psannimg: psannimg,
   //psusrprf
   psusrunm: psusrunm,
   psusrnam: psusrnam,
@@ -1108,4 +1129,25 @@ module.exports = {
   prwrkgrp: prwrkgrp,
   prspvind: prspvind,
   prlstasdt: prlstasdt,
+  // pspasapl
+  pspalref: pspalref,
+  pspalrnm: pspalrnm,
+  psappref: psappref,
+  pspalsts: pspalsts,
+  pspalstd: pspalstd,
+  pspalapv: pspalapv,
+  pspalarm: pspalarm,
+  pspaldat: pspaldat,
+  pspalprd: pspalprd,
+  pspalcpn: pspalcpn,
+  pspalcpp: pspalcpp,
+  pspalcpe: pspalcpe,
+  pspalrmk: pspalrmk,
+  // pspaspac
+  pspacnme: pspacnme,
+  pspaceml: pspaceml,
+  pspacphn: pspacphn,
+  pspacidt: pspacidt,
+  pspacidn: pspacidn,
+  pspacatd: pspacatd,
 };

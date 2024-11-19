@@ -39,7 +39,7 @@ module.exports = (sequelize, Sequelize) => {
         defaultValue: "",
         // Application Approver
       },
-      pspalrmk: {
+      pspalarm: {
         type: Sequelize.TEXT,
         defaultValue: "",
         // Application Approver Remarks
