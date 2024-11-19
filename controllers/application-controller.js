@@ -388,7 +388,7 @@ exports.create = async (req, res) => {
 
     const t = await connection.sequelize.transaction();
     // Retrieve Application Prefix
-    let prefix = await common.retrieveSpecificGenCodes(req, "APLREF", "PREFIX");
+    let prefix = await common.retrieveSpecificGenCodes(req, "PREFIX", "APPL");
     if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
     else prefix = prefix.prgedesc;
 
@@ -3515,7 +3515,7 @@ function create_application_information(
     if (err_ind) return resolve({ error: true, errors });
 
     // Retrieve Application Prefix
-    let prefix = await common.retrieveSpecificGenCodes(req, "APLREF", "PREFIX");
+    let prefix = await common.retrieveSpecificGenCodes(req, "PREFIX", "APPL");
     if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
     else prefix = prefix.prgedesc;
 
