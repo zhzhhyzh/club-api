@@ -61,8 +61,8 @@ exports.list = async (req, res) => {
     let members = await psmbrprf.findAll({
       where: {
         [Op.or]: [
-          { psmbruid: { [Op.eq]: req.query.search } },
-          { psmbruid: { [Op.like]: '%' + req.query.search + '%' } },
+          { psmbridn: { [Op.eq]: req.query.search } },
+          { psmbridn: { [Op.like]: '%' + req.query.search + '%' } },
           { psmbreml: { [Op.eq]: req.query.search } },
           { psmbreml: { [Op.like]: '%' + req.query.search + '%' } },
           { psmbrphn: { [Op.eq]: req.query.search } },
@@ -101,16 +101,18 @@ exports.list = async (req, res) => {
     let member = await psmbrprf.findOne({
       where: {
         psmbruid: obj.psmbruid
-      }, raw: true, attributes: ['psmbrnme', 'psmbrphn', 'psmbreml']
+      }, raw: true, attributes: ['psmbrnme', 'psmbrphn', 'psmbreml', 'psmbridn']
     });
     if (member && !_.isEmpty('' + member)) {
       newObj.member_name = member.psmbrnme;
       newObj.phone_number = member.psmbrphn;
       newObj.email_address = member.psmbreml;
+      newObj.member_id = member.psmbridn;
     } else {
       newObj.member_name = "";
       newObj.phone_number = "";
       newObj.email_address = "";
+      newObj.member_id = "";
     }
 
     let status = await common.retrieveSpecificGenCodes(req, 200, obj.pspalsts);
@@ -396,7 +398,7 @@ exports.pass_application = async (req, res) => {
   let selected_date = req.body.selected_date ? req.body.selected_date : "";
   let contact_name = req.body.contact_name ? req.body.contact_name : "";
   let contact_number = req.body.contact_number ? req.body.contact_number : "";
-  let contact_email = req.body.contact_emamil ? req.body.contact_email : "";
+  let contact_email = req.body.contact_email ? req.body.contact_email : "";
   let company_name = req.body.company_name ? req.body.company_name : "";
   let remarks = req.body.remarks ? req.body.remarks : "";
   let participants = req.body.participants ? req.body.participants : [];
@@ -481,33 +483,33 @@ exports.pass_application = async (req, res) => {
     return returnError(req, 400, errors, res, "", "", { err_idx });
   }
 
-  if (contact_name && !_.isEmpty('' + contact_name)) {
+  if (!contact_name || _.isEmpty('' + contact_name)) {
     err_ind = true;
-    errors = "FIELDISREQUIRED"
+    errors.contact_name = "FIELDISREQUIRED"
   } else if (contact_name.length > 255) {
     err_ind = true;
-    errors = "INVALIDVALUELENGTH&255"
+    errors.contact_name = "INVALIDVALUELENGTH&255"
   }
 
-  if (contact_number && !_.isEmpty('' + contact_number)) {
+  if (!contact_number || _.isEmpty('' + contact_number)) {
     err_ind = true;
-    errors = "FIELDISREQUIRED"
+    errors.contact_number = "FIELDISREQUIRED"
   } else if (contact_number.length > 25) {
     err_ind = true;
-    errors = "INVALIDVALUELENGTH&25"
+    errors.contact_number = "INVALIDVALUELENGTH&25"
   }
 
-  if (contact_email && !_.isEmpty('' + contact_email)) {
+  if (!contact_email || _.isEmpty('' + contact_email)) {
     err_ind = true;
-    errors = "FIELDISREQUIRED"
+    errors.contact_email = "FIELDISREQUIRED"
   } else if (contact_email.length > 255) {
     err_ind = true;
-    errors = "INVALIDVALUELENGTH&255"
+    errors.contact_email = "INVALIDVALUELENGTH&255"
   }
 
-  if (company_name && !_.isEmpty('' + company_name) && company_name.length > 255) {
+  if ((company_name && !_.isEmpty('' + company_name)) && company_name.length > 255) {
     err_ind = true;
-    errors = "INVALIDVALUELENGTH&255"
+    errors.company_name = "INVALIDVALUELENGTH&255"
   }
   if (err_ind) return returnError(req, 400, errors, res);
 
@@ -544,6 +546,10 @@ exports.pass_application = async (req, res) => {
   // });
 
   // Generate Application ID
+  let prefix = await common.retrieveSpecificGenCodes(req, "PREFIX", "PASS");
+  if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
+  else prefix = prefix.prgedesc;
+
   let next_sqn = await common.getNextRunning("PAS");
   if (!next_sqn || _.isEmpty("" + next_sqn)) next_sqn = sqn;
   else next_sqn = prefix + "-" + date + "-" + next_sqn;
