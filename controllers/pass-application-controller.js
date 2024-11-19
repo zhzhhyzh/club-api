@@ -659,7 +659,7 @@ exports.pass_application = async (req, res) => {
     console.log("Send Push Notification Error", err);
   });
 
-  return returnSuccess(200, { reference: appl_refn, selected_date }, res);
+  return returnSuccess(200, { application_number: appl_refn, selected_date }, res);
   //}
 }
 
