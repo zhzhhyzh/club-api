@@ -216,8 +216,8 @@ exports.findOne = async (req, res) => {
 }
 
 exports.update = async (req, res) => {
-  let reference = req.body.reference ? req.body.reference : "";
-  if (!reference || _.isEmpty('' + reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_number = req.body.application_number ? req.body.application_number : "";
+  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
   let status = req.body.status ? req.body.status : "";
 
   let errors = {};
@@ -238,7 +238,7 @@ exports.update = async (req, res) => {
 
   let application = await pspasapl.findOne({
     where: {
-      pspalref: reference
+      pspalref: application_number
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
@@ -257,7 +257,7 @@ exports.update = async (req, res) => {
   await pspasapl.update({
     pspalsts: status,
     pspalapv: req.user.psusrunm,
-    pspalrmk: remarks
+    pspalarm: remarks
   }, {
     where: {
       id: application.id
@@ -659,7 +659,7 @@ exports.pass_application = async (req, res) => {
     console.log("Send Push Notification Error", err);
   });
 
-  return returnSuccess(200, { reference: appl_refn, selected_date }, res);
+  return returnSuccess(200, { application_number: appl_refn, selected_date }, res);
   //}
 }
 
@@ -780,8 +780,9 @@ exports.add_participant = async (req, res) => {
 }
 
 exports.update_participant = async (req, res) => {
-  let appl_refn = req.body.reference ? req.body.reference : "";
-  if (!appl_refn || _.isEmpty('' + appl_refn)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_number = req.body.application_number ? req.body.application_number : "";
+  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
   let id = req.body.id ? req.body.id : "";
   if (!id || _.isEmpty('' + id)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
@@ -852,7 +853,7 @@ exports.update_participant = async (req, res) => {
 
   let application = await pspasapl.findOne({
     where: {
-      pspalref: appl_refn
+      pspalref: application_number
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
@@ -871,7 +872,7 @@ exports.update_participant = async (req, res) => {
   }
 
   let option = {
-    pspalref: appl_refn,
+    pspalref: application_number,
     pspacidt: id_type,
     pspacidn: id_number,
   }
@@ -893,7 +894,7 @@ exports.update_participant = async (req, res) => {
   });
   resp = resp.get({ plain: true });
 
-  common.writeMntLog('pspaspac', applicant, resp, appl_refn, "C", req.user.psusrunm);
+  common.writeMntLog('pspaspac', applicant, resp, application_number, "C", req.user.psusrunm);
 
   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 }

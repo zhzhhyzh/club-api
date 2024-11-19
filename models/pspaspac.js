@@ -48,11 +48,6 @@ module.exports = (sequelize, Sequelize) => {
         type: Sequelize.STRING(10),
         defaultValue: "N"
         // Pass Attendance (YESORNO: Y - Yes, N - No)
-      },
-      pspasstd: {
-        type: Sequelize.DATE,
-        defaultValue: new Date()
-        // Pass Status Date
       }
     },
     { freezeTableName: true },
