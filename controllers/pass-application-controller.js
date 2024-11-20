@@ -297,7 +297,7 @@ exports.update = async (req, res) => {
           psappsrf: short_refn,
           psapptyp: "P",
           psappdat: application.pspaldat,
-          psextref: application_number
+          psextref: application_reference
         }, { transaction: t }).catch(err => {
           console.log("Create Appointment Error", err);
           update_error = true;
@@ -333,9 +333,9 @@ exports.update = async (req, res) => {
   if (approved) {
     // Send Approved Message -- Email
     await sendEmail([application.pspalcpe], "PASSAPLAPV", {
-      pspalcpn: member.pspalcpn,
+      pspalcpn: application.pspalcpn,
       pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
-      psappsrf: short_refn,
+      psappsrf: application.pspalrnm,
       pax: participants.length,
       pspalprd: pass_description
     }, applicant.psmbreml);
@@ -343,8 +343,8 @@ exports.update = async (req, res) => {
     // Send Push Notification -- Push Notification
     await sendPush([applicant.psmbreml], "PASSAPLAPV", {
       pspalcpn: applicant.psmbrnme,
-      pspasdat: await common.formatDateTime(pass_date, "12"),
-      psappsrf: short_refn,
+      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+      psappsrf: application.pspalrnm,
       pax: participants.length,
       pspalprd: pass_description,
     });
@@ -366,7 +366,7 @@ exports.update = async (req, res) => {
         // Send Push Notification
         await sendPush([member.psmbreml], "PASSAPPCFM", {
           psmbrnme: member.psmbrnme,
-          pspasdat: await common.formatDateTime(pass_date, "12"),
+          pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
           psappsrf: short_refn,
           pspalprd: pass_description
         });
@@ -376,14 +376,14 @@ exports.update = async (req, res) => {
 
     if (email_addresses.length > 0) {
       await sendEmail(email_addresses, "PASSAPPCFM", {
-        psmbrnme: contact_name,
+        psmbrnme: application.pspalcpn,
         pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
         psappsrf: short_refn,
         pspalprd: pass_description
-      }, contact_email);
+      }, application.pspalcpe);
     } else {
-      await sendEmail([contact_email], "PASSAPPCFM", {
-        psmbrnme: contact_name,
+      await sendEmail([application.pspalcpe], "PASSAPPCFM", {
+        psmbrnme: application.pspalcpn,
         pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
         psappsrf: short_refn,
         pspalprd: pass_description
@@ -392,10 +392,10 @@ exports.update = async (req, res) => {
 
   } else {
     // Send Rejected Message -- Email
-    await sendEmail([contact_email], "PASSAPLREJ", {
-      pspalcpn: member.pspalcpn,
+    await sendEmail([application.pspalcpe], "PASSAPLREJ", {
+      pspalcpn: application.pspalcpn,
       pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
-      pspalref: application_number,
+      pspalref: application.pspalrnm,
       pax: participants.length
     }, applicant.psmbreml);
 
@@ -403,7 +403,7 @@ exports.update = async (req, res) => {
     await sendPush([applicant.psmbreml], "PASSAPLREJ", {
       psmbrnme: applicant.psmbrnme,
       pspasdat: await common.formatDateTime(pass_date, "12"),
-      pspalref: application_number,
+      pspalref: application.pspalrnm,
       pax: participants.length
     });
   }
@@ -907,14 +907,13 @@ exports.update_participant = async (req, res) => {
     option.pspacphn = phone_number
   }
 
-  let resp = await pspaspac.update(option, {
+  await pspaspac.update(option, {
     where: {
       id: applicant.id
     }
   });
-  resp = resp.get({ plain: true });
 
-  common.writeMntLog('pspaspac', applicant, resp, application_reference, "C", req.user.psusrunm);
+  common.writeMntLog('pspaspac', applicant, await pspaspac.findByPk(applicant.id, { raw: true }), application_reference, "C", req.user.psusrunm);
 
   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 }
@@ -965,7 +964,7 @@ exports.list_participant = async (req, res) => {
 
     newRows.push({
       id: obj.id,
-      application_number: application_reference,
+      application_reference: application_reference,
       pspalref: application_reference,
       member_id: obj.psmbruid ? obj.psmbruid : "",
       name: obj.pspacnme ? obj.pspacnme : "",
