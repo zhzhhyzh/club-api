@@ -239,7 +239,7 @@ exports.update = async (req, res) => {
   let application = await pspasapl.findOne({
     where: {
       pspalref: application_reference
-    }, raw: true
+    }, raw: true, attributes: { exclude: ['crtuser', 'mntuser', 'createdAt', 'updatedAt'] }
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
 
@@ -898,7 +898,7 @@ exports.update_participant = async (req, res) => {
   let applicant = await pspaspac.findOne({
     where: {
       id: id
-    }, raw: true
+    }, raw: true, attributes: { exclude: ['crtuser', 'mntuser', 'createdAt', 'updatedAt'] }
   });
   if (!applicant) {
     if (member)
