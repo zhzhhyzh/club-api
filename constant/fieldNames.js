@@ -577,6 +577,20 @@ const pspacidt = "Participant ID Type";
 const pspacidn = "Participant ID Number";
 const pspacatd = "Participant Attendant";
 
+//pspaspar
+const pspascde = 'Pass Code';
+const pspasdsc = 'Pass Description';
+const pspaslds = 'Pass Local Description';
+const pspastyp = 'Pass Type (S - Single, G - Group)';
+const pspascap = 'Pass Capacity';
+const pspassts = 'Pass Status (Y - Yes, N - No)';
+const pspasstd = 'Pass Status Date';
+const pspasadv = 'Appointment in Advance - Value';
+const pspasadc = 'Appointment in Advance - Code (D - Days, H - Hours)';
+const pspascdv = 'Cancellation in Advance (Hours)';
+const pspasrsv = 'Reschedule in Advance (Hours)';
+const pspasscr = 'Safety Class Required? (Y - Yes, N - No)';
+
 module.exports = {
   //common
   createdAt: createdAt,
@@ -1150,4 +1164,17 @@ module.exports = {
   pspacidt: pspacidt,
   pspacidn: pspacidn,
   pspacatd: pspacatd,
+  //pspaspar
+  pspascde,
+  pspasdsc,
+  pspaslds,
+  pspastyp,
+  pspascap,
+  pspassts,
+  pspasstd,
+  pspasadv,
+  pspasadc,
+  pspascdv,
+  pspasrsv,
+  pspasscr,
 };
