@@ -274,6 +274,11 @@ exports.update = async (req, res) => {
 
   let short_refn = "";
   if (status == 'APV') {
+    if (application.pspalsts != 'PEN') {
+      await t.rollback();
+      return returnError(req, 500, "INVALIDSTATUS", res);
+    }
+
     approved = true;
     short_refn = await generate_short_ref();
     // Generate a Short Refn as External Reference for them
@@ -296,7 +301,7 @@ exports.update = async (req, res) => {
           psappref: uuidv4(),
           psappsrf: short_refn,
           psapptyp: "P",
-          psappdat: application.pspaldat,
+          psappdat: await common.formatDate(application.pspaldat, "-"),
           psextref: application_reference
         }, { transaction: t }).catch(err => {
           console.log("Create Appointment Error", err);
@@ -312,6 +317,11 @@ exports.update = async (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     }
   } else if (status == 'CNL') {
+    if (application.pspalsts != 'APV') {
+      await t.rollback();
+      return returnError(req, 500, "INVALIDSTATUS", res);
+    }
+
     await psmbrapp.update({
       psappsts: "C"
     }, {
@@ -320,6 +330,11 @@ exports.update = async (req, res) => {
       }
     })
   } else {
+    if (application.pspalsts != 'PEN') {
+      await t.rollback();
+      return returnError(req, 500, "INVALIDSTATUS", res);
+    }
+
     approved = false;
   }
   await t.commit();
@@ -402,7 +417,7 @@ exports.update = async (req, res) => {
     // Send Push Notification -- Push Notification
     await sendPush([applicant.psmbreml], "PASSAPLREJ", {
       psmbrnme: applicant.psmbrnme,
-      pspasdat: await common.formatDateTime(pass_date, "12"),
+      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
       pspalref: application.pspalrnm,
       pax: participants.length
     });
