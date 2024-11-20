@@ -364,7 +364,7 @@ exports.update = async (req, res) => {
           })
           .then(async () => {
             if (req.body.pscrdfce !== tiecde.pscrdfce) {
-              if(fs.existsSync(generalConfig.tierCardImage + req.body.pscrdfce))fs.unlinkSync(generalConfig.tierCardImage + req.body.pscrdfce);
+              if (fs.existsSync(generalConfig.tierCardImage + req.body.pscrdfce)) fs.unlinkSync(generalConfig.tierCardImage + req.body.pscrdfce);
               if (
                 fs.existsSync(
                   generalConfig.documentTempPath + req.body.pscrdfce
@@ -473,7 +473,7 @@ exports.list_tiers = async (req, res) => {
   let tiers = await pstiepar.findAll({
     where: {
       pstiests: "Y",
-      pstiecde: {[Op.ne]: "FREE"}
+      pstiecde: { [Op.notIn]: ["FREE", "ROOKIE"] }
     }, raw: true, order: [['pstiesqn', 'asc']]
   });
 
