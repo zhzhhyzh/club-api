@@ -27,7 +27,7 @@ module.exports = (sequelize, Sequelize) => {
       psextref: {
         type: Sequelize.STRING(255),
         defaultValue: ""
-        // External Reference -- Trainning Class / Group Reference Number -- Short
+        // External Reference -- Trainning Class / Pass Application Reference
       },
       psappdat: {
         type: Sequelize.DATE,

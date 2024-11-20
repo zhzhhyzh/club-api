@@ -31,8 +31,8 @@ exports.list = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
-  if (req.query.application_number && !_.isEmpty('' + req.query.application_number)) {
-    option.pspalrnm = req.query.application_number
+  if (req.query.application_reference && !_.isEmpty('' + req.query.application_reference)) {
+    option.pspalref = req.query.application_reference
   }
   if (req.query.status && !_.isEmpty('' + req.query.status)) {
     option.pspalsts = req.query.status
@@ -97,7 +97,7 @@ exports.list = async (req, res) => {
     let obj = rows[i];
     let newObj = {};
     newObj.application_number = obj.pspalrnm;
-    newObj.pspalrnm = obj.pspalrnm;
+    newObj.pspalref = obj.pspalref;
 
     let member = await psmbrprf.findOne({
       where: {
@@ -143,23 +143,24 @@ exports.list = async (req, res) => {
 
     newRows.push(newObj)
   }
-  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspasapl', key: ['pspalrnm'] } }, res);
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspasapl', key: ['pspalref'] } }, res);
   else return returnSuccess(200, { total: 0, data: [] }, res);
 }
 
 exports.findOne = async (req, res) => {
-  let application_number = req.query.application_number ? req.query.application_number : "";
-  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_reference = req.query.application_reference ? req.query.application_reference : "";
+  if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
   let application = await pspasapl.findOne({
     where: {
-      pspalrnm: application_number
+      pspalref: application_reference
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
   else {
     let formatted = {
       application_number: application.pspalrnm,
+      application_reference: application_reference,
       approver_remarks: application.pspalrmk,
       selected_pass: application.pspalprd,
       selected_date: await common.formatDateTime(application.pspaldat, "12")
@@ -207,7 +208,6 @@ exports.findOne = async (req, res) => {
     else formatted.approver_name = application.pspalapv;
     formatted.approver_remarks = application.pspalrmk;
 
-    formatted.appointment = application.psappref ? application.psappref : "";
     formatted.status = application.pspalsts;
     formatted.status_date = application.pspalstd;
 
@@ -216,8 +216,8 @@ exports.findOne = async (req, res) => {
 }
 
 exports.update = async (req, res) => {
-  let application_number = req.body.application_number ? req.body.application_number : "";
-  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_reference = req.body.application_reference ? req.body.application_reference : "";
+  if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
   let status = req.body.status ? req.body.status : "";
 
   let errors = {};
@@ -238,7 +238,7 @@ exports.update = async (req, res) => {
 
   let application = await pspasapl.findOne({
     where: {
-      pspalref: application_number
+      pspalref: application_reference
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
@@ -254,6 +254,7 @@ exports.update = async (req, res) => {
   else pass_description = application.pspalprd;
 
   const t = await connection.sequelize.transaction();
+
   await pspasapl.update({
     pspalsts: status,
     pspalapv: req.user.psusrunm,
@@ -267,7 +268,7 @@ exports.update = async (req, res) => {
   let approved = false;
   let participants = await pspaspac.findAll({
     where: {
-      pspalref: reference
+      pspalref: application_reference
     }, raw: true
   });
 
@@ -296,11 +297,11 @@ exports.update = async (req, res) => {
           psappsrf: short_refn,
           psapptyp: "P",
           psappdat: application.pspaldat,
+          psextref: application_number
         }, { transaction: t }).catch(err => {
           console.log("Create Appointment Error", err);
           update_error = true;
         });
-
       }
 
       if (update_error) break;
@@ -310,6 +311,14 @@ exports.update = async (req, res) => {
       await t.rollback();
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     }
+  } else if (status == 'CNL') {
+    await psmbrapp.update({
+      psappsts: "C"
+    }, {
+      where: {
+        psextref: application_number
+      }
+    })
   } else {
     approved = false;
   }
@@ -323,7 +332,7 @@ exports.update = async (req, res) => {
 
   if (approved) {
     // Send Approved Message -- Email
-    await sendEmail([contact_email], "PASSAPLAPV", {
+    await sendEmail([application.pspalcpe], "PASSAPLAPV", {
       pspalcpn: member.pspalcpn,
       pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
       psappsrf: short_refn,
@@ -337,10 +346,11 @@ exports.update = async (req, res) => {
       pspasdat: await common.formatDateTime(pass_date, "12"),
       psappsrf: short_refn,
       pax: participants.length,
-      pspalprd: pass_description
+      pspalprd: pass_description,
     });
 
     // Send Push Notification -- Participants
+    let email_addresses = [];
     for (var i = 0; i < participants.length; i++) {
       let obj = participants[i];
 
@@ -361,14 +371,25 @@ exports.update = async (req, res) => {
           pspalprd: pass_description
         });
       }
+      email_addresses.push(member ? member.psmbreml : obj.pspaceml);
+    }
 
-      await sendEmail([obj.pspaceml], "PASSAPPCFM", {
-        psmbrnme: obj.pspacnme,
+    if (email_addresses.length > 0) {
+      await sendEmail(email_addresses, "PASSAPPCFM", {
+        psmbrnme: contact_name,
+        pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+        psappsrf: short_refn,
+        pspalprd: pass_description
+      }, contact_email);
+    } else {
+      await sendEmail([contact_email], "PASSAPPCFM", {
+        psmbrnme: contact_name,
         pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
         psappsrf: short_refn,
         pspalprd: pass_description
       });
     }
+
   } else {
     // Send Rejected Message -- Email
     await sendEmail([contact_email], "PASSAPLREJ", {
@@ -387,13 +408,14 @@ exports.update = async (req, res) => {
     });
   }
 
-  common.writeMntLog('pspasapl', application, await pspasapl.findByPk(application.id, { raw: true }), reference, "U", req.user.psusrunm);
+  common.writeMntLog('pspasapl', application, await pspasapl.findByPk(application.id, { raw: true }), application_reference, "U", req.user.psusrunm);
   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 }
 
 exports.pass_application = async (req, res) => {
   let pass_code = req.body.pass_code ? req.body.pass_code : "";
   if (!pass_code || _.isEmpty('' + pass_code)) return returnError(req, 400, { pass_code: "FIELDISREQUIRED" }, res);
+
   let selected_date = req.body.selected_date ? req.body.selected_date : "";
   let contact_name = req.body.contact_name ? req.body.contact_name : "";
   let contact_number = req.body.contact_number ? req.body.contact_number : "";
@@ -405,7 +427,7 @@ exports.pass_application = async (req, res) => {
   // Duplicate Check
   let dup_check = await pspasapl.findOne({
     where: {
-      psmbruid: member.psmbruid,
+      psmbruid: req.user.psmbruid,
       pspalsts: 'PEN'
     }, raw: true
   });
@@ -585,9 +607,8 @@ exports.pass_application = async (req, res) => {
   let mntlog = [];
   mntlog.push({
     file: 'pspasapl',
-    key: appl_refn
+    key: reference
   })
-
 
   // Create applicant as the first participant
   let create_err = false;
@@ -600,7 +621,7 @@ exports.pass_application = async (req, res) => {
     })
 
     await pspaspac.create({
-      pspalref: appl_refn,
+      pspalref: reference,
       psmbruid: member.psmbruid,
       pspacnme: participant.name,
       pspaceml: participant.email_address,
@@ -663,8 +684,8 @@ exports.pass_application = async (req, res) => {
 }
 
 exports.add_participant = async (req, res) => {
-  let application_number = req.body.application_number ? req.body.application_number : "";
-  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_reference = req.body.application_reference ? req.body.application_reference : "";
+  if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
   let member_id = req.body.member_id ? req.body.member_id : "";
   let name = req.body.name ? req.body.name : "";
@@ -733,7 +754,7 @@ exports.add_participant = async (req, res) => {
 
   let application = await pspasapl.findOne({
     where: {
-      pspalref: application_number
+      pspalref: application_reference
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
@@ -741,7 +762,7 @@ exports.add_participant = async (req, res) => {
 
   // Validate Applicant Information
   let dup_check_option = {
-    pspalref: application_number,
+    pspalref: application_reference,
   }
   if (member && !_.isEmpty('' + member.psmbruid)) dup_check_option.psmbruid = member.psmbruid;
   else {
@@ -757,7 +778,7 @@ exports.add_participant = async (req, res) => {
   }
 
   let option = {
-    pspalref: appl_refn,
+    pspalref: application_reference,
     pspacidt: id_type,
     pspacidn: id_number,
   }
@@ -773,14 +794,14 @@ exports.add_participant = async (req, res) => {
   }
 
   await pspaspac.create(option)
-  common.writeMntLog('pspaspac', null, null, appl_refn, "A", req.user.psusrunm);
+  common.writeMntLog('pspaspac', null, null, application_reference, "A", req.user.psusrunm);
 
   return returnSuccessMessage(req, 200, "RECORDCREATED", res);
 }
 
 exports.update_participant = async (req, res) => {
-  let application_number = req.body.application_number ? req.body.application_number : "";
-  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_reference = req.body.application_reference ? req.body.application_reference : "";
+  if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
   let id = req.body.id ? req.body.id : "";
   if (!id || _.isEmpty('' + id)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
@@ -852,7 +873,7 @@ exports.update_participant = async (req, res) => {
 
   let application = await pspasapl.findOne({
     where: {
-      pspalref: application_number
+      pspalref: application_reference
     }, raw: true
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
@@ -871,7 +892,7 @@ exports.update_participant = async (req, res) => {
   }
 
   let option = {
-    pspalref: application_number,
+    pspalref: application_reference,
     pspacidt: id_type,
     pspacidn: id_number,
   }
@@ -893,7 +914,7 @@ exports.update_participant = async (req, res) => {
   });
   resp = resp.get({ plain: true });
 
-  common.writeMntLog('pspaspac', applicant, resp, application_number, "C", req.user.psusrunm);
+  common.writeMntLog('pspaspac', applicant, resp, application_reference, "C", req.user.psusrunm);
 
   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 }
@@ -920,8 +941,8 @@ exports.delete_participant = async (req, res) => {
 }
 
 exports.list_participant = async (req, res) => {
-  let application_number = req.query.application_number ? req.query.application_number : "";
-  if (!application_number || _.isEmpty('' + application_number)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+  let application_reference = req.query.application_reference ? req.query.application_reference : "";
+  if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
   let limit = 10;
   if (req.query.limit) limit = req.query.limit;
@@ -934,7 +955,7 @@ exports.list_participant = async (req, res) => {
     limit: parseInt(limit),
     offset: from,
     where: {
-      pspalref: application_number
+      pspalref: application_reference
     }, raw: true,
   });
 
@@ -944,8 +965,8 @@ exports.list_participant = async (req, res) => {
 
     newRows.push({
       id: obj.id,
-      application_number: application_number,
-      pspalref: application_number,
+      application_number: application_reference,
+      pspalref: application_reference,
       member_id: obj.psmbruid ? obj.psmbruid : "",
       name: obj.pspacnme ? obj.pspacnme : "",
       email_address: obj.pspaceml ? obj.pspaceml : "",
