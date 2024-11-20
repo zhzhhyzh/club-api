@@ -1288,6 +1288,7 @@ exports.my_tier = async (req, res) => {
   let tiers = await pstiepar.findAll({
     where: {
       pstiests: "Y",
+      pstiecde: { [Op.notIn]: ["FREE", "ROOKIE"] }
     },
     raw: true,
     attributes: ["pstiedsc", "pstieacc"],

@@ -271,10 +271,11 @@ exports.update = async (req, res) => {
     }, raw: true
   });
 
+  let short_refn = "";
   if (status == 'APV') {
     approved = true;
+    short_refn = await generate_short_ref();
     // Generate a Short Refn as External Reference for them
-    let short_refn = await generate_short_ref();
     let update_error = false;
     for (var i = 0; i < participants.length; i++) {
       let obj = participants[i];
@@ -309,8 +310,6 @@ exports.update = async (req, res) => {
       await t.rollback();
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     }
-
-    // Send Push Notification & Email
   } else {
     approved = false;
   }
@@ -375,7 +374,7 @@ exports.update = async (req, res) => {
     await sendEmail([contact_email], "PASSAPLREJ", {
       pspalcpn: member.pspalcpn,
       pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
-      psappsrf: short_refn,
+      pspalref: application_number,
       pax: participants.length
     }, applicant.psmbreml);
 
@@ -383,7 +382,7 @@ exports.update = async (req, res) => {
     await sendPush([applicant.psmbreml], "PASSAPLREJ", {
       psmbrnme: applicant.psmbrnme,
       pspasdat: await common.formatDateTime(pass_date, "12"),
-      psappsrf: short_refn,
+      pspalref: application_number,
       pax: participants.length
     });
   }
@@ -652,7 +651,7 @@ exports.pass_application = async (req, res) => {
   await sendPush([member.psmbreml], "PASSAPLSUB", {
     pspalcpn: member.psmbrnme,
     pspasdat: await common.formatDate(pass_date, "-"),
-    psappsrf: appl_refn,
+    pspalref: appl_refn,
     pax: participants.length,
     pspalprd: pass.pspasdsc
   }).catch(err => {
