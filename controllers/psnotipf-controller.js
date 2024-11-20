@@ -69,7 +69,7 @@ exports.list = async (req, res) => {
         where: option,
         order: [['psnotcde', 'ASC']],
         raw: true,
-        attributes: ['psnotcde', 'psnotcat', 'psnotdsc', 'psnotist', 'psnotchn', 'psnotlst']
+        attributes: ['id','psnotcde', 'psnotcat', 'psnotdsc', 'psnotist', 'psnotchn', 'psnotlst']
     });
 
     let newRows = [];
