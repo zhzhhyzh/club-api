@@ -64,6 +64,15 @@ module.exports = (sequelize, Sequelize) => {
         defaultValue: "N"
         // Safety Class Required? YESORNO
       }
+      ,
+      crtuser: {
+        type: Sequelize.STRING(255)
+        // Creation User
+      },
+      mntuser: {
+        type: Sequelize.STRING(255)
+        // Last Maint User
+      }
     },
     { freezeTableName: true },
     {
