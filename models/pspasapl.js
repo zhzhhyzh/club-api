@@ -14,11 +14,6 @@ module.exports = (sequelize, Sequelize) => {
         allowNull: false
         // Pass Application Number
       },
-      psappref: {
-        type: Sequelize.STRING(255),
-        defaultValue: ""
-        // Appointment Reference -- Link to psmbrapp (After Approve)
-      },
       psmbruid: {
         type: Sequelize.STRING(255),
         defaultValue: ""
