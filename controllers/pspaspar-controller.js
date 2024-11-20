@@ -73,6 +73,16 @@ exports.list = async (req, res) => {
         option.pspassts = req.query.statusType;
     }
 
+
+    if (!_.isEmpty(req.query.pspasscr)) {
+        option.pspasscr = req.query.pspasscr;
+    }
+
+
+    if (!_.isEmpty(req.query.pspasadc)) {
+        option.pspasadc = req.query.pspasadc;
+    }
+
     const { count, rows } = await pspaspar.findAndCountAll({
         limit: parseInt(limit),
         offset: from,
