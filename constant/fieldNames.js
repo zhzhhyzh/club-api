@@ -569,6 +569,7 @@ const pspalcpn = "Contact Person Name";
 const pspalcpp = "Contact Person Number";
 const pspalcpe = "Contact Person Email";
 const pspalrmk = "Remarks";
+const pspalcnm = "Company Name";
 // pspalpac
 const pspacnme = "Participant Name";
 const pspaceml = "Participant Email";
@@ -1157,6 +1158,7 @@ module.exports = {
   pspalcpp: pspalcpp,
   pspalcpe: pspalcpe,
   pspalrmk: pspalrmk,
+  pspalcnm: pspalcnm,
   // pspaspac
   pspacnme: pspacnme,
   pspaceml: pspaceml,
