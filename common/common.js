@@ -3470,6 +3470,27 @@ async function get_days_difference(from, to) {
   })
 }
 
+async function format_time_string(value) {
+  return new Promise((resolve, reject) => {
+    // Ensure the input is a 4-character string
+    if (!/^\d{4}$/.test(value)) {
+      return resolve(value)
+    }
+
+    // Parse hours and minutes from the string
+    const hours = parseInt(value.slice(0, 2), 10); // First two characters
+    const minutes = value.slice(2);               // Last two characters
+
+    // Determine AM or PM
+    const period = hours >= 12 ? 'PM' : 'AM';
+
+    // Convert to 12-hour format (0 and 12 are special cases)
+    const formattedHours = hours % 12 || 12;
+
+    return resolve(formattedHours + ":" + minutes + ":" + period);
+  })
+}
+
 module.exports = {
   retrieveGenCodes,
   retrieveSpecificGenCodes,
@@ -3531,5 +3552,6 @@ module.exports = {
   filterByNotificationPermission,
   writeResponseLog,
   getSysPar,
-  get_days_difference
+  get_days_difference,
+  format_time_string
 };

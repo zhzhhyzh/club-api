@@ -188,6 +188,8 @@ exports.findOne = async (req, res) => {
     formatted.contact_name = application.pspalcpn;
     formatted.contact_phone = application.pspalcpp;
     formatted.contact_email = application.pspalcpe;
+    formatted.company_name = application.pspalcnm;
+    formatted.applicant_remark = application.pspalrmk;
 
     // Pass Information    
     let pass = await pspaspar.findOne({
@@ -220,6 +222,12 @@ exports.update = async (req, res) => {
   if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
   let status = req.body.status ? req.body.status : "";
 
+  let selected_date = req.body.selected_date ? req.body.selected_date : "";
+  let contact_name = req.body.contact_name ? req.body.contact_name : "";
+  let contact_number = req.body.contact_number ? req.body.contact_number : "";
+  let contact_email = req.body.contact_email ? req.body.contact_email : "";
+  let company_name = req.body.company_name ? req.body.company_name : "";
+
   let errors = {};
   let err_ind = false;
   if (!status || _.isEmpty('' + status)) {
@@ -232,6 +240,56 @@ exports.update = async (req, res) => {
       errors.status = "INVALIDDATAVALUE";
     }
   }
+
+  if (!selected_date || _.isEmpty('' + selected_date)) {
+    err_ind = true;
+    errors.selected_date = "FIELDISREQUIRED"
+  } else {
+    selected_date = new Date(selected_date);
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (_.isNaN(selected_date.getTime())) {
+      err_ind = true;
+      errors.selected_date = "INVALIDDATAVALUE"
+    } else if (selected_date.getTime() < today.getTime()) {
+      err_ind = true;
+      errors.selected_date = "PASTDATE"
+    }
+    else selected_date.setHours(0, 0, 0, 0);
+  }
+
+  if (!contact_name || _.isEmpty('' + contact_name)) {
+    err_ind = true;
+    errors.contact_name = "FIELDISREQUIRED"
+  } else if (contact_name.length > 255) {
+    err_ind = true;
+    errors.contact_name = "INVALIDVALUELENGTH&255"
+  }
+
+  if (!contact_number || _.isEmpty('' + contact_number)) {
+    err_ind = true;
+    errors.contact_number = "FIELDISREQUIRED"
+  } else if (contact_number.length > 25) {
+    err_ind = true;
+    errors.contact_number = "INVALIDVALUELENGTH&25"
+  }
+
+  if (!contact_email || _.isEmpty('' + contact_email)) {
+    err_ind = true;
+    errors.contact_email = "FIELDISREQUIRED"
+  } else if (contact_email.length > 255) {
+    err_ind = true;
+    errors.contact_email = "INVALIDVALUELENGTH&255"
+  }
+
+  if (!company_name || _.isEmpty('' + company_name)) {
+    err_ind = true;
+    errors.company_name = "FIELDISREQUIRED"
+  } else if (company_name.length > 255) {
+    err_ind = true;
+    errors.company_name = "INVALIDVALUELENGTH&255"
+  }
+
   if (err_ind) return returnError(req, 400, errors, res);
 
   let remarks = req.body.remarks ? req.body.remarks : "";
@@ -258,7 +316,13 @@ exports.update = async (req, res) => {
   await pspasapl.update({
     pspalsts: status,
     pspalapv: req.user.psusrunm,
-    pspalarm: remarks
+    pspalarm: remarks,
+    pspalcnm: company_name,
+    pspaldat: selected_date,
+    pspalcpn: contact_person,
+    pspalcpp: contact_number,
+    pspalcpe: contact_email,
+    pspalrmk: req.body.remarks
   }, {
     where: {
       id: application.id
@@ -613,6 +677,7 @@ exports.pass_application = async (req, res) => {
     pspalcpn: contact_name,
     pspalcpp: contact_number,
     pspalcpe: contact_email,
+    pspalcnm: company_name,
     pspalrmk: remarks
   }, { transaction: t }).catch(err => {
     console.log("Create Application Error", err);
@@ -821,40 +886,31 @@ exports.update_participant = async (req, res) => {
   let id = req.body.id ? req.body.id : "";
   if (!id || _.isEmpty('' + id)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-  let member_id = req.body.member_id ? req.body.member_id : "";
+  // let member_id = req.body.member_id ? req.body.member_id : "";
   let name = req.body.name ? req.body.name : "";
   let phone_number = req.body.phone_number ? req.body.phone_number : "";
-  let email_address = req.body.email_address ? req.body.email_address : "";
+  // let email_address = req.body.email_address ? req.body.email_address : "";
   let id_number = req.body.id_number ? req.body.id_number : "";
   let id_type = req.body.id_type ? req.body.id_type : "";
 
   // Validate Fields
   let err = false;
   let errors = {};
-  if (!member_id || _.isEmpty('' + member_id)) {
-    if (!name || _.isEmpty('' + name)) {
-      err = true;
-      errors.name = "FIELDISREQUIRED"
-    } else if (name.length > 255) {
-      err = true;
-      errors.name = "INVALIDVALUELENGTH&255"
-    }
 
-    if (!phone_number || _.isEmpty('' + phone_number)) {
-      err = true;
-      errors.phone_number = "FIELDISREQUIRED"
-    } else if (phone_number.length > 255) {
-      err = true;
-      errors.phone_number = "INVALIDVALUELENGTH&255"
-    }
+  if (!name || _.isEmpty('' + name)) {
+    err = true;
+    errors.name = "FIELDISREQUIRED"
+  } else if (name.length > 255) {
+    err = true;
+    errors.name = "INVALIDVALUELENGTH&255"
+  }
 
-    if (!email_address || _.isEmpty('' + email_address)) {
-      err = true;
-      errors.email_address = "FIELDISREQUIRED"
-    } else if (email_address.length > 255) {
-      err = true;
-      errors.email_address = "INVALIDVALUELENGTH&255"
-    }
+  if (!phone_number || _.isEmpty('' + phone_number)) {
+    err = true;
+    errors.phone_number = "FIELDISREQUIRED"
+  } else if (phone_number.length > 255) {
+    err = true;
+    errors.phone_number = "INVALIDVALUELENGTH&255"
   }
 
   if (!id_number || _.isEmpty('' + id_number)) {
@@ -873,18 +929,6 @@ exports.update_participant = async (req, res) => {
     }
   }
   if (err) return returnError(req, 400, errors, res);
-
-  // Find if Member Exist
-  let member = "";
-  if (member_id && !_.isEmpty('' + member_id)) {
-    member = await psmbrprf.findOne({
-      where: {
-        psmbreml: email_address
-      }, raw: true, attributes: ['psmbruid']
-    })
-
-    if (!member) return returnError(req, 400, { member_id: "MEMBERNOTFOUND" }, res)
-  }
 
   let application = await pspasapl.findOne({
     where: {
@@ -907,19 +951,10 @@ exports.update_participant = async (req, res) => {
   }
 
   let option = {
-    pspalref: application_reference,
     pspacidt: id_type,
     pspacidn: id_number,
-  }
-  if (member) {
-    option.psmbruid = member.member_id;
-    option.pspacnme = member.psmbrnme;
-    option.pspaceml = member.psmbreml;
-    option.pspacphn = member.psmbrphn;
-  } else {
-    option.pspacnme = name;
-    option.pspaceml = email_address;
-    option.pspacphn = phone_number
+    pspacphn: phone_number,
+    pspacnme: name
   }
 
   await pspaspac.update(option, {

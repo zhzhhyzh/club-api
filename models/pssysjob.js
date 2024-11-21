@@ -2,6 +2,11 @@
 
 module.exports = (sequelize, Sequelize) => {
     const pssysjob = sequelize.define("pssysjob", {
+        psjobref: {
+            type: Sequelize.STRING(255),
+            allowNull: false
+            // Job Reference Number - UUIDV4
+        },
         psjobcde: {
             type: Sequelize.STRING(10),
             allowNull: false
@@ -32,7 +37,7 @@ module.exports = (sequelize, Sequelize) => {
             indexes: [
                 {
                     unique: true,
-                    fields: ['psjobcde']
+                    fields: ['psjobref', 'psjobcde']
                 }
             ]
         });
