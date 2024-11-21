@@ -260,6 +260,7 @@ app.use(limiter);
 // -- Cron Definition -- //
 const backupJob = require("./cron/backup-job");
 const dailyJob = require("./cron/daily-job");
+const notificationJob = require("./cron/notification-job");
 
 // -- Cron Execution -- //
 // dailyJob.reset_daily_login();
@@ -268,12 +269,14 @@ const dailyJob = require("./cron/daily-job");
 // dailyJob.tier_benefit();
 // dailyJob.tier_check();
 // dailyJob.voucher_expiry();
-dailyJob.daily_course_reminder();
-backupJob.backupDB();
+// dailyJob.daily_course_reminder();
+// backupJob.backupDB();
 // backupJob.cleanDB();
 // backupJob.cleanFS();
 // dailyJob.send_notifications();
 // dailyJob.notify_expiry();
+notificationJob.notify_pass_appointment();
+notificationJob.notify_training_appointment();
 
 // Socket
 const port = process.env.PORT || 8080;

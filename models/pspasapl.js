@@ -64,6 +64,11 @@ module.exports = (sequelize, Sequelize) => {
         allowNull: false
         // Contact Person Email Address
       },
+      pspalcnm: {
+        type: Sequelize.STRING(255),
+        allowNull: false
+        // Company Name
+      },
       pspalrmk: {
         type: Sequelize.TEXT
         // Remarks
