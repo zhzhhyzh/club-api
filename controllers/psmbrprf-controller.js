@@ -28,6 +28,9 @@ const pstrcpar = db.pstrcpar;
 const pstrcpcr = db.pstrcpcr;
 const psodrmas = db.psodrmas;
 const pssysann = db.pssysann;
+const psmbrapp = db.psmbrapp;
+const pspasapl = db.pspasapl;
+const pspaspar = db.pspaspar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -47,6 +50,7 @@ const wallet_common = require("../common/wallet_common");
 
 // Input Validation
 const validatePsmbrprfInput = require("../validation/psmbrprf-validation");
+const { application } = require("express");
 
 exports.list = async (req, res) => {
   let limit = 10;
@@ -417,20 +421,24 @@ exports.register = async (req, res) => {
             },
               { transaction: t }
             ).then(async () => {
-              // Write Member Tier History
-              await psmbrths.create({
-                psmbruid: member_uid,
-                psmbrtie: "FREE",
-                psmbrind: "N",
-                pstieacm: 0,
-              },
-                { transaction: t }
-              ).catch(async (err) => {
-                console.log("Tier History Error", err);
-                await t.rollback();
-                return returnError(req, 500, "UNEXPECTEDERROR", res);
-              });
               await t.commit();
+
+              // Write Member Tier History
+              await member_common.adjust_member_tier(member_uid, "ROOKIE", "", true);
+
+              // await psmbrths.create({
+              //   psmbruid: member_uid,
+              //   psmbrtie: "FREE",
+              //   psmbrind: "N",
+              //   pstieacm: 0,
+              // },
+              //   { transaction: t }
+              // ).catch(async (err) => {
+              //   console.log("Tier History Error", err);
+              //   await t.rollback();
+              //   return returnError(req, 500, "UNEXPECTEDERROR", res);
+              // });
+
 
               // let notipf = await notification_common.getTemplateInformation("MEMREG", "EML");
               // if (notipf) {
@@ -764,14 +772,7 @@ exports.get_header_information = async (req, res) => {
 
   // Find Active Booking
   let member_booking = await member_common.upcoming_appointment(req.user.psmbruid);
-  if (member_booking) {
-    let class_name = await common.retrieveSpecificGenCodes(req, "TRNCDE", member_booking.pstrccde)
-    if (class_name && !_.isEmpty(class_name.prgedesc)) class_name = class_name.prgedesc;
-    else class_name = member_booking.pstrccde;
-
-    member_booking.pstrccdedsc = class_name;
-    data.member_booking = member_booking;
-  }
+  data.member_booking = member_booking;
 
   // Find Application Status
   let member_application = await member_common.member_application(req.user.psmbruid, true);
@@ -1980,10 +1981,6 @@ exports.verify_email = async (req, res) => {
   }
 }
 
-exports.my_activities = async (req, res) => {
-
-}
-
 exports.user_permission = async (req, res) => {
   let user_permission = await psmbrpem.findOne({
     where: {
@@ -2134,15 +2131,15 @@ exports.appointment_history = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
+  let option = {
+    psmbruid: req.user.psmbruid
+  };
   let from_date = req.query.from_date ? req.query.from_date : "";
   let from_dt = "";
   let to_date = req.query.to_date ? req.query.to_date : "";
   let to_dt = "";
-  let search_date = false;
   let status = req.query.status ? req.query.status : "";
-  let search_status = false;
-  let class_code = req.query.class_code ? req.query.class_code : "";
-  let search_class = false;
+  let type = req.query.type ? req.query.type : "";
 
   if (from_date && !_.isEmpty('' + from_date)) {
     from_dt = new Date(from_date);
@@ -2153,88 +2150,303 @@ exports.appointment_history = async (req, res) => {
       to_dt = new Date(to_date);
       if (_.isNaN(to_dt.getTime())) return returnError(req, 500, "INVALIDTODATE", res);
       to_dt.setHours(23, 59, 59, 999);
+
+      option.psappdat = {
+        [Op.and]: [
+          { [Op.gte]: from_dt },
+          { [Op.lte]: to_dt }
+        ]
+      }
+    } else {
+      option.psappdat = { [Op.gte]: from_dt }
     }
-    search_date = true;
   } else if (to_date && !_.isEmpty('' + to_date)) {
     to = new Date(to_date);
     if (_.isNaN(to.getTime())) return returnError(req, 500, "INVALIDTODATE", res);
     to.setHours(23, 59, 59, 999);
-    search_date = true;
+    option.psappdat = { [Op.lte]: to }
   }
 
-  if (status && !_.isEmpty(status)) search_status = true;
-  if (class_code && !_.isEmpty(class_code)) search_class = true;
+  if (status && !_.isEmpty(status)) option.psappsts = status;
+  if (type && !_.isEmpty(type)) option.psapptyp = type;
 
-  let SQL_count = "SELECT COUNT(*) AS counter FROM pstrcpcr WHERE psmbruid ='" + req.user.psmbruid + "'";
-  let SQL_Statement = "SELECT"
-  let SQL_AFields = " A.pstrcref, A.pstrccde, A.pstrcdat, A.pstrcven, A.pstrcins, A.pstrcfrt, A.pstrctot, A.pstrcsts";
-  let SQL_BFields = " , B.createdAt, B.pspcrsts"
-  SQL_Statement = SQL_Statement + SQL_AFields + SQL_BFields;
-  SQL_Statement = SQL_Statement + " FROM pstrcpar A INNER JOIN pstrcpcr B ON A.pstrcref = B.pstrcref WHERE B.psmbruid ='" + req.user.psmbruid + "'";
-
-  // Filtering
-  if (search_date || search_status || search_class) {
-    SQL_Statement = SQL_Statement + " AND";
-    if (search_date) {
-      if (from_dt && !_.isNaN(from_dt.getTime())) {
-        if (to_dt && !_.isNaN(to_dt.getTime())) {
-          SQL_Statement = SQL_Statement + " A.pstrcdat >= '" + await formatDateTime(from_dt) + "' AND";
-          SQL_Statement = SQL_Statement + " A.pstrcdat <= '" + await common.formatDate(to_dt) + "'";
-        } else {
-          SQL_Statement = SQL_Statement + " A.pstrcdat >= '" + await formatDateTime(from_dt) + "'";
-        }
-      } else if (to_dt && !_.isNaN(to_dt.getTime())) {
-        SQL_Statement = SQL_Statement + " A.pstrcdat <= '" + await formatDateTime(to_dt) + "'";
-      }
-    }
-
-    if (search_status) {
-      if (search_date) SQL_Statement = SQL_Statement + " AND";
-      SQL_Statement = SQL_Statement + " A.pspcrsts = '" + status + "'";
-    }
-
-    if (search_class) {
-      if (search_date || search_status) SQL_Statement = SQL_Statement + " AND";
-      SQL_Statement = SQL_Statement + " A.pstrccde = '" + class_code + "'";
-    }
-  }
-
-  // Sorting
-  SQL_Statement = SQL_Statement + " ORDER BY A.pstrcdat DESC"
-
-  // Pagination
-  SQL_Statement = SQL_Statement + " LIMIT " + from + ", " + limit;
-
-  let count = await sql_sequelize.query(SQL_count, { type: sequelize.QueryTypes.SELECT });
-  count = count[0].counter;
-  const rows = await sql_sequelize.query(SQL_Statement, { type: sequelize.QueryTypes.SELECT });
+  const { count, rows } = await psmbrapp.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    where: option,
+    raw: true,
+    order: [['psappdat', 'asc']]
+  });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
 
-    // Format Description
-    let class_description = await common.retrieveSpecificGenCodes(req, "TRNCDE", obj.pstrccde);
-    if (class_description && !_.isEmpty('' + class_description.prgedesc)) obj.pstrccdedsc = class_description.prgedesc;
-    else obj.pstrccdedsc = obj.pstrccde;
+    let purpose = "";
+    let appointment_date = "";
+    let key = "";
+    if (obj.psapptyp == 'C') {
+      // Get Class Information
+      let cls = await pstrcpar.findOne({
+        where: {
+          pstrcref: obj.psextref,
+        }, raw: true
+      });
 
-    let status_description = await common.retrieveSpecificGenCodes(req, "BKSTS", obj.pspcrsts);
-    if (status_description && !_.isEmpty('' + status_description.prgedesc)) obj.pspcrstsdsc = status_description.prgedesc;
-    else obj.pspcrstsdsc = obj.pspcrsts;
+      if (cls) {
+        purpose = cls.pstrcdsc
 
-    obj.pstrcdat = await common.formatDate(obj.pstrcdat, "-");
-    // obj.pstrcven -- Venue - Facility Parameter
-    obj.book_date = await common.formatDateTime(obj.createdAt, "-");
-    delete obj.createdAt;
+        let from_time = await common.format_time_string(cls.pstrcfrt);
+        let to_time = await common.format_time_string(cls.pstrctot);
+        appointment_date = new Date(pstrcdat);
+        appointment_date = await common.formatDate(appointment_date, "-");
+        appointment_date = appointment_date + "(" + from_time + " - " + to_time + ")";
+      }
 
-    obj.pstrctot = _.padStart(obj.pstrctot, 4, '0');
-    obj.pstrcfrt = _.padStart(obj.pstrcfrt, 4, '0');
+      key = cls.pstrcref;
+    } else {
+      // Get Pass Information
+      let pass = await pspasapl.findOne({
+        where: {
+          pspalref: appointment.psextref
+        }, raw: true
+      });
 
-    newRows.push(obj);
+      if (pass) {
+        let pass_obj = await pspaspar.findOne({
+          where: {
+            pspascde: pass.pspalprd
+          }, raw: true
+        });
+
+        if (pass_obj) {
+          purpose = "" + pass_obj.pspasdsc + "(" + pass.pspalrnm + ")"
+
+          appointment_date = new Date(pass.pspaldat);
+          appointment_date = await common.formatDate(appointment_date, "-");
+          key = appointment.psextref;
+        }
+      }
+    }
+
+    obj.description = purpose;
+    let formatted = {
+      appointment_ref: obj.psappref,
+      description: purpose,
+      key: key,
+      appointmenet_date: appointment_date
+    }
+    newRows.push(formatted);
   }
 
   if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: {} }, res);
   else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
+exports.view_appointment_detail = async (req, res) => {
+  let appointment_ref = req.query.appointment_ref ? req.query.appointment_ref : "";
+  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res); l
+
+  let appointment = await psmbrapp.findOne({
+    where: {
+      psappref: appointment_ref
+    }, raw: true
+  });
+
+  if (!appointment) return returnError(req, 500, "NORECORDFOUND", res);
+  else {
+    let appointment_date = "";
+    let purpose = "";
+    let key = "";
+    let formatted = {};
+    if (appointment.psapptyp == 'C') {
+      // Get Class Information
+      let cls = await pstrcpar.findOne({
+        where: {
+          pstrcref: appointment.psextref,
+        }, raw: true
+      });
+
+      if (cls) {
+        let from_time = await common.format_time_string(cls.pstrcfrt);
+        let to_time = await common.format_time_string(cls.pstrctot);
+        appointment_date = new Date(pstrcdat);
+        appointment_date = await common.formatDate(appointment_date, "-");
+        formatted.appointment_date = appointment_date + "(" + from_time + " - " + to_time + ")";
+        formatted.purpose = cls.pstrcdsc;
+        formatted.coach = cls.pstrcins;
+        formatted.venue = cls.pstrcven;
+      }
+    } else {
+      // Get Pass Information
+      let pass = await pspasapl.findOne({
+        where: {
+          pspalref: appointment.psextref
+        }, raw: true
+      });
+
+      if (pass) {
+        let pass_obj = await pspaspar.findOne({
+          where: {
+            pspascde: pass.pspalprd
+          }, raw: true
+        });
+
+        if (pass_obj) {
+          purpose = "" + pass_obj.pspasdsc + "(" + pass.pspalrnm + ")"
+
+          appointment_date = new Date(pass.pspaldat);
+          formatted.appointment_date = await common.formatDate(appointment_date, "-");
+
+          // Get Participants
+          let participants = await pspalpac.findAll({
+            where: {
+              pspalref: application.pspalref
+            }, raw: true
+          });
+
+          let formatted_participants = [];
+          for (var j = 0; j < participants.length; j++) {
+            let participant = participants[j];
+
+            if (!participant.psmbruid || _.isEmpty('' + participant.psmbruid)) {
+              let member = await psmbrprf.findOne({
+                where: {
+                  psmbreml: participant.psmbreml
+                }, raw: true, attributes: ['psmbruid']
+              });
+              participant.psmbruid = member.psmbruid
+            }
+
+            formatted_participants.push({
+              name: participant.pspacnme,
+              email_address: participant.pspaceml,
+              phone_number: participant.pspacphn,
+              id_type: participant.pspacidt,
+              id_number: participant.pspacidn,
+              registered: participant.psmbruid && _.isEmpty('' + participant.psmbruid) ? "Y" : "N"
+            })
+          }
+
+          formatted.participants = formatted_participants;
+
+          key = appointment.psextref;
+        }
+      }
+    }
+
+    return returnSuccess(200, {
+      key: key,
+      purpose: purpose,
+      appointment_date: appointment_date,
+      type: appointment.psapptyp,
+      appointment_ref: appointment.psappsrf,
+      data: formatted
+    }, res)
+  }
+}
+
+exports.cancel_appointment = async (req, res) => {
+  let appointment_ref = req.body.appointment_ref ? req.body.appointment_ref : "";
+  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res); l
+
+  let appointment = await psmbrapp.findOne({
+    where: {
+      psappref: appointment_ref
+    }, raw: true
+  });
+
+  if (!appointment) return returnError(req, 500, "NORECORDFOUND", res);
+  else {
+    if (appointment.psapptyp == 'C') {
+      // Get Class
+      let cls = await pstrcpar.findOne({
+        where: {
+          pstrcref: appointment.psextref
+        }, raw: true
+      });
+      if (cls) {
+        let appointment_date = new Date(cls.pstrcdat);
+        let appointment_hour = cls.pstrcfrt.substring(0, 2);
+        let appointment_minute = cls.pstrcfrt.substring(2, 4);
+        appointment_date.setHours(parseInt(appointment_hour));
+        appointment_date.setMinutes(parseInt(appointment_minute));
+
+        let hour_difference = await common.get_hours_difference(appointment_date);
+        if (hour_difference <= 24) return returnError(req, 500, "CANCELLATIONFAILED", res);
+        else {
+          // Cancel Class
+          let class_participation = await pstrcpcr.findOne({
+            where: {
+              pstrcref: appointment.psextref,
+              psmbruid: req.user.psmbruid
+            }, raw: true
+          });
+          if (!class_participation) {
+            console.log("Class Participation not found");
+            return returnError(req, 500, "CANCELLATIONFAILED", res);
+          } else {
+            await pstrcpcr.update({
+              pspcrsts: "C"
+            }, {
+              where: {
+                id: class_participation.id
+              }
+            });
+          }
+        }
+      } else {
+        console.log("Class not found");
+        return returnError(req, 500, "NORECORDFOUND", res);
+      }
+    } else {
+      let pass = await pspasapl.findOne({
+        where: {
+          pspalref: appointment.psextref
+        }, raw: true
+      });
+      if (pass) {
+        let pass_parameter = await pspaspar.findOne({
+          where: {
+            pspascde: pass.pspalprd
+          }, raw: true
+        });
+        if (!pass_parameter) {
+          console.log("Pass Parameter not found");
+          return returnError(req, 500, "NORECORDFOUND", res);
+        }
+        else {
+          let appointment_date = new Date(pass.pspaldat);
+          appointment_date.setHours(0, 0, 0, 0);
+          let hour_difference = await common.get_hours_difference(appointment_date);
+          if (parseInt(hour_difference) < parseInt(pass_parameter.pspascdv)) return returnError(req, 500, "CANCELLATIONFAILED", res);
+          else {
+            // Cancel Application
+            await pspasapl.update({
+              pspalsts: "CNL"
+            }, {
+              where: {
+                id: application.id
+              }
+            })
+          }
+        }
+      } else {
+        console.log("Pass Application Not found");
+        return returnError(req, 500, "NORECORDFOUND", res);
+      }
+    }
+
+    await psmbrapp.update({
+      psappsts: "C"
+    }, {
+      where: {
+        id: appointment.id
+      }
+    });
+
+    return returnSuccessMessage(req, 200, "APPOINTMENTCANCELLED", res);
+  }
 }
 
 function formatDateTime(date) {

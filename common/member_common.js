@@ -12,7 +12,7 @@ const pstrcpar = db.pstrcpar;
 const psmbrapl = db.psmbrapl;
 const psmbrrmd = db.psmbrrmd;
 const psusrprf = db.psusrprf;
-const psuidrsv = db.psuidrsv;
+const psrsvuid = db.psrsvuid;
 
 // Constant
 
@@ -47,45 +47,76 @@ function member_current_tier(member_id) {
 
 function upcoming_appointment(member_id) {
   return new Promise(async (resolve, reject) => {
-    let option = {
-      psmbruid: member_id,
-      psappsts: "B"
-    }
+    try {
+      let option = {
+        psmbruid: member_id,
+        psappsts: "B"
+      }
 
-    let appointment = await psmbrapp.findAll({
-      where: option, order: [['createdAt', 'asc']], raw: true, limit: 1
-    });
-    if (appointment && appointment.length > 0) appointment = appointment[0];
-    else appointment = false;
-    if (!appointment) return resolve(false);
-
-    let resp = {};
-    // Check Appointment Type
-    if (appointment.psapptyp == 'C') {
-      // Get Class Information
-      let cls = await pstrcpar.findAll({
-        where: {
-          pstrcref: appointment.psextref,
-          pstrcsts: "A"
-        }, raw: true, order: [['pstrcdat', 'ASC']], limit: 1
+      let appointment = await psmbrapp.findAll({
+        where: option, order: [['createdAt', 'asc']], raw: true, limit: 1
       });
+      if (appointment && appointment.length > 0) appointment = appointment[0];
+      else appointment = false;
+      if (!appointment) return resolve("");
 
-      if (cls.length > 0) cls = cls[0]
-      else cls = "";
+      let purpose = "";
+      let key = "";
+      let type = appointment.psapptyp;
+      let appointment_date = "";
+      // Check Appointment Type
+      if (type == 'C') {
+        // Get Class Information
+        let cls = await pstrcpar.findAll({
+          where: {
+            pstrcref: appointment.psextref,
+            pstrcsts: "A"
+          }, raw: true, order: [['pstrcdat', 'ASC']], limit: 1
+        });
 
-      if (cls && !_.isEmpty('' + cls)) {
-        resp = {
-          pstrcref: cls.pstrcref,
-          pstrccde: cls.pstrccde,
-          pstrcdat: cls.pstrcdat,
-          pstrcven: cls.pstrcven,
-          pstrcins: cls.pstrcins,
-          pstrcfrt: cls.pstrcfrt,
-          pstrctot: cls.pstrctot,
+        if (cls.length > 0) cls = cls[0]
+        else cls = "";
+
+        if (cls && !_.isEmpty('' + cls)) {
+          purpose = cls.pstrcdsc
+
+          let from_time = await common.format_time_string(cls.pstrcfrt);
+          let to_time = await common.format_time_string(cls.pstrctot);
+          appointment_date = new Date(pstrcdat);
+          appointment_date = await common.formatDate(appointment_date, "-");
+          appointment_date = appointment_date + "(" + from_time + " - " + to_time + ")";
+        }
+
+        key = cls.pstrcref;
+      } else {
+        // Get Pass Information
+        let pass = await pspasapl.findOne({
+          where: {
+            pspalref: appointment.psextref
+          }, raw: true
+        });
+
+        if (pass) {
+          let pass_obj = await pspaspar.findOne({
+            where: {
+              pspascde: pass.pspalprd
+            }, raw: true
+          });
+
+          if (pass_obj) {
+            purpose = "" + pass_obj.pspasdsc + "(" + pass.pspalrnm + ")"
+
+            appointment_date = new Date(pass.pspaldat);
+            appointment_date = await common.formatDate(appointment_date, "-");
+            key = appointment.psextref;
+          }
         }
       }
-    } else {
-      // Get Pass Information
+
+      return resolve({ key, type, purpose, appointment_date });
+
+    } catch (err) {
+      return resolve("")
     }
   })
 }
@@ -152,7 +183,7 @@ function setup_reminder(member_id, type, key, date) {
   })
 }
 
-function adjust_member_tier(member_id, tier) {
+function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
   return new Promise(async (resolve, reject) => {
     let current_tier = await psmbrths.findAll({
       where: {
@@ -181,15 +212,37 @@ function adjust_member_tier(member_id, tier) {
     }
     if (!current_tier && !_.isEmpty('' + current_tier)) create_option.psmbrpte = current_tier.psmbrtie;
 
-    await psmbrths.create(create_option, {
+    await psmbrths.create(create_option);
+
+    // Check if Member currently have any plan
+    let member = await psmbrprf.findOne({
       where: {
         psmbruid: member_id
-      }
+      }, raw: true, attributes: ['psmbridn']
     });
+    let member_option = { psmbrtyp: tier }
+    if (!signup_ind) {
+      if (member && (!member.psmbridn || _.isEmpty('' + member.psmbridn))) {
+        if (lucky_number && !_.isEmpty('' + lucky_number)) member_option.psmbridn = lucky_number
+        else {
+          lucky_number = await get_next_member_id(tier, false);
+          if (lucky_number) {
+            member_option.psmbridn = lucky_number;
 
-    await psmbrprf.update({
-      psmbrtyp: tier
-    }, {
+            // Mark as Used
+            await psrsvuid.update({
+              psuidusg: "Y"
+            }, {
+              where: {
+                psuidnum: lucky_number
+              }
+            });
+          }
+        }
+      }
+    }
+
+    await psmbrprf.update(member_option, {
       where: {
         psmbruid: member_id
       }
@@ -213,37 +266,64 @@ function get_display_name(id) {
   })
 }
 
-function generate_member_id(plan, category) {
+function get_next_member_id(plan_code, rsv_ind) {
   return new Promise(async (resolve, reject) => {
-    // Get Next Running Sequence
-    let next_running = 1;
-    // Check Reserve
-    let reserve = await psuidrsv.findOne({
+    if (!plan_code || _.isEmpty('' + plan_code)) return reject("Plan Code is Required");
+
+    // Get Next ID from Inventory
+    let reserve = await psrsvuid.findAll({
       where: {
-        psrsvcat: category,
-      }, raw: true
+        pstiecde: plan_code,
+        psuidusg: "N",
+        psuidrsv: rsv_ind ? "Y" : "N",
+      }, raw: true, order: [['psuidnum', 'asc']], limit: 1
+    });
+    if (!reserve) return reject("Unable to find ID from Inventory");
+
+    // Check Existence
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbridn: reserve.psuidnum
+      }, raw: true, attributes: ['psmbruid']
     });
 
-    while (reserve) {
-      next_running = next_running + 1;
-      reserve = await psuidrsv.findOne({
+    let error = false;
+    while (member) {
+      // Get Next Reserved
+      reserve = await psrsvuid.findAll({
         where: {
-          pstiecde: plan,
-          psrsvnum: next_running
-        }, raw: true
-      });
+          pstiecde: plan_code,
+          psuidusg: "N",
+          psuidrsv: rsv_ind ? "Y" : "N",
+          psuidnum: {
+            [Op.gt]: reserve.psuidnum
+          }
+        }, raw: true, order: [['psuidnum', 'asc']], limit: 1
+      })
+
+      if (reserve && reserve.length < 1) {
+        error = true;
+        break;
+      } else reserve = reserve[0];
+
+      member = await check_member_id(reserve.psuidnum);
     }
 
-    // Update Running Number
-    await syrnsqpf.update({
-      current: next_running
-    }, {
-      where: {
-        id: running.id
-      }
-    });
+    if (error) return reject("No Valid ID found");
 
-    return resolve(running);
+    return resolve(reserve.psuidnum);
+  })
+}
+
+function check_member_id(member_id) {
+  return new Promise(async (resolve, reject) => {
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbridn: member_id
+      }, raw: true, attributes: ['psmbruid']
+    });
+    if (member && member.psmbruid) return resolve(true)
+    else return resolve(false);
   })
 }
 
@@ -254,4 +334,5 @@ module.exports = {
   setup_reminder,
   adjust_member_tier,
   get_display_name,
+  get_next_member_id
 };

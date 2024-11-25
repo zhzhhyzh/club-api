@@ -3470,6 +3470,37 @@ async function get_days_difference(from, to) {
   })
 }
 
+async function get_hours_difference(target_date) {
+  // To must be greater than From
+  return new Promise(async (resolve, reject) => {
+    try {
+      let date1 = new Date();
+      let date2 = new Date(target_date);
+      const seconds = date1.getSeconds();
+      const milliseconds = date1.getMilliseconds();
+
+      // Make sure Seconds & Miliseconds are same, because only compare to get the Hours
+      date2.setSeconds(seconds, milliseconds);
+
+      if (date2.getTime() < date1.getTime()) return reject("Target Date Must be Later Than Today");
+
+      // Convert dates to timestamps (milliseconds since epoch)
+      const time1 = new Date(date1).getTime();
+      const time2 = new Date(date2).getTime();
+
+      // Calculate the absolute difference in milliseconds
+      const differenceInMilliseconds = Math.abs(time2 - time1);
+
+      // Convert milliseconds to hours
+      const differenceInHours = differenceInMilliseconds / (1000 * 60 * 60);
+
+      return resolve(differenceInHours);
+    } catch (err) {
+      return reject(err)
+    }
+  })
+}
+
 async function format_time_string(value) {
   return new Promise((resolve, reject) => {
     // Ensure the input is a 4-character string
@@ -3553,5 +3584,6 @@ module.exports = {
   writeResponseLog,
   getSysPar,
   get_days_difference,
-  format_time_string
+  format_time_string,
+  get_hours_difference
 };
