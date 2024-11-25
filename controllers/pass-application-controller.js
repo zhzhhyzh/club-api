@@ -31,6 +31,7 @@ exports.list = async (req, res) => {
   if (!req.query.page) from = 0;
   else from = parseInt(req.query.page) * parseInt(limit);
 
+  let option = {}
   if (req.query.application_reference && !_.isEmpty('' + req.query.application_reference)) {
     option.pspalref = req.query.application_reference
   }
@@ -82,8 +83,6 @@ exports.list = async (req, res) => {
 
     option.psmbruid = member_ids
   }
-
-  let option = {};
 
   const { count, rows } = await pspasapl.findAndCountAll({
     limit: parseInt(limit),
@@ -984,7 +983,7 @@ exports.delete_participant = async (req, res) => {
       }
     });
 
-    common.writeMntLog('pspaspac', null, null, applicant.pspalref, "D", req.user.psmbruid);
+    common.writeMntLog('pspaspac', null, null, applicant.pspalref, "D", req.user.psusrunm);
     return returnSuccessMessage(req, 200, "RECORDDELETED", res);
   } else return returnError(req, 500, "NORECORDFOUND", res);
 }

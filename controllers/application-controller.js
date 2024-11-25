@@ -1815,18 +1815,19 @@ exports.update = async (req, res) => {
     if (req.body.psaplsts === "APV") {
       await member_common.adjust_member_tier(
         application.psmbruid,
-        application.psapltyp
+        application.psapltyp,
+        application.psmbridn ? application.psmbridn : "",
+        false
       );
 
-      
-    await psmbrprf.update({
-      psmbrsal: application.psaplsal
-    }, {
-      where: {
-        psmbruid:        application.psmbruid,
+      await psmbrprf.update({
+        psmbrsal: application.psaplsal
+      }, {
+        where: {
+          psmbruid: application.psmbruid,
 
-      }
-    });
+        }
+      });
       let order = await psodrmas.findOne({
         where: { psodrerf: application.psaplref },
       });
