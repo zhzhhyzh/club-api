@@ -2449,6 +2449,86 @@ exports.cancel_appointment = async (req, res) => {
   }
 }
 
+exports.reset_password = async (req, res) => {
+  let email_address = req.body.email_address ? req.body.email_address : "";
+  let reference = req.body.reference ? req.body.reference : "";
+  let new_password = req.body.new_password ? req.body.new_password : "";
+  let confirm_password = req.body.confirm_password ? req.body.confirm_password : "";
+
+  let errors = {};
+  let err_ind = false;
+  if (!email_address || _.isEmpty('' + email_address)) {
+    err_ind = true;
+    errors.email_address = "FIELDISREQUIRED"
+  }
+
+  let verify = false;
+  if (!reference || _.isEmpty('' + reference)) {
+    err_ind = true;
+    errors.reference = "FIELDISREQUIRED"
+  } else {
+    let valid = await common.validate_verify(reference);
+    if (!valid) {
+      err_ind = true;
+      errors.reference = "OTPNOTVERIFIED"
+    } else verify = true;
+  }
+
+  if (new_password || _.isEmpty('' + new_password)) {
+    err_ind = true;
+    errors.new_password = "FIELDISREQUIRED"
+  }
+
+  if (confirm_password || _.isEmpty('' + confirm_password)) {
+    err_ind = true;
+    errors.confirm_password = "FIELDISREQUIRED";
+  } else if (confirm_password != new_password) {
+    err_ind = true;
+    errors.confirm_password = "PASSWORDMISMATCH"
+  }
+
+  if (err_ind) return returnError(req, 400, errors, res);
+
+  if (verify) {
+    let user_profile = await psusrprf.findOne({
+      where: {
+        psusrunm: email_address
+      }, raw: true
+    });
+
+    if (!user_profile) return returnError(req, 500, "UNEXPECTEDERROR", res);
+    else {
+      bcrypt.genSalt(10, (err, salt) => {
+        if (err) throw err;
+        bcrypt.hash(new_password, salt, (err, hash) => {
+          if (err) throw err;
+          let newPassword = hash;
+          psusrprf.update({
+            psusrpwd: newPassword
+          }, {
+            where: {
+              id: user_profile.id
+            }
+          }).then(async () => {
+            await usrlgnpf.update({
+              prlgntkn: ''
+            }, {
+              where: {
+                psusrunm: user_profile.psusrunm
+              }
+            });
+
+            return returnSuccessMessage(req, 200, "PASSWORDRESET", res);
+          }).catch(err => {
+            console.log(err);
+            return returnError(req, 500, "UNEXPECTEDERROR", res);
+          });
+        });
+      });
+    }
+  } else return returnError(req, 500, "INVALIDOTP", res);
+}
+
 function formatDateTime(date) {
   return new Promise((resolve, reject) => {
     // Format the date as YYYY-MM-DD
@@ -2463,4 +2543,40 @@ function formatDateTime(date) {
 
     return resolve(`${year}-${month}-${day} ${hours}:${minutes}:${seconds}`);
   });
+}
+
+function sendEmail(email_address, template_code, payload, cc) {
+  return new Promise(async (resolve, reject) => {
+    let notipf = await notification_common.getTemplateInformation(
+      template_code,
+      "EML"
+    );
+
+    if (!notipf) return resolve(false);
+
+    let receivers = await common.formatReceiver(email_address, "EML");
+    let members_with_lang =
+      receivers &&
+        receivers.members_lang &&
+        receivers.members_lang.length > 0
+        ? receivers.members_lang
+        : receivers.not_found;
+
+    if (members_with_lang.length > 0) {
+      let toSend = await common.formatEmailRecvContent(
+        members_with_lang,
+        notipf,
+        payload,
+        cc
+      );
+
+      await notification_common
+        .bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde)
+        .catch((err) => {
+          console.log("Send Email Error", err);
+        });
+
+      return resolve(true);
+    }
+  })
 }
