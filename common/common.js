@@ -1749,8 +1749,33 @@ async function validate_verify(reference) {
       }, raw: true
     });
 
-    if (otp_request.psotpsts == 'Y') return resolve(true);
-    else return resolve(false);
+    if (otp_request.psotpvld == 'N') return resolve(false);
+    else {
+      if (otp_request.psotpsts == 'Y') return resolve(true);
+      else return resolve(false);
+    }
+  });
+}
+
+async function mark_verification(reference) {
+  return new Promise(async (resolve, reject) => {
+    let otp_request = await pssysotp.findOne({
+      where: {
+        psotpref: reference
+      }, raw: true
+    });
+
+    if (otp_request) {
+      await pssysotp.update({
+        psotpvld: "Y"
+      }, {
+        where: {
+          id: otp_request.id
+        }
+      })
+
+      return resolve(true);
+    } else return resolve(false);
   });
 }
 
@@ -3573,6 +3598,7 @@ module.exports = {
   request_otp,
   verify_otp,
   validate_verify,
+  mark_verification,
   retrieveRecipientsBySegmentRules,
   writeImage,
   validateEmailFormat,

@@ -31,6 +31,7 @@ const pssysann = db.pssysann;
 const psmbrapp = db.psmbrapp;
 const pspasapl = db.pspasapl;
 const pspaspar = db.pspaspar;
+const usrlgnpf = db.usrlgnpf;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -2474,12 +2475,12 @@ exports.reset_password = async (req, res) => {
     } else verify = true;
   }
 
-  if (new_password || _.isEmpty('' + new_password)) {
+  if (!new_password || _.isEmpty('' + new_password)) {
     err_ind = true;
     errors.new_password = "FIELDISREQUIRED"
   }
 
-  if (confirm_password || _.isEmpty('' + confirm_password)) {
+  if (!confirm_password || _.isEmpty('' + confirm_password)) {
     err_ind = true;
     errors.confirm_password = "FIELDISREQUIRED";
   } else if (confirm_password != new_password) {
@@ -2517,6 +2518,9 @@ exports.reset_password = async (req, res) => {
                 psusrunm: user_profile.psusrunm
               }
             });
+
+            // Mark Verification Used
+            await common.mark_verification(reference);
 
             return returnSuccessMessage(req, 200, "PASSWORDRESET", res);
           }).catch(err => {

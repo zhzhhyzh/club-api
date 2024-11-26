@@ -34,7 +34,12 @@ module.exports = (sequelize, Sequelize) => {
         psotpsid: {
             type: Sequelize.STRING(1),
             defaultValue: "N",
-            // SMS Sent?
+            // Notification Sent?
+        },
+        psotpvld: {
+            type: Sequelize.STRING(1),
+            defaultValue: 'Y'
+            // OTP Valid?
         }
     }, { freezeTableName: true },
         {
