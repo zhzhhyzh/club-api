@@ -13,6 +13,8 @@ const psmbrapl = db.psmbrapl;
 const psmbrrmd = db.psmbrrmd;
 const psusrprf = db.psusrprf;
 const psrsvuid = db.psrsvuid;
+const pspaspar = db.pspaspar;
+const pspasapl = db.pspasapl;
 
 // Constant
 
