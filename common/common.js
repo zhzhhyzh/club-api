@@ -1741,6 +1741,19 @@ async function verify_otp(req, requester, type, otp) {
   });
 }
 
+async function validate_verify(reference) {
+  return new Promise(async (resolve, reject) => {
+    let otp_request = await pssysotp.findOne({
+      where: {
+        psotpref: reference
+      }, raw: true
+    });
+
+    if (otp_request.psotpsts == 'Y') return resolve(true);
+    else return resolve(false);
+  });
+}
+
 async function retrieveRecipientsBySegmentRules(segmentCode) {
   return new Promise(async (resolve, reject) => {
     await psnotsgp
@@ -3559,6 +3572,7 @@ module.exports = {
   removeFile,
   request_otp,
   verify_otp,
+  validate_verify,
   retrieveRecipientsBySegmentRules,
   writeImage,
   validateEmailFormat,

@@ -59,8 +59,8 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
                 psmbreml: psmbreml
             }, raw: true
         }).catch(err => console.log(err));
-        // If Member Exist then No need Send OTP
-        if (!member) return returnError(req, 500, "USERNOTFOUND", res);
+        // If Member Not Exist then No need Send OTP
+        if (!member) return returnSuccessMessage(req, 200, "OTPSENT", res);
 
         user_name = member.psmbrnme;
     } else {

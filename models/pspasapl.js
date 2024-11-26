@@ -72,6 +72,11 @@ module.exports = (sequelize, Sequelize) => {
       pspalrmk: {
         type: Sequelize.TEXT
         // Remarks
+      },
+      pspaldoc: {
+        type: Sequelize.STRING(255),
+        defaultValue: ""
+        // Payment Receipt
       }
     },
     { freezeTableName: true },

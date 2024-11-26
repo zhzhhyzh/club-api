@@ -20,6 +20,7 @@ const returnSuccessMessage = require("../common/successMessage");
 const common = require("../common/common");
 const notification_common = require("../common/notification_common");
 const connection = require("../common/db");
+const file_common = require("../common/file_common");
 
 // Input Validation
 
@@ -173,7 +174,7 @@ exports.findOne = async (req, res) => {
     });
     if (purchaser) {
       formatted.purchaser_name = purchaser.psmbrnme;
-      formatted.purchaser_id = purchaser.psmbruid;
+      formatted.purchaser_id = purchaser.psmbridn;
       formatted.purchaser_phone = purchaser.psmbrphn;
       formatted.purchaser_email = purchaser.psmbreml;
     } else {
@@ -226,6 +227,7 @@ exports.update = async (req, res) => {
   let contact_number = req.body.contact_number ? req.body.contact_number : "";
   let contact_email = req.body.contact_email ? req.body.contact_email : "";
   let company_name = req.body.company_name ? req.body.company_name : "";
+  let payment_receipt = req.body.payment_receipt ? req.body.payment_receipt : "";
 
   let errors = {};
   let err_ind = false;
@@ -289,6 +291,14 @@ exports.update = async (req, res) => {
     errors.company_name = "INVALIDVALUELENGTH&255"
   }
 
+  if (payment_receipt && !_.isEmpty('' + payment_receipt)) {
+    let file_object = await file_common.retrieve_document(payment_receipt);
+    if (!file_object) {
+      err_ind = true;
+      errors.payment_receipt = "ATTACHMENTNOTFOUND"
+    }
+  }
+
   if (err_ind) return returnError(req, 400, errors, res);
 
   let remarks = req.body.remarks ? req.body.remarks : "";
@@ -321,7 +331,8 @@ exports.update = async (req, res) => {
     pspalcpn: contact_person,
     pspalcpp: contact_number,
     pspalcpe: contact_email,
-    pspalrmk: req.body.remarks
+    pspalrmk: req.body.remarks,
+    pspaldoc: payment_receipt
   }, {
     where: {
       id: application.id
@@ -401,6 +412,9 @@ exports.update = async (req, res) => {
     approved = false;
   }
   await t.commit();
+
+  // Move File to Payment Folder
+  await file_common.move_document(payment_receipt, 11);
 
   let applicant = await psmbrprf.findOne({
     where: {
