@@ -371,7 +371,7 @@ exports.update = async (req, res) => {
           psappref: uuidv4(),
           psappsrf: short_refn,
           psapptyp: "P",
-          psappdat: await common.formatDate(application.pspaldat, "-"),
+          psappdat: application.pspaldat, //await common.formatDate(application.pspaldat, "-"),
           psextref: application_reference
         }, { transaction: t }).catch(err => {
           console.log("Create Appointment Error", err);
@@ -423,7 +423,7 @@ exports.update = async (req, res) => {
     // Send Approved Message -- Email
     await sendEmail([application.pspalcpe], "PASSAPLAPV", {
       pspalcpn: application.pspalcpn,
-      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
       psappsrf: application.pspalrnm,
       pax: participants.length,
       pspalprd: pass_description
@@ -432,7 +432,7 @@ exports.update = async (req, res) => {
     // Send Push Notification -- Push Notification
     await sendPush([applicant.psmbreml], "PASSAPLAPV", {
       pspalcpn: applicant.psmbrnme,
-      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
       psappsrf: application.pspalrnm,
       pax: participants.length,
       pspalprd: pass_description,
@@ -455,7 +455,7 @@ exports.update = async (req, res) => {
         // Send Push Notification
         await sendPush([member.psmbreml], "PASSAPPCFM", {
           psmbrnme: member.psmbrnme,
-          pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+          pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
           psappsrf: short_refn,
           pspalprd: pass_description
         });
@@ -466,14 +466,14 @@ exports.update = async (req, res) => {
     if (email_addresses.length > 0) {
       await sendEmail(email_addresses, "PASSAPPCFM", {
         psmbrnme: application.pspalcpn,
-        pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+        pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
         psappsrf: short_refn,
         pspalprd: pass_description
       }, application.pspalcpe);
     } else {
       await sendEmail([application.pspalcpe], "PASSAPPCFM", {
         psmbrnme: application.pspalcpn,
-        pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+        pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
         psappsrf: short_refn,
         pspalprd: pass_description
       });
@@ -483,7 +483,7 @@ exports.update = async (req, res) => {
     // Send Rejected Message -- Email
     await sendEmail([application.pspalcpe], "PASSAPLREJ", {
       pspalcpn: application.pspalcpn,
-      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
       pspalref: application.pspalrnm,
       pax: participants.length
     }, applicant.psmbreml);
@@ -491,7 +491,7 @@ exports.update = async (req, res) => {
     // Send Push Notification -- Push Notification
     await sendPush([applicant.psmbreml], "PASSAPLREJ", {
       psmbrnme: applicant.psmbrnme,
-      pspasdat: await common.formatDateTime(new Date(application.pspaldat), "12"),
+      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
       pspalref: application.pspalrnm,
       pax: participants.length
     });
