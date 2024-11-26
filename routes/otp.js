@@ -61,8 +61,9 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
         }).catch(err => console.log(err));
         // If Member Not Exist then No need Send OTP
         if (!member) return returnSuccessMessage(req, 200, "OTPSENT", res);
-
-        user_name = member.psmbrnme;
+        if (member && member.psmbrsal)
+            user_name = member.psmbrsal + " " + member.psmbrnme;
+        else user_name = member.psmbrnme;
     } else {
         if (!req.user || _.isEmpty(req.user.psmbruid)) return returnError(req, 408, "UNAUTHORIZED", res);
         // Purge Account
@@ -168,7 +169,7 @@ router.post("/request_otp", authenticateRouteOptional, async (req, res) => {
             let notipf = await notification_common.getTemplateInformation(template_name, "EML");
             if (notipf) {
                 let receivers = await common.formatReceiver([requester], "EML");
-                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
+                let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.members_lang : receivers.not_found;
 
                 if (members_with_lang.length > 0) {
                     let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });

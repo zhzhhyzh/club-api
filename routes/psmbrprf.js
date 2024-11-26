@@ -157,4 +157,9 @@ router.post("/update_app_language", authenticateRoute, psmbrprf.update_app_langu
 // @access  Private
 router.get("/appointment_history", authenticateRoute, psmbrprf.appointment_history);
 
+// @route   POST api/psmbrprf/reset_password
+// @desc    Reset Password
+// @access  Private
+router.post("/reset_password", psmbrprf.reset_password);
+
 module.exports = router;
