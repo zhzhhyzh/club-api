@@ -106,10 +106,9 @@ function upcoming_appointment(member_id) {
           });
 
           if (pass_obj) {
-            purpose = "" + pass_obj.pspasdsc + "(" + pass.pspalrnm + ")"
+            purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
 
             appointment_date = new Date(pass.pspaldat);
-            appointment_date = await common.formatDate(appointment_date, "-");
             key = appointment.psextref;
           }
         }
