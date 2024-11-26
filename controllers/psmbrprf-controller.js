@@ -765,6 +765,12 @@ exports.home = async (req, res) => {
 exports.get_header_information = async (req, res) => {
   let data = {};
 
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid
+    }, raw: true
+  });
+
   // Find Current Tier
   let member_tier = await member_common.member_current_tier(req.user.psmbruid);
   if (member_tier) {
@@ -793,6 +799,67 @@ exports.get_header_information = async (req, res) => {
   });
 
   data.pending_payment_count = member_orders;
+
+  // Find Pending Pass Application
+  let pass_application = await pspasapl.findAll({
+    where: {
+      psmbruid: req.user.psmbruid,
+      pspalsts: { [Op.notIn]: ['REJ', 'CNL'] }
+    }, raw: true, limit: 1, order: [['id', 'desc']]
+  });
+  if (pass_application && pass_application.length > 0) pass_application = pass_application[0];
+
+  if (pass_application) {
+    // Check Date
+    let pass_date = new Date(pass_application.pspaldat);
+    pass_date.setHours(0, 0, 0, 0)
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (pass_date.getTime() < today.getTime()) {
+      // Get Pass Description
+      let product = await pspaspar.findOne({
+        where: {
+          pspascde: pass_application.pspalprd
+        }, raw: true, attributes: ['pspasdsc', 'pspaslds']
+      });
+
+      // Get Status Description
+      let description = await common.retrieveSpecificGenCodes(req, "APRV", pass_application.pspalsts);
+
+      data.pass_application = {
+        reference: pass_application.pspalrnm,
+        status: description && description.prgedesc ? description.prgedesc : pass_application.pspalsts,
+        selected_date: await common.formatDate(pass_application.pspaldat, "-"),
+        selected_pass: product && product.pspasdsc ? member.psmbrpln == '1' ? product.pspasdsc : product.pspaslds : "",
+        pass_code: pass_application.pspalprd
+      }
+    } else data.pass_application = {};
+  } else data.pass_application = {};
+
+  // Find Tier Expiry
+  let last_tier_date = member.psmbrtad;
+  data.tier_start_date = await common.formatDate(last_tier_date, "-");
+
+  // Find Tier
+  let tier = await pstiepar.findOne({
+    where: {
+      pstiecde: member.psmbrtyp
+    }, raw: true
+  });
+
+  if (tier && tier.pstievfq != 999) {
+    let date = new Date(last_tier_date);
+    if (tier.pstievtm == 'MTH') {
+      date.setMonth(date.getMonth() + parseInt(tier.pstievfq));
+    } else if (tier.pstievtm == 'YRS') {
+      date.setFullYear(date.getFullYear() + parseInt(tier.pstievfq))
+    } else {
+      date.setDate(date.getDate() + parseInt(tier.pstievfq));
+    }
+    data.tier_expiry_date = await common.formatDate(date, "-");
+  } else date.tier_expiry_date = "-"
+
   return returnSuccess(200, data, res);
 }
 
