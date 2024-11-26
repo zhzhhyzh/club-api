@@ -40,26 +40,41 @@ exports.list = async (req, res) => {
     option.pspalsts = req.query.status
   }
 
-  if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {
-    let from_date = new Date(req.query.from_date);
-    from_date.setHours(0, 0, 0, 0);
-    if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
-      let to_date = new Date(req.query.to_date);
-      to_date.setHours(23, 59, 59, 999)
+  // if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {
+  //   let from_date = new Date(req.query.from_date);
+  //   from_date.setHours(0, 0, 0, 0);
+  //   if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+  //     let to_date = new Date(req.query.to_date);
+  //     to_date.setHours(23, 59, 59, 999)
 
-      option.pspalstd = {
-        [Op.and]: [
-          { [Op.gte]: from_date },
-          { [Op.lte]: to_date }
-        ]
-      }
-    } else option.pspalstd = { [Op.gte]: from_date }
-  } else if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
-    let to_date = new Date(req.query.to_date);
-    to_date.setHours(23, 59, 59, 999)
+  //     option.pspalstd = {
+  //       [Op.and]: [
+  //         { [Op.gte]: from_date },
+  //         { [Op.lte]: to_date }
+  //       ]
+  //     }
+  //   } else option.pspalstd = { [Op.gte]: from_date }
+  // } else if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+  //   let to_date = new Date(req.query.to_date);
+  //   to_date.setHours(23, 59, 59, 999)
 
-    option.pspalstd = { [Op.lte]: to_date }
+  //   option.pspalstd = { [Op.lte]: to_date }
+  // }
+  if (req.query.selected_date && !_.isEmpty('' + req.queyr.selected_date)) {
+    let selected_date = new Date(req.query.selected_date);
+    let selected_date_end = new Date(selected_date);
+    selected_date.setHours(0, 0, 0, 0);
+    selected_date_end.setHours(23, 59, 59, 999);
+
+    option.pspalstd = {
+      [Op.and]: [
+        { [Op.gte]: selected_date },
+        { [Op.lte]: selected_date_end }
+      ]
+    }
   }
+
+  if (req.query.pass_type && !_.isEmpty('' + req.query.pass_type)) option.pspalprd = req.query.pass_type;
 
   if (req.query.search && !_.isEmpty('' + req.query.search)) {
     let members = await psmbrprf.findAll({
@@ -133,6 +148,15 @@ exports.list = async (req, res) => {
       else newObj.approver = obj.pspalapv;
     }
     newObj.selected_date = await common.formatDateTime(obj.pspaldat, "12");
+    newObj.applied_date = await common.formatDateTime(obj.createdAt, "12");
+
+    let participant_count = await pspaspac.count({
+      where: {
+        pspalref: obj.pspalref
+      }
+    });
+    if (participant_count) newObj.participant_count = parseInt(participant_count);
+    else participant_count = 1;
 
     let pass = await pspaspar.findOne({
       where: {

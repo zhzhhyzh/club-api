@@ -779,6 +779,9 @@ exports.get_header_information = async (req, res) => {
 
   // Find Active Booking
   let member_booking = await member_common.upcoming_appointment(req.user.psmbruid);
+  if (member_booking) {
+    member_booking.appointment_date = await common.formatDate(member_booking.appointment_date, "-")
+  }
   data.member_booking = member_booking;
 
   // Find Application Status
