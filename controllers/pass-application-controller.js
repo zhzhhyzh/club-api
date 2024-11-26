@@ -242,10 +242,7 @@ exports.update = async (req, res) => {
     }
   }
 
-  if (!selected_date || _.isEmpty('' + selected_date)) {
-    err_ind = true;
-    errors.selected_date = "FIELDISREQUIRED"
-  } else {
+  if (selected_date && !_.isEmpty('' + selected_date)) {
     selected_date = new Date(selected_date);
     let today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -259,36 +256,32 @@ exports.update = async (req, res) => {
     else selected_date.setHours(0, 0, 0, 0);
   }
 
-  if (!contact_name || _.isEmpty('' + contact_name)) {
-    err_ind = true;
-    errors.contact_name = "FIELDISREQUIRED"
-  } else if (contact_name.length > 255) {
-    err_ind = true;
-    errors.contact_name = "INVALIDVALUELENGTH&255"
+  if (contact_name && !_.isEmpty('' + contact_name)) {
+    if (contact_name.length > 255) {
+      err_ind = true;
+      errors.contact_name = "INVALIDVALUELENGTH&255"
+    }
   }
 
-  if (!contact_number || _.isEmpty('' + contact_number)) {
-    err_ind = true;
-    errors.contact_number = "FIELDISREQUIRED"
-  } else if (contact_number.length > 25) {
-    err_ind = true;
-    errors.contact_number = "INVALIDVALUELENGTH&25"
+  if (contact_number && !_.isEmpty('' + contact_number)) {
+    if (contact_number.length > 25) {
+      err_ind = true;
+      errors.contact_number = "INVALIDVALUELENGTH&25"
+    }
   }
 
-  if (!contact_email || _.isEmpty('' + contact_email)) {
-    err_ind = true;
-    errors.contact_email = "FIELDISREQUIRED"
-  } else if (contact_email.length > 255) {
-    err_ind = true;
-    errors.contact_email = "INVALIDVALUELENGTH&255"
+  if (contact_email && !_.isEmpty('' + contact_email)) {
+    if (contact_email.length > 255) {
+      err_ind = true;
+      errors.contact_email = "INVALIDVALUELENGTH&255"
+    }
   }
 
-  if (!company_name || _.isEmpty('' + company_name)) {
-    err_ind = true;
-    errors.company_name = "FIELDISREQUIRED"
-  } else if (company_name.length > 255) {
-    err_ind = true;
-    errors.company_name = "INVALIDVALUELENGTH&255"
+  if (company_name && !_.isEmpty('' + company_name)) {
+    if (company_name.length > 255) {
+      err_ind = true;
+      errors.company_name = "INVALIDVALUELENGTH&255"
+    }
   }
 
   if (payment_receipt && !_.isEmpty('' + payment_receipt)) {
@@ -322,18 +315,21 @@ exports.update = async (req, res) => {
 
   const t = await connection.sequelize.transaction();
 
-  await pspasapl.update({
+  let update_option = {
     pspalsts: status,
     pspalapv: req.user.psusrunm,
-    pspalarm: remarks,
-    pspalcnm: company_name,
-    pspaldat: selected_date,
-    pspalcpn: contact_person,
-    pspalcpp: contact_number,
-    pspalcpe: contact_email,
-    pspalrmk: req.body.remarks,
-    pspaldoc: payment_receipt
-  }, {
+    pspalarm: remarks
+  }
+
+  if (company_name && !_.isEmpty('' + company_name)) update_option.pspalcnm = company_name;
+  if (selected_date && !_.isEmpty('' + selected_date)) update_option.pspaldat = selected_date;
+  if (contact_name && !_.isEmpty('' + contact_name)) update_option.pspalcpn = contact_name;
+  if (contact_number && !_.isEmpty('' + contact_number)) update_option.pspalcpp = contact_number;
+  if (contact_email && !_.isEmpty('' + contact_email)) update_option.pspalcpe = contact_email;
+  if (req.body.remarks && !_.isEmpty('' + req.body.remarks)) update_option.pspalrmk = req.body.remarks;
+  if (payment_receipt && !_.isEmpty('' + payment_receipt)) update_option.pspaldoc = payment_receipt;
+
+  await pspasapl.update(update_option, {
     where: {
       id: application.id
     }, transaction: t
@@ -414,7 +410,8 @@ exports.update = async (req, res) => {
   await t.commit();
 
   // Move File to Payment Folder
-  await file_common.move_document(payment_receipt, 11);
+  if (payment_receipt && !_.isEmpty('' + payment_receipt))
+    await file_common.move_document(payment_receipt, 11);
 
   let applicant = await psmbrprf.findOne({
     where: {
@@ -715,7 +712,7 @@ exports.pass_application = async (req, res) => {
 
     await pspaspac.create({
       pspalref: reference,
-      psmbruid: member.psmbruid,
+      psmbruid: member && member.psmbruid ? member.psmbruid : "",
       pspacnme: participant.name,
       pspaceml: participant.email_address,
       pspacphn: participant.phone_number,
