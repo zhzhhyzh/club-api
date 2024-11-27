@@ -167,6 +167,11 @@ router.get("/pass_appointment", authenticateRoute, psmbrprf.pass_appointment);
 // @access  Private
 router.get("/class_appointment", authenticateRoute, psmbrprf.class_appointment);
 
+// @route   POST api/psmbrprf/cancel_appointment
+// @desc    Cancel Appointment
+// @access  Private
+router.post("/cancel_appointment", authenticateRoute, psmbrprf.cancel_appointment);
+
 // @route   POST api/psmbrprf/reset_password
 // @desc    Reset Password
 // @access  Private
