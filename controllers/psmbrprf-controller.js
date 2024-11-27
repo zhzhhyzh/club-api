@@ -32,6 +32,7 @@ const psmbrapp = db.psmbrapp;
 const pspasapl = db.pspasapl;
 const pspaspar = db.pspaspar;
 const usrlgnpf = db.usrlgnpf;
+const pspaspac = db.pspaspac;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -819,7 +820,7 @@ exports.get_header_information = async (req, res) => {
     let today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    if (pass_date.getTime() < today.getTime()) {
+    if (pass_date.getTime() >= today.getTime()) {
       // Get Pass Description
       let product = await pspaspar.findOne({
         where: {
@@ -861,7 +862,7 @@ exports.get_header_information = async (req, res) => {
       date.setDate(date.getDate() + parseInt(tier.pstievfq));
     }
     data.tier_expiry_date = await common.formatDate(date, "-");
-  } else date.tier_expiry_date = "-"
+  } else data.tier_expiry_date = "-"
 
   return returnSuccess(200, data, res);
 }
@@ -2271,7 +2272,7 @@ exports.appointment_history = async (req, res) => {
         let to_time = await common.format_time_string(cls.pstrctot);
         appointment_date = new Date(pstrcdat);
         appointment_date = await common.formatDate(appointment_date, "-");
-        appointment_date = appointment_date + "(" + from_time + " - " + to_time + ")";
+        appointment_date = appointment_date + " (" + from_time + " - " + to_time + ")";
       }
 
       key = cls.pstrcref;
@@ -2291,7 +2292,7 @@ exports.appointment_history = async (req, res) => {
         });
 
         if (pass_obj) {
-          purpose = "" + pass_obj.pspasdsc + "(" + pass.pspalrnm + ")"
+          purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
 
           appointment_date = new Date(pass.pspaldat);
           appointment_date = await common.formatDate(appointment_date, "-");
@@ -2302,10 +2303,12 @@ exports.appointment_history = async (req, res) => {
 
     obj.description = purpose;
     let formatted = {
-      appointment_ref: obj.psappref,
+      reference: obj.psappref,
+      appointment_reference: obj.psappsrf,
       description: purpose,
       key: key,
-      appointmenet_date: appointment_date
+      appointmenet_date: appointment_date,
+      type: obj.psapptyp
     }
     newRows.push(formatted);
   }
@@ -2314,13 +2317,14 @@ exports.appointment_history = async (req, res) => {
   else return returnSuccess(200, { total: 0, data: [] }, res);
 }
 
-exports.view_appointment_detail = async (req, res) => {
-  let appointment_ref = req.query.appointment_ref ? req.query.appointment_ref : "";
-  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res); l
+exports.pass_appointment = async (req, res) => {
+  let appointment_ref = req.query.reference ? req.query.reference : "";
+  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res);
 
   let appointment = await psmbrapp.findOne({
     where: {
-      psappref: appointment_ref
+      psappref: appointment_ref,
+      psapptyp: "P"
     }, raw: true
   });
 
@@ -2330,25 +2334,8 @@ exports.view_appointment_detail = async (req, res) => {
     let purpose = "";
     let key = "";
     let formatted = {};
-    if (appointment.psapptyp == 'C') {
-      // Get Class Information
-      let cls = await pstrcpar.findOne({
-        where: {
-          pstrcref: appointment.psextref,
-        }, raw: true
-      });
 
-      if (cls) {
-        let from_time = await common.format_time_string(cls.pstrcfrt);
-        let to_time = await common.format_time_string(cls.pstrctot);
-        appointment_date = new Date(pstrcdat);
-        appointment_date = await common.formatDate(appointment_date, "-");
-        formatted.appointment_date = appointment_date + "(" + from_time + " - " + to_time + ")";
-        formatted.purpose = cls.pstrcdsc;
-        formatted.coach = cls.pstrcins;
-        formatted.venue = cls.pstrcven;
-      }
-    } else {
+    if (appointment.psextref) {
       // Get Pass Information
       let pass = await pspasapl.findOne({
         where: {
@@ -2364,15 +2351,12 @@ exports.view_appointment_detail = async (req, res) => {
         });
 
         if (pass_obj) {
-          purpose = "" + pass_obj.pspasdsc + "(" + pass.pspalrnm + ")"
-
-          appointment_date = new Date(pass.pspaldat);
-          formatted.appointment_date = await common.formatDate(appointment_date, "-");
+          purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
 
           // Get Participants
-          let participants = await pspalpac.findAll({
+          let participants = await pspaspac.findAll({
             where: {
-              pspalref: application.pspalref
+              pspalref: pass.pspalref
             }, raw: true
           });
 
@@ -2401,15 +2385,85 @@ exports.view_appointment_detail = async (req, res) => {
 
           formatted.participants = formatted_participants;
 
+          // Get Application Information
+          let application = await pspasapl.findOne({
+            where: {
+              pspalref: pass.pspalref
+            }, raw: true
+          });
+          if (application) {
+            formatted.contact_person = application.pspalcpn;
+            formatted.contact_number = application.pspalcpp;
+            formatted.contact_email = application.pspalcpe;
+            formatted.company_name = application.pspalcnm;
+          } else {
+            formatted.contact_person = "";
+            formatted.contact_number = "";
+            formatted.contact_email = "";
+            formatted.company_name = "";
+          }
+
           key = appointment.psextref;
         }
       }
+
     }
 
     return returnSuccess(200, {
       key: key,
       purpose: purpose,
-      appointment_date: appointment_date,
+      appointment_date: await common.formatDate(appointment_date, "-"),
+      type: appointment.psapptyp,
+      appointment_ref: appointment.psappsrf,
+      participants: formatted.participants,
+      data: formatted
+    }, res)
+  }
+}
+
+exports.class_appointment = async (req, res) => {
+  let appointment_ref = req.query.reference ? req.query.reference : "";
+  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res);
+
+  let appointment = await psmbrapp.findOne({
+    where: {
+      psappref: appointment_ref,
+      psapptyp: "C"
+    }, raw: true
+  });
+
+  if (!appointment) return returnError(req, 500, "NORECORDFOUND", res);
+  else {
+    let appointment_date = "";
+    let purpose = "";
+    let key = "";
+    let formatted = {};
+
+    if (appointment.psextref) {
+      // Get Class Information
+      let cls = await pstrcpar.findOne({
+        where: {
+          pstrcref: appointment.psextref,
+        }, raw: true
+      });
+
+      if (cls) {
+        let from_time = await common.format_time_string(cls.pstrcfrt);
+        let to_time = await common.format_time_string(cls.pstrctot);
+        appointment_date = new Date(pstrcdat);
+        appointment_date = await common.formatDate(appointment_date, "-");
+        formatted.appointment_date = appointment_date + "(" + from_time + " - " + to_time + ")";
+        formatted.purpose = cls.pstrcdsc;
+        formatted.coach = cls.pstrcins;
+        formatted.venue = cls.pstrcven;
+      }
+
+    }
+
+    return returnSuccess(200, {
+      key: key,
+      purpose: purpose,
+      appointment_date: await common.formatDate(appointment_date, "-"),
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
       data: formatted

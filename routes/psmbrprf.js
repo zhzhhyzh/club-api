@@ -157,6 +157,16 @@ router.post("/update_app_language", authenticateRoute, psmbrprf.update_app_langu
 // @access  Private
 router.get("/appointment_history", authenticateRoute, psmbrprf.appointment_history);
 
+// @route   POST api/psmbrprf/pass_appointment
+// @desc    Get Pass Appointment
+// @access  Private
+router.get("/pass_appointment", authenticateRoute, psmbrprf.pass_appointment);
+
+// @route   POST api/psmbrprf/class_appointment
+// @desc    Get Class Appointment
+// @access  Private
+router.get("/class_appointment", authenticateRoute, psmbrprf.class_appointment);
+
 // @route   POST api/psmbrprf/reset_password
 // @desc    Reset Password
 // @access  Private
