@@ -2419,6 +2419,9 @@ exports.pass_appointment = async (req, res) => {
 
     }
 
+    // Get Status Description
+    let status = await common.retrieveSpecificGenCodes(req, "APPMSTS", appointment.psappsts);
+
     return returnSuccess(200, {
       key: key,
       purpose: purpose,
@@ -2426,6 +2429,7 @@ exports.pass_appointment = async (req, res) => {
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
       participants: formatted.participants,
+      status: status && status.prgedesc ? status.prgedesc : appointment.psappsts
     }, res)
   }
 }
@@ -2469,12 +2473,16 @@ exports.class_appointment = async (req, res) => {
 
     }
 
+    // Get Status Description
+    let status = await common.retrieveSpecificGenCodes(req, "APPMSTS", appointment.psappsts);
+
     return returnSuccess(200, {
       key: key,
       purpose: purpose,
       appointment_date: await common.formatDate(appointment_date, "-"),
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
+      status: status && status.prgedesc ? status.prgedesc : appointment.psappsts
     }, res)
   }
 }
