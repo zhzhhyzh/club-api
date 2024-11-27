@@ -2257,8 +2257,8 @@ exports.appointment_history = async (req, res) => {
     let purpose = "";
     let appointment_date = "";
     let key = "";
-    let start_time = "";
-    let end_time = "";
+    let from_time = "";
+    let to_time = "";
     if (obj.psapptyp == 'C') {
       // Get Class Information
       let cls = await pstrcpar.findOne({
@@ -2270,13 +2270,11 @@ exports.appointment_history = async (req, res) => {
       if (cls) {
         purpose = cls.pstrcdsc
 
-        let from_time = await common.format_time_string(cls.pstrcfrt);
-        let to_time = await common.format_time_string(cls.pstrctot);
+        from_time = await common.format_time_string(cls.pstrcfrt);
+        to_time = await common.format_time_string(cls.pstrctot);
         appointment_date = new Date(pstrcdat);
         appointment_date = await common.formatDate(appointment_date, "-");
         appointment_date = appointment_date + " (" + from_time + " - " + to_time + ")";
-        start_time = from_time;
-        end_time = to_time;
       }
 
       key = cls.pstrcref;
@@ -2313,8 +2311,8 @@ exports.appointment_history = async (req, res) => {
       key: key,
       appointmenet_date: appointment_date,
       type: obj.psapptyp,
-      start_time,
-      end_time
+      from_time,
+      to_time
     }
     newRows.push(formatted);
   }
