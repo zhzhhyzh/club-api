@@ -3556,7 +3556,7 @@ async function format_time_string(value) {
     // Convert to 12-hour format (0 and 12 are special cases)
     const formattedHours = hours % 12 || 12;
 
-    return resolve(formattedHours + ":" + minutes + ":" + period);
+    return resolve(_.padStart(formattedHours, 2, '0') + ":" + _.padStart(minutes, 2, '0') + " " + period);
   })
 }
 

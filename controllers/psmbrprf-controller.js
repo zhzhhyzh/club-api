@@ -2269,16 +2269,29 @@ exports.appointment_history = async (req, res) => {
 
       if (cls) {
         purpose = cls.pstrcdsc
+        cls.pstrcfrt = _.padStart(cls.pstrcfrt, 2, '0');
+        cls.pstrctot = _.padStart(cls.pstrctot, 2, '0');
 
         from_time = await common.format_time_string(cls.pstrcfrt);
         to_time = await common.format_time_string(cls.pstrctot);
-        appointment_date = new Date(pstrcdat);
-        appointment_date = await common.formatDate(appointment_date, "-");
-        appointment_date = appointment_date + " (" + from_time + " - " + to_time + ")";
+        appointment_date = new Date(cls.pstrcdat);
+
+        obj.venue = cls.pstrcven;
+        if (obj.venue && !_.isEmpty('' + obj.venue)) {
+          let description = await common.retrieveSpecificGenCodes(req, 'TRNVEN', obj.venue)
+          if (description && !_.isEmpty('' + description.prgedesc)) obj.venue = description.prgedesc
+        }
+        obj.instructor = cls.pstrcins;
+
+        // appointment_date = await common.formatDate(appointment_date, "-");
+        // appointment_date = appointment_date + " (" + from_time + " - " + to_time + ")";
       }
 
       key = cls.pstrcref;
     } else {
+      obj.venue = "";
+      obj.instructor = "";
+
       // Get Pass Information
       let pass = await pspasapl.findOne({
         where: {
@@ -2297,7 +2310,7 @@ exports.appointment_history = async (req, res) => {
           purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
 
           appointment_date = new Date(pass.pspaldat);
-          appointment_date = await common.formatDate(appointment_date, "-");
+          // appointment_date = await common.formatDate(appointment_date, "-");
           key = obj.psextref;
         }
       }
@@ -2318,7 +2331,9 @@ exports.appointment_history = async (req, res) => {
       from_time,
       to_time,
       status: obj.psappsts,
-      status_description: status && status.prgedesc ? status.prgedesc : obj.psappsts
+      status_description: status && status.prgedesc ? status.prgedesc : obj.psappsts,
+      venue: obj.venue,
+      instructor: obj.instructor
     }
 
     newRows.push(formatted);
@@ -2464,14 +2479,24 @@ exports.class_appointment = async (req, res) => {
       if (cls) {
         let from_time = await common.format_time_string(cls.pstrcfrt);
         let to_time = await common.format_time_string(cls.pstrctot);
+        cls.pstrcfrt = _.padStart(cls.pstrcfrt, 2, '0');
+        cls.pstrctot = _.padStart(cls.pstrctot, 2, '0');
+
         appointment_date = new Date(pstrcdat);
         appointment_date = await common.formatDate(appointment_date, "-");
-        formatted.appointment_date = appointment_date + "(" + from_time + " - " + to_time + ")";
+        formatted.appointment_date = appointment_date;
+
         formatted.purpose = cls.pstrcdsc;
         formatted.coach = cls.pstrcins;
         formatted.venue = cls.pstrcven;
-      }
+        formatted.from_time = from_time;
+        formatted.to_time = to_time;
 
+        if (formatted.venue && !_.isEmpty('' + formatted.venue)) {
+          let description = await common.retrieveSpecificGenCodes(req, 'TRNVEN', formatted.venue)
+          if (description && !_.isEmpty('' + description.prgedesc)) formatted.venue = description.prgedesc
+        }
+      }
     }
 
     // Get Status Description
@@ -2483,7 +2508,11 @@ exports.class_appointment = async (req, res) => {
       appointment_date: await common.formatDate(appointment_date, "-"),
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
-      status: status && status.prgedesc ? status.prgedesc : appointment.psappsts
+      status: status && status.prgedesc ? status.prgedesc : appointment.psappsts,
+      from_time: formatted.from_time,
+      to_time: formatted.to_time,
+      coach: formatted.coach,
+      venue: formatted.venue
     }, res)
   }
 }
