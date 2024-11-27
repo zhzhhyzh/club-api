@@ -8,6 +8,8 @@ const { v4: uuidv4 } = require("uuid");
 const pstrcpar = db.pstrcpar;
 const pstrcpcr = db.pstrcpcr;
 const psmbrprf = db.psmbrprf;
+const psmbrapp = db.psmbrapp;
+
 // Common Function
 const Op = db.Sequelize.Op;
 const returnError = require('../common/error.js');
@@ -168,9 +170,22 @@ exports.book_class = async (req, res) => {
           pstrccap: current_training_class_count
         };
 
+        let short_refn = await generate_short_ref();
         await pstrcpar.update(update_trcpar, {
           where: { id: training_class.id }
         }).then(async () => {
+          // Create Appointment
+          await psmbrapp.create({
+            psmbruid: member.psmbruid,
+            psappref: uuidv4(),
+            psappsrf: short_refn,
+            psapptyp: "C",
+            psappdat: training_class.pstrcdat,
+            psextref: training_class.pstrcref
+          }).catch(err => {
+            console.log("Create Appointment Error", err);
+          });
+
           // Push Notification
           let notipf = await notification_common.getTemplateInformation(
             "TRNCONFIRM",
@@ -760,4 +775,33 @@ exports.delete = (req, res) => {
     console.log(err);
     return returnError(req, 500, "UNEXPECTEDERROR", res);
   });
+}
+
+function generate_short_ref() {
+  return new Promise(async (resolve, reject) => {
+    let short_uid_char = await common.generateRandomLetterNum(4, "U");
+    let short_uid_numb = await common.generateRandomLetterNum(4, "N");
+
+    let dup_check = await psmbrapp.findOne({
+      where: {
+        psappsrf: short_uid_char + "-" + short_uid_numb
+      }, raw: true
+    });
+    let formatted = short_uid_char + "-" + short_uid_numb;
+    while (dup_check) {
+      dup_check = await psmbrapp.findOne({
+        where: {
+          psappsrf: formatted
+        }, raw: true
+      });
+      if (!dup_check) break;
+      else {
+        let short_uid_char = await common.generateRandomLetterNum(4, "U");
+        let short_uid_numb = await common.generateRandomLetterNum(4, "N");
+        formatted = short_uid_char + "-" + short_uid_numb;
+      }
+    }
+
+    return resolve(formatted)
+  })
 }
