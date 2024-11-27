@@ -2560,7 +2560,8 @@ exports.cancel_appointment = async (req, res) => {
 
   let appointment = await psmbrapp.findOne({
     where: {
-      psappref: appointment_ref
+      psappref: appointment_ref,
+      psmbruid: req.user.psmbruid
     }, raw: true
   });
 
