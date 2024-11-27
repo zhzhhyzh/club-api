@@ -2431,14 +2431,16 @@ exports.pass_appointment = async (req, res) => {
           }
 
           // Check if Allow to cancel
-          let selected_date = new Date(appointment_date);
-          selected_date.setHours(0, 0, 0, 0);
-          let today = new Date();
-          today.setHours(0, 0, 0, 0);
+          if (appointment.psappsts == 'B') {
+            let selected_date = new Date(appointment_date);
+            selected_date.setHours(0, 0, 0, 0);
+            let today = new Date();
+            today.setHours(0, 0, 0, 0);
 
-          let hours_difference = await common.get_hours_difference(selected_date, today);
-          if (hours_difference < parseInt(pass_obj.pspascdv)) formatted.allow_cancel = false;
-          else formatted.allow_cancel = true;
+            let hours_difference = await common.get_hours_difference(selected_date, today);
+            if (hours_difference < parseInt(pass_obj.pspascdv)) formatted.allow_cancel = false;
+            else formatted.allow_cancel = true;
+          } else formatted.allow_cancel = false;
 
           key = appointment.psextref;
         }
@@ -2458,7 +2460,7 @@ exports.pass_appointment = async (req, res) => {
       participants: formatted.participants,
       status: appointment.psappsts,
       status_description: status && status.prgedesc ? status.prgedesc : appointment.psappsts,
-      allow_cancel: formatted.allow_cancel,
+      allow_cancel: formatted.allow_cancel ? "Y" : "N",
       contact_person: formatted.contact_person,
       contact_number: formatted.contact_number,
       contact_email: formatted.contact_email,
@@ -2515,15 +2517,18 @@ exports.class_appointment = async (req, res) => {
           if (description && !_.isEmpty('' + description.prgedesc)) formatted.venue = description.prgedesc
         }
 
-        let selected_date = new Date(appointment_date);
-        let selected_time = _.padStart(cls.pstrcfrt, 2, '0');
-        const hours = parseInt(selected_time.slice(0, 2), 10);
-        const minutes = selected_time.slice(2);
-        selected_date.setHours(hours, minutes, 0, 0);
+        // Check if Allow to Cancel
+        if (appointment.psappsts == 'P') {
+          let selected_date = new Date(appointment_date);
+          let selected_time = _.padStart(cls.pstrcfrt, 2, '0');
+          const hours = parseInt(selected_time.slice(0, 2), 10);
+          const minutes = selected_time.slice(2);
+          selected_date.setHours(hours, minutes, 0, 0);
 
-        let hours_difference = await common.get_hours_difference(selected_date);
-        if (hours_difference < 24) formatted.allow_cancel = false;
-        else formatted.allow_cancel = true;
+          let hours_difference = await common.get_hours_difference(selected_date);
+          if (hours_difference < 24) formatted.allow_cancel = false;
+          else formatted.allow_cancel = true;
+        } else formatted.allow_cancel = false;
       }
     }
 
