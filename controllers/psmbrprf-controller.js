@@ -2356,7 +2356,7 @@ exports.pass_appointment = async (req, res) => {
 
   if (!appointment) return returnError(req, 500, "NORECORDFOUND", res);
   else {
-    let appointment_date = "";
+    let appointment_date = appointment.psappdat;
     let purpose = "";
     let key = "";
     let formatted = {};
@@ -2417,6 +2417,7 @@ exports.pass_appointment = async (req, res) => {
               pspalref: pass.pspalref
             }, raw: true
           });
+
           if (application) {
             formatted.contact_person = application.pspalcpn;
             formatted.contact_number = application.pspalcpp;
@@ -2428,6 +2429,16 @@ exports.pass_appointment = async (req, res) => {
             formatted.contact_email = "";
             formatted.company_name = "";
           }
+
+          // Check if Allow to cancel
+          let selected_date = new Date(appointment_date);
+          selected_date.setHours(0, 0, 0, 0);
+          let today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          let hours_difference = await common.get_hours_difference(selected_date, today);
+          if (hours_difference < parseInt(pass_obj.pspascdv)) formatted.allow_cancel = false;
+          else formatted.allow_cancel = true;
 
           key = appointment.psextref;
         }
@@ -2445,7 +2456,13 @@ exports.pass_appointment = async (req, res) => {
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
       participants: formatted.participants,
-      status: status && status.prgedesc ? status.prgedesc : appointment.psappsts
+      status: appointment.psappsts,
+      status_description: status && status.prgedesc ? status.prgedesc : appointment.psappsts,
+      allow_cancel: formatted.allow_cancel,
+      contact_person: formatted.contact_person,
+      contact_number: formatted.contact_number,
+      contact_email: formatted.contact_email,
+      company_name: formatted.company_name,
     }, res)
   }
 }
@@ -2475,15 +2492,16 @@ exports.class_appointment = async (req, res) => {
           pstrcref: appointment.psextref,
         }, raw: true
       });
+      key = cls.pstrcref;
+      purpose = cls.pstrcdsc
 
       if (cls) {
-        let from_time = await common.format_time_string(cls.pstrcfrt);
-        let to_time = await common.format_time_string(cls.pstrctot);
         cls.pstrcfrt = _.padStart(cls.pstrcfrt, 2, '0');
         cls.pstrctot = _.padStart(cls.pstrctot, 2, '0');
+        let from_time = await common.format_time_string(cls.pstrcfrt);
+        let to_time = await common.format_time_string(cls.pstrctot);
 
-        appointment_date = new Date(pstrcdat);
-        appointment_date = await common.formatDate(appointment_date, "-");
+        appointment_date = new Date(cls.pstrcdat);
         formatted.appointment_date = appointment_date;
 
         formatted.purpose = cls.pstrcdsc;
@@ -2496,6 +2514,16 @@ exports.class_appointment = async (req, res) => {
           let description = await common.retrieveSpecificGenCodes(req, 'TRNVEN', formatted.venue)
           if (description && !_.isEmpty('' + description.prgedesc)) formatted.venue = description.prgedesc
         }
+
+        let selected_date = new Date(appointment_date);
+        let selected_time = _.padStart(cls.pstrcfrt, 2, '0');
+        const hours = parseInt(selected_time.slice(0, 2), 10);
+        const minutes = selected_time.slice(2);
+        selected_date.setHours(hours, minutes, 0, 0);
+
+        let hours_difference = await common.get_hours_difference(selected_date);
+        if (hours_difference < 24) formatted.allow_cancel = false;
+        else formatted.allow_cancel = true;
       }
     }
 
@@ -2508,11 +2536,13 @@ exports.class_appointment = async (req, res) => {
       appointment_date: await common.formatDate(appointment_date, "-"),
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
-      status: status && status.prgedesc ? status.prgedesc : appointment.psappsts,
+      status: appointment.psappsts,
+      status_description: status && status.prgedesc ? status.prgedesc : appointment.psappsts,
       from_time: formatted.from_time,
       to_time: formatted.to_time,
       coach: formatted.coach,
-      venue: formatted.venue
+      venue: formatted.venue,
+      allow_cancel: formatted.allow_cancel ? "Y" : "N"
     }, res)
   }
 }
