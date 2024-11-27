@@ -2393,10 +2393,12 @@ exports.pass_appointment = async (req, res) => {
             if (!participant.psmbruid || _.isEmpty('' + participant.psmbruid)) {
               let member = await psmbrprf.findOne({
                 where: {
-                  psmbreml: participant.psmbreml
+                  psmbreml: participant.pspaceml
                 }, raw: true, attributes: ['psmbruid']
               });
-              participant.psmbruid = member.psmbruid
+              if (member && member.psmbruid)
+                participant.psmbruid = member.psmbruid
+              else participant.psmbruid = "";
             }
 
             formatted_participants.push({
@@ -2553,8 +2555,8 @@ exports.class_appointment = async (req, res) => {
 }
 
 exports.cancel_appointment = async (req, res) => {
-  let appointment_ref = req.body.appointment_ref ? req.body.appointment_ref : "";
-  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res); l
+  let appointment_ref = req.body.reference ? req.body.reference : "";
+  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res);
 
   let appointment = await psmbrapp.findOne({
     where: {
@@ -2564,6 +2566,8 @@ exports.cancel_appointment = async (req, res) => {
 
   if (!appointment) return returnError(req, 500, "NORECORDFOUND", res);
   else {
+    if (appointment.psappsts != 'B') return returnError(req, 500, "INVALIDSTATUS", res);
+
     if (appointment.psapptyp == 'C') {
       // Get Class
       let cls = await pstrcpar.findOne({
@@ -2573,34 +2577,35 @@ exports.cancel_appointment = async (req, res) => {
       });
       if (cls) {
         let appointment_date = new Date(cls.pstrcdat);
-        let appointment_hour = cls.pstrcfrt.substring(0, 2);
-        let appointment_minute = cls.pstrcfrt.substring(2, 4);
-        appointment_date.setHours(parseInt(appointment_hour));
-        appointment_date.setMinutes(parseInt(appointment_minute));
+        let selected_time = _.padStart(cls.pstrcfrt, 2, '0');
+        const hours = parseInt(selected_time.slice(0, 2), 10);
+        const minutes = selected_time.slice(2);
+        appointment_date.setHours(parseInt(hours));
+        appointment_date.setMinutes(parseInt(minutes));
 
         let hour_difference = await common.get_hours_difference(appointment_date);
-        if (hour_difference <= 24) return returnError(req, 500, "CANCELLATIONFAILED", res);
-        else {
-          // Cancel Class
-          let class_participation = await pstrcpcr.findOne({
+        //if (hour_difference <= 24) return returnError(req, 500, "CANCELLATIONFAILED", res);
+        //else {
+        // Cancel Class
+        let class_participation = await pstrcpcr.findOne({
+          where: {
+            pstrcref: appointment.psextref,
+            psmbruid: req.user.psmbruid
+          }, raw: true
+        });
+        if (!class_participation) {
+          console.log("Class Participation not found");
+          return returnError(req, 500, "CANCELLATIONFAILED", res);
+        } else {
+          await pstrcpcr.update({
+            pspcrsts: "C"
+          }, {
             where: {
-              pstrcref: appointment.psextref,
-              psmbruid: req.user.psmbruid
-            }, raw: true
+              id: class_participation.id
+            }
           });
-          if (!class_participation) {
-            console.log("Class Participation not found");
-            return returnError(req, 500, "CANCELLATIONFAILED", res);
-          } else {
-            await pstrcpcr.update({
-              pspcrsts: "C"
-            }, {
-              where: {
-                id: class_participation.id
-              }
-            });
-          }
         }
+        //}
       } else {
         console.log("Class not found");
         return returnError(req, 500, "NORECORDFOUND", res);
@@ -2627,14 +2632,21 @@ exports.cancel_appointment = async (req, res) => {
           let hour_difference = await common.get_hours_difference(appointment_date);
           if (parseInt(hour_difference) < parseInt(pass_parameter.pspascdv)) return returnError(req, 500, "CANCELLATIONFAILED", res);
           else {
-            // Cancel Application
-            await pspasapl.update({
-              pspalsts: "CNL"
-            }, {
+            // Mark Attendance as Off
+            let participant = await pspaspac.findOne({
               where: {
-                id: application.id
-              }
-            })
+                pspalref: appointment.psextref
+              }, raw: true
+            });
+            if (participant) {
+              await pspaspac.update({
+                pspacatd: "N"
+              }, {
+                where: {
+                  id: participant.id
+                }
+              })
+            }
           }
         }
       } else {
