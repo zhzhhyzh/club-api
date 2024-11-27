@@ -3508,11 +3508,13 @@ async function get_days_difference(from, to) {
   })
 }
 
-async function get_hours_difference(target_date) {
+async function get_hours_difference(target_date, from_date) {
   // To must be greater than From
   return new Promise(async (resolve, reject) => {
     try {
-      let date1 = new Date();
+      let date1 = from_date && !_.isEmpty('' + from_date) ? new Date(from_date) : new Date();
+      if (_.isNaN(date1.getTime())) return reject("From Date is Invalid");
+      
       let date2 = new Date(target_date);
       const seconds = date1.getSeconds();
       const milliseconds = date1.getMilliseconds();
