@@ -2282,7 +2282,7 @@ exports.appointment_history = async (req, res) => {
       // Get Pass Information
       let pass = await pspasapl.findOne({
         where: {
-          pspalref: appointment.psextref
+          pspalref: obj.psextref
         }, raw: true
       });
 
@@ -2298,7 +2298,7 @@ exports.appointment_history = async (req, res) => {
 
           appointment_date = new Date(pass.pspaldat);
           appointment_date = await common.formatDate(appointment_date, "-");
-          key = appointment.psextref;
+          key = obj.psextref;
         }
       }
     }
@@ -2317,7 +2317,8 @@ exports.appointment_history = async (req, res) => {
       type: obj.psapptyp,
       from_time,
       to_time,
-      status: status && status.prgedesc ? status.prgedesc : obj.psappsts
+      status: obj.psappsts,
+      status_description: status && status.prgedesc ? status.prgedesc : obj.psappsts
     }
 
     newRows.push(formatted);
