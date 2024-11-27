@@ -2257,6 +2257,8 @@ exports.appointment_history = async (req, res) => {
     let purpose = "";
     let appointment_date = "";
     let key = "";
+    let start_time = "";
+    let end_time = "";
     if (obj.psapptyp == 'C') {
       // Get Class Information
       let cls = await pstrcpar.findOne({
@@ -2273,6 +2275,8 @@ exports.appointment_history = async (req, res) => {
         appointment_date = new Date(pstrcdat);
         appointment_date = await common.formatDate(appointment_date, "-");
         appointment_date = appointment_date + " (" + from_time + " - " + to_time + ")";
+        start_time = from_time;
+        end_time = to_time;
       }
 
       key = cls.pstrcref;
@@ -2308,7 +2312,9 @@ exports.appointment_history = async (req, res) => {
       description: purpose,
       key: key,
       appointmenet_date: appointment_date,
-      type: obj.psapptyp
+      type: obj.psapptyp,
+      start_time,
+      end_time
     }
     newRows.push(formatted);
   }
@@ -2416,7 +2422,6 @@ exports.pass_appointment = async (req, res) => {
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
       participants: formatted.participants,
-      data: formatted
     }, res)
   }
 }
@@ -2466,7 +2471,6 @@ exports.class_appointment = async (req, res) => {
       appointment_date: await common.formatDate(appointment_date, "-"),
       type: appointment.psapptyp,
       appointment_ref: appointment.psappsrf,
-      data: formatted
     }, res)
   }
 }
