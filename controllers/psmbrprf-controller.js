@@ -2247,7 +2247,7 @@ exports.appointment_history = async (req, res) => {
     offset: from,
     where: option,
     raw: true,
-    order: [['psappdat', 'asc']]
+    order: [['psappdat', 'asc'], ['psappsts', 'asc']]
   });
 
   let newRows = [];
@@ -2304,6 +2304,10 @@ exports.appointment_history = async (req, res) => {
     }
 
     obj.description = purpose;
+
+    // Appointment Status
+    let status = await common.retrieveSpecificGenCodes(req, "APPMSTS", obj.psappsts);
+
     let formatted = {
       reference: obj.psappref,
       appointment_reference: obj.psappsrf,
@@ -2312,8 +2316,10 @@ exports.appointment_history = async (req, res) => {
       appointmenet_date: appointment_date,
       type: obj.psapptyp,
       from_time,
-      to_time
+      to_time,
+      status: status && status.prgedesc ? status.prgedesc : obj.psappsts
     }
+
     newRows.push(formatted);
   }
 
