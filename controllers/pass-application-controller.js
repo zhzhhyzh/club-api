@@ -131,11 +131,11 @@ exports.list = async (req, res) => {
       newObj.member_id = "";
     }
 
-    let status = await common.retrieveSpecificGenCodes(req, 200, obj.pspalsts);
+    let status = await common.retrieveSpecificGenCodes(req, "APRV", obj.pspalsts);
     if (status && !_.isEmpty('' + status.prgedesc)) newObj.application_status = status.pregedesc;
     else newObj.application_status = obj.pspalsts;
 
-    newObj.status_date = await common.formatDateTime(obj.pspalstd, "12");
+    newObj.status_date = await common.formatDate(obj.pspalstd, "-");
 
     if (obj.pspalapv) {
       let approver = await psusrprf.findOne({
@@ -147,8 +147,8 @@ exports.list = async (req, res) => {
         newObj.approver = approver.psusrnam;
       else newObj.approver = obj.pspalapv;
     }
-    newObj.selected_date = await common.formatDateTime(obj.pspaldat, "12");
-    newObj.applied_date = await common.formatDateTime(obj.createdAt, "12");
+    newObj.selected_date = await common.formatDate(obj.pspaldat, "-");
+    newObj.applied_date = await common.formatDate(obj.createdAt, "-");
 
     let participant_count = await pspaspac.count({
       where: {
@@ -165,6 +165,7 @@ exports.list = async (req, res) => {
     });
     if (pass) newObj.selected_pass = req.headers['locale'] != 'en' ? pass.pspaslds : pass.pspasdsc
 
+    newObj.pass_type = obj.pspalprd
     newRows.push(newObj)
   }
   if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspasapl', key: ['pspalref'] } }, res);
