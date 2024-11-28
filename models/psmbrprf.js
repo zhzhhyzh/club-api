@@ -53,13 +53,13 @@ module.exports = (sequelize, Sequelize) => {
       // Account Status Date
     },
     psmbrdob: {
-      type: Sequelize.STRING(10),
+      type: Sequelize.DATE,
       defaultValue: ""
-      // Date of Birth YYYY-MM-DD
+      // Date of Birth
     },
     psmbrtyp: {
       type: Sequelize.STRING(10),
-      defaultValue: "FREE"
+      defaultValue: "ROOKIE"
       // Member Type - MEMTYPE
     },
     psmbrpic: {

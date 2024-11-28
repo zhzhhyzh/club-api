@@ -33,6 +33,9 @@ const pspasapl = db.pspasapl;
 const pspaspar = db.pspaspar;
 const usrlgnpf = db.usrlgnpf;
 const pspaspac = db.pspaspac;
+const psmbrapl = db.psmbrapl;
+const psmbrspo = db.psmbrspo;
+const psmbradr = db.psmbradr;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -52,7 +55,6 @@ const wallet_common = require("../common/wallet_common");
 
 // Input Validation
 const validatePsmbrprfInput = require("../validation/psmbrprf-validation");
-const { application } = require("express");
 
 exports.list = async (req, res) => {
   let limit = 10;
@@ -68,9 +70,8 @@ exports.list = async (req, res) => {
       [Op.or]: [
         { psmbruid: { [Op.eq]: req.query.search } },
         { psmbruid: { [Op.like]: "%" + req.query.search + "%" } },
-        { psmbrnam: { [Op.eq]: req.query.search } },
-        { psmbrnam: { [Op.like]: "%" + req.query.search + "%" } },
-
+        { psmbrnme: { [Op.eq]: req.query.search } },
+        { psmbrnme: { [Op.like]: "%" + req.query.search + "%" } },
         { psmbreml: { [Op.eq]: req.query.search } },
         { psmbreml: { [Op.like]: "%" + req.query.search + "%" } },
       ],
@@ -97,16 +98,16 @@ exports.list = async (req, res) => {
     attributes: [
       ["psmbruid", "id"],
       "psmbruid",
-      "psmbrnam",
+      "psmbridn",
+      "psmbrnme",
       "psmbrphn",
       "psmbreml",
       "psmbrdob",
       "psmbrtyp",
-      "psmbrpts",
-      "psmbracs",
-      "psmbrchk",
-      "psmbrchd",
-      "psmbrack",
+      "psmbrpln",
+      "psmbrsal",
+      "psmbrfnm",
+      "psmbrcls"
     ],
   });
 
@@ -114,15 +115,17 @@ exports.list = async (req, res) => {
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
 
-    if (!_.isEmpty(obj.psmbrchk)) {
+    // Attend Class Before?
+    if (!_.isEmpty(obj.psmbrcls)) {
       let gencode = await common.retrieveSpecificGenCodes(
         req,
         "YESORNO",
-        obj.psmbrchk
+        obj.psmbrcls
       );
-      obj.psmbrchkdsc = gencode.prgedesc ? gencode.prgedesc : "";
+      obj.psmbrclsdsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
 
+    // Get Type Description (Tier)
     if (!_.isEmpty(obj.psmbrtyp)) {
       let tier = await pstiepar.findOne({
         where: {
@@ -139,7 +142,17 @@ exports.list = async (req, res) => {
       else obj.psmbrtypdsc = obj.psmbrtyp;
     }
 
-    obj.psmbrpts = parseInt(obj.psmbrpts);
+    // Get Language Description
+    let description = await common.retrieveSpecificGenCodes(req, "LANG", obj.psmbrpln);
+    if (description && !_.isEmpty('' + description.prgedesc)) obj.psmbrplndsc = description.prgedesc;
+    else obj.psmbrplndsc = obj.psmbrpln;
+
+    description = await common.retrieveSpecificGenCodes(req, "USRSTS", obj.psmbrsts);
+    if (description && !_.isEmpty('' + description.prgedesc)) obj.psmbrstsdsc = description.prgedesc;
+    else obj.psmbrstsdsc = obj.psmbrpln;
+
+    obj.joined_date = await common.formatDate(obj.createdAt, "-");
+
     newRows.push(obj);
   }
 
@@ -170,38 +183,101 @@ exports.findOne = async (req, res) => {
         if (mbr) {
           mbr.id = mbr.psmbruid;
 
-          if (!_.isEmpty(mbr.psmbrchk)) {
-            let gencode = await common.retrieveSpecificGenCodes(
-              req,
-              "YESORNO",
-              mbr.psmbrchk
-            );
-            mbr.psmbrchkdsc = gencode.prgedesc ? gencode.prgedesc : "";
-          }
+          // Get Member Current Balance
+          let balance = await wallet_common.wallet_balance(mbr.psmbruid, mbr.psmbrpln);
+          if (balance && balance.length > 0) balance = balance[0];
+          mbr.balance = balance.pswltbal;
 
-          if (!_.isEmpty(mbr.psmbrtyp)) {
-            let mbrtyp = await pstiepar.findOne({
+          // Get Application Information
+          let application = await psmbrapl.findOne({
+            where: {
+              psmbruid: mbr.psmbruid
+            }
+          });
+
+          let appl_information = {};
+          let comp_information = {};
+          let spou_information = {};
+          let address_information = [];
+          if (application) {
+            // Get More Personal Information
+            appl_information.id_type = application.psaplidt;
+            appl_information.id_number = application.psaplidn;
+            appl_information.application_date = application.psapldat;
+            appl_information.application_status = application.psaplsts;
+            appl_information.personal_picture = application.psaplpic;
+            appl_information.gender = application.psaplgen;
+            appl_information.date_of_birth = application.psapldob;
+            appl_information.nationality = application.psaplnat;
+            appl_information.occupation = application.psaplocp;
+
+            // Get Application Information
+            appl_information.approver_remarks = application.psaplrmk;
+            appl_information.approver = application.psaplapv;
+
+            if (application.psaplcom == 'Y') {
+              let company = await psmbrcom.findOne({
+                where: {
+                  psmbruid: mbr.psmbruid
+                }, raw: true
+              });
+              if (company) {
+                // Get Company Information
+                comp_information.company_name = company.pscomnme;
+                comp_information.address_line1 = company.pscomad1;
+                comp_information.address_line2 = company.pscomad2;
+                comp_information.address_line3 = company.pscomad3;
+                comp_information.address_line4 = company.pscomad4;
+                comp_information.post_code = company.pscomadp;
+                comp_information.city = company.pscomadc;
+                comp_information.state = company.pscomads;
+                comp_information.position = company.pscompos;
+              }
+            }
+
+            if (application.psaplsps == 'Y') {
+              // Get Spouse Information
+              let spouse = await psmbrspo.findOne({
+                where: {
+                  psmbruid: mbr.psmbruid
+                }, raw: true
+              });
+
+              if (spouse) {
+                spou_information.salutation = spouse.pssposal;
+                spou_information.name = spouse.pssponme;
+                spou_information.id_type = spouse.psspoidt;
+                spou_information.id_number = spouse.psspoidn;
+                spou_information.date_of_birth = spouse.psspodob;
+                spou_information.nationality = spouse.pssponat;
+                spou_information.email_address = spouse.psspoeml;
+                spou_information.phone_number = spouse.psspophn;
+                spou_information.gender = spouse.psspogen;
+                spou_information.personal_picture = spouse.psspopic;
+              }
+            }
+
+            // Get Addresses
+            let addresses = await psmbradr.findAll({
               where: {
-                pstiecde: mbr.psmbrtyp,
-              },
-              raw: true,
+                psmbruid: mbr.psmbruid
+              }, raw: true
             });
-            if (mbrtyp) mbr.psmbrtypdsc = mbrtyp.pstiedsc;
-            else mbr.psmbrtypdsc = mbr.psmbrtyp;
-          }
+            for (var i = 0; i < addresses.length; i++) {
+              let adr = addresses[i];
 
-          // Retrieve User Status
-          if (mbr.psmbrsts && !_.isEmpty(mbr.psmbrsts)) {
-            let status = await common.retrieveSpecificGenCodes(
-              req,
-              "USRSTS",
-              mbr.psmbrsts
-            );
-            if (status && !_.isEmpty(status.prgedesc))
-              mbr.psmbrstsdsc = status.prgedesc;
-            else mbr.psmbrstsdsc = "";
+              address_information.push({
+                address_type: adr.psadrtyp,
+                line_1: adr.psadrad1,
+                line_2: adr.psadrad2,
+                line_3: adr.psadrad3,
+                line_4: adr.psadrad4,
+                post_code: adr.psadradp,
+                city: adr.psadradc,
+                state: adr.psadrads
+              })
+            }
           }
-
           return returnSuccess(200, mbr, res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
       })
@@ -378,8 +454,6 @@ exports.register = async (req, res) => {
     let member_dob = new Date(req.body.psmbrdob);
     if (!member_dob || _.isNaN(member_dob.getTime())) {
       return returnError(req, 400, { psmbrdob: "INVALIDDATAVALUE" }, res);
-    } else {
-      member_dob = member_dob.getFullYear() + "-" + _.padStart(member_dob.getMonth() + 1, 2, '0') + "-" + _.padStart(member_dob.getDate(), 2, '0');
     }
 
     const t = await connection.sequelize.transaction();
