@@ -36,6 +36,7 @@ const pspaspac = db.pspaspac;
 const psmbrapl = db.psmbrapl;
 const psmbrspo = db.psmbrspo;
 const psmbradr = db.psmbradr;
+const psmbrcom = db.psmbrcom;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -68,26 +69,37 @@ exports.list = async (req, res) => {
   if (req.query.search && !_.isEmpty(req.query.search)) {
     option = {
       [Op.or]: [
-        { psmbruid: { [Op.eq]: req.query.search } },
-        { psmbruid: { [Op.like]: "%" + req.query.search + "%" } },
+        { psmbridn: { [Op.eq]: req.query.search } },
+        { psmbridn: { [Op.like]: "%" + req.query.search + "%" } },
         { psmbrnme: { [Op.eq]: req.query.search } },
         { psmbrnme: { [Op.like]: "%" + req.query.search + "%" } },
         { psmbreml: { [Op.eq]: req.query.search } },
         { psmbreml: { [Op.like]: "%" + req.query.search + "%" } },
+        { psmbrphn: { [Op.eq]: req.query.search } },
+        { psmbrphn: { [Op.like]: "%" + req.query.search + "%" } },
       ],
     };
   }
 
-  if (req.query.psmbrphn && !_.isEmpty(req.query.psmbrphn)) {
-    option.psmbrphn = {
-      [Op.or]: [
-        { [Op.like]: "%" + req.query.psmbrphn + "%" },
-        { [Op.eq]: req.query.psmbrphn },
-      ],
-    };
-  }
   if (req.query.psmbrtyp && !_.isEmpty(req.query.psmbrtyp))
     option.psmbrtyp = req.query.psmbrtyp;
+
+  if (req.query.psmbrsts && !_.isEmpty(req.query.psmbrsts))
+    option.psmbrsts = req.query.psmbrsts;
+
+  if (req.query.joined_date && !_.isEmpty(req.query.joined_date)) {
+    let start_join = new Date(req.query.joined_date);
+    let end_join = new Date(start_join);
+    start_join.setHours(0, 0, 0, 0);
+    end_join.setHours(23, 59, 59, 999);
+
+    option.createdAt = {
+      [Op.and]: [
+        { [Op.gte]: start_join },
+        { [Op.lte]: end_join },
+      ]
+    }
+  }
 
   const { count, rows } = await psmbrprf.findAndCountAll({
     limit: parseInt(limit),
@@ -107,7 +119,9 @@ exports.list = async (req, res) => {
       "psmbrpln",
       "psmbrsal",
       "psmbrfnm",
-      "psmbrcls"
+      "psmbrcls",
+      "psmbrsts",
+      "createdAt"
     ],
   });
 
@@ -278,6 +292,11 @@ exports.findOne = async (req, res) => {
               })
             }
           }
+          mbr.appl_information = appl_information;
+          mbr.comp_information = comp_information;
+          mbr.spou_information = spou_information;
+          mbr.address_information = address_information;
+
           return returnSuccess(200, mbr, res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
       })
@@ -2824,6 +2843,249 @@ exports.reset_password = async (req, res) => {
     }
   } else return returnError(req, 500, "INVALIDOTP", res);
 }
+
+exports.list_access = async (req, res) => {
+  let member_id = req.query.psmbruid ? req.query.psmbruid : "";
+
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let option = {};
+  if (req.query.facility && !_.isEmpty(req.query.facility)) {
+
+  }
+
+  if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {
+    let from_date = new Date(req.query.from_date);
+    from_date.setHours(0, 0, 0, 0);
+    if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+      let to_date = new Date(req.query.to_date);
+      to_date.setHours(23, 59, 59, 999);
+
+    }
+  } else if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+    let to_date = new Date(req.query.to_date);
+    to_date.setHours(23, 59, 59, 999);
+  }
+
+  // const { count, rows } = await psmbrprf.findAndCountAll({
+  //   limit: parseInt(limit),
+  //   offset: from,
+  //   where: option,
+  //   order: [["id", "ASC"]],
+  //   raw: true,
+  //   attributes: [
+  //     ["psmbruid", "id"],
+  //     "psmbruid",
+  //     "psmbridn",
+  //     "psmbrnme",
+  //     "psmbrphn",
+  //     "psmbreml",
+  //     "psmbrdob",
+  //     "psmbrtyp",
+  //     "psmbrpln",
+  //     "psmbrsal",
+  //     "psmbrfnm",
+  //     "psmbrcls",
+  //     "psmbrsts",
+  //     "createdAt"
+  //   ],
+  // });
+
+  // let newRows = [];
+  // for (var i = 0; i < rows.length; i++) {
+  //   let obj = rows[i];
+
+  //   // Attend Class Before?
+  //   if (!_.isEmpty(obj.psmbrcls)) {
+  //     let gencode = await common.retrieveSpecificGenCodes(
+  //       req,
+  //       "YESORNO",
+  //       obj.psmbrcls
+  //     );
+  //     obj.psmbrclsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+  //   }
+
+  //   // Get Type Description (Tier)
+  //   if (!_.isEmpty(obj.psmbrtyp)) {
+  //     let tier = await pstiepar.findOne({
+  //       where: {
+  //         pstiecde: obj.psmbrtyp,
+  //       },
+  //       raw: true,
+  //     });
+
+  //     if (tier)
+  //       obj.psmbrtypdsc =
+  //         req.headers["locale"] && req.headers["locale"].toLowerCase() == "zh"
+  //           ? tier.pstields
+  //           : tier.pstiedsc;
+  //     else obj.psmbrtypdsc = obj.psmbrtyp;
+  //   }
+
+  //   // Get Language Description
+  //   let description = await common.retrieveSpecificGenCodes(req, "LANG", obj.psmbrpln);
+  //   if (description && !_.isEmpty('' + description.prgedesc)) obj.psmbrplndsc = description.prgedesc;
+  //   else obj.psmbrplndsc = obj.psmbrpln;
+
+  //   description = await common.retrieveSpecificGenCodes(req, "USRSTS", obj.psmbrsts);
+  //   if (description && !_.isEmpty('' + description.prgedesc)) obj.psmbrstsdsc = description.prgedesc;
+  //   else obj.psmbrstsdsc = obj.psmbrpln;
+
+  //   obj.joined_date = await common.formatDate(obj.createdAt, "-");
+
+  //   newRows.push(obj);
+  // }
+
+  // if (count > 0)
+  //   return returnSuccess(
+  //     200,
+  //     {
+  //       total: count,
+  //       data: newRows,
+  //       extra: { file: "psmbrprf", key: ["psmbruid"] },
+  //     },
+  //     res
+  //   );
+  // else return returnSuccess(200, { total: 0, data: [] }, res);
+  return returnSuccess(200, { total: 0, data: [], extra: {} }, res);
+};
+
+exports.list_appointment = async (req, res) => {
+  let member_id = req.query.psmbruid ? req.query.psmbruid : "";
+
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let option = {
+    psmbruid: member_id
+  };
+  
+  if (req.query.appointment_type && !_.isEmpty(req.query.appointment_type)) {
+    option.psapptyp = req.query.appointment_type
+  }
+
+  if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {
+    let from_date = new Date(req.query.from_date);
+    from_date.setHours(0, 0, 0, 0);
+    if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+      let to_date = new Date(req.query.to_date);
+      to_date.setHours(23, 59, 59, 999);
+      option.psappdat = {
+        [Op.and]: [
+          { [Op.gte]: from_date },
+          { [Op.lte]: to_date }
+        ]
+      }
+    } else {
+      option.psappdat = { [Op.gte]: from_date }
+    }
+  } else if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+    let to_date = new Date(req.query.to_date);
+    to_date.setHours(23, 59, 59, 999);
+    option.psappdat = { [Op.lte]: to_date }
+  }
+
+  const { count, rows } = await psmbrapp.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    where: option,
+    order: [["id", "ASC"]],
+    raw: true,
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+
+    // Appointment Type
+    if (!_.isEmpty(obj.psapptyp)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "APPTYPE",
+        obj.psapptyp
+      );
+      obj.psapptypdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+
+    obj.psappdat = await formatDate(obj.psappdat, "-");
+
+    let purpose = "";
+    let time = "";
+    if (obj.psapptyp == 'C') {
+      // Get Class Information
+      let cls = await pstrcpar.findOne({
+        where: {
+          pstrcref: obj.psextref,
+        }, raw: true
+      });
+
+      if (cls) {
+        purpose = cls.pstrcdsc
+        cls.pstrcfrt = _.padStart(cls.pstrcfrt, 2, '0');
+        cls.pstrctot = _.padStart(cls.pstrctot, 2, '0');
+
+        from_time = await common.format_time_string(cls.pstrcfrt);
+        to_time = await common.format_time_string(cls.pstrctot);
+        time = from_time + " - " + to_time;
+      }
+    } else {
+      // Get Pass Information
+      let pass = await pspasapl.findOne({
+        where: {
+          pspalref: obj.psextref
+        }, raw: true
+      });
+
+      if (pass) {
+        let pass_obj = await pspaspar.findOne({
+          where: {
+            pspascde: pass.pspalprd
+          }, raw: true
+        });
+
+        if (pass_obj) {
+          purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
+          time = "-"
+        }
+      }
+    }
+    obj.purpose = purpose;
+    obj.time = time;
+
+    // format Status
+    if (!_.isEmpty(obj.psappsts)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "APPMSTS",
+        obj.psappsts
+      );
+      obj.psappstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    } else obj.psappstsdsc = obj.psappsts;
+
+    newRows.push(obj);
+  }
+
+  if (count > 0)
+    return returnSuccess(
+      200,
+      {
+        total: count,
+        data: newRows,
+        extra: { file: "psmbrprf", key: ["psmbruid"] },
+      },
+      res
+    );
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+};
 
 function formatDateTime(date) {
   return new Promise((resolve, reject) => {
