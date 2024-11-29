@@ -438,7 +438,7 @@ exports.wallet_qr = async (req, res) => {
     }
 }
 
-exports.wallet_history = async (req, res) => {
+exports.member_wallet_history = async (req, res) => {
     let member_id = req.query.psmbruid ? req.query.psmbruid : "";
 
     let limit = 10;
