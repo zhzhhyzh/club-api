@@ -35,7 +35,7 @@ module.exports = (sequelize, Sequelize) => {
     pstrxsts: {
       type: Sequelize.STRING(10),
       defaultValue: "C"
-      // Transaction Status 
+      // Transaction Status (TRXSTS: C - Completed, V - Voided, P - Pending)
     },
     pstrxdat: {
       type: Sequelize.DATE,

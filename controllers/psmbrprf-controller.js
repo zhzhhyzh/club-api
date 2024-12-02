@@ -2968,7 +2968,7 @@ exports.list_appointment = async (req, res) => {
   let option = {
     psmbruid: member_id
   };
-  
+
   if (req.query.appointment_type && !_.isEmpty(req.query.appointment_type)) {
     option.psapptyp = req.query.appointment_type
   }
@@ -3016,7 +3016,7 @@ exports.list_appointment = async (req, res) => {
       obj.psapptypdsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
 
-    obj.psappdat = await formatDate(obj.psappdat, "-");
+    obj.psappdat = await common.formatDate(obj.psappdat, "-");
 
     let purpose = "";
     let time = "";
@@ -3081,6 +3081,200 @@ exports.list_appointment = async (req, res) => {
         total: count,
         data: newRows,
         extra: { file: "psmbrprf", key: ["psmbruid"] },
+      },
+      res
+    );
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+};
+
+exports.list_tier_history = async (req, res) => {
+  let member_id = req.query.psmbruid ? req.query.psmbruid : "";
+
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: member_id
+    }, raw: true
+  });
+  if (!member) return returnError(req, 500, "NORECORDFOUND", res);
+
+  let option = {
+    psmbruid: member.member_id
+  };
+
+  if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {
+    let from_date = new Date(req.query.from_date);
+    from_date.setHours(0, 0, 0, 0);
+    if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+      let to_date = new Date(req.query.to_date);
+      to_date.setHours(23, 59, 59, 999);
+      option.createdAt = {
+        [Op.and]: [
+          { [Op.gte]: from_date },
+          { [Op.lte]: to_date }
+        ]
+      }
+    } else {
+      option.createdAt = { [Op.gte]: from_date }
+    }
+  } else if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+    let to_date = new Date(req.query.to_date);
+    to_date.setHours(23, 59, 59, 999);
+    option.createdAt = { [Op.lte]: to_date }
+  }
+
+  const { count, rows } = await psmbrths.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    where: option,
+    order: [["createdAt", "DESC"]],
+    raw: true,
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+
+    // Tier Description
+    if (!_.isEmpty(obj.psmbrtie)) {
+      let tier = await pstiepar.findOne({
+        where: {
+          pstiecde: obj.psmbrtie
+        }, raw: true
+      });
+
+      if (tier && tier.pstiedsc) obj.psmbrtiedsc = tier.pstiedsc;
+      else obj.psmbrtiedsc = obj.psmbrtie;
+    }
+
+    if (!_.isEmpty(obj.psmbrpte)) {
+      let tier = await pstiepar.findOne({
+        where: {
+          pstiecde: obj.psmbrpte
+        }, raw: true
+      });
+
+      if (tier && tier.pstiedsc) obj.psmbrptedsc = tier.pstiedsc;
+      else obj.psmbrptedsc = obj.psmbrtie;
+    }
+
+    obj.tier_up_date = await common.formatDate(obj.createdAt, "-");
+
+    newRows.push(obj);
+  }
+
+  if (count > 0)
+    return returnSuccess(
+      200,
+      {
+        total: count,
+        data: newRows,
+        extra: { file: "psmbrprf", key: ["psmbruid"] },
+      },
+      res
+    );
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+};
+
+exports.list_pass_history = async (req, res) => {
+  let member_id = req.query.psmbruid ? req.query.psmbruid : "";
+
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let option = {
+    psmbruid: member_id
+  };
+
+  if (req.query.pspalprd && !_.isEmpty(req.query.pspalprd)) {
+    option.pspalprd = req.query.pspalprd
+  }
+
+  if (req.query.selected_date && !_.isEmpty('' + req.query.selected_date)) {
+    let from_date = new Date(req.query.selected_date);
+    from_date.setHours(0, 0, 0, 0);
+    let to_date = new Date(req.query.selected_date);
+    to_date.setHours(23, 59, 59, 999);
+    option.pspaldat = {
+      [Op.and]: [
+        { [Op.gte]: from_date },
+        { [Op.lte]: to_date },
+      ]
+    }
+  }
+
+  if (req.query.applied_date && !_.isEmpty('' + req.query.applied_date)) {
+    let from_date = new Date(req.query.applied_date);
+    from_date.setHours(0, 0, 0, 0);
+    let to_date = new Date(req.query.applied_date);
+    to_date.setHours(23, 59, 59, 999);
+    option.createdAt = {
+      [Op.and]: [
+        { [Op.gte]: from_date },
+        { [Op.lte]: to_date },
+      ]
+    }
+  }
+
+  if (req.query.pspalsts && !_.isEmpty('' + req.query.pspalsts)) option.pspalsts = req.query.pspalsts;
+
+  const { count, rows } = await pspasapl.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    where: option,
+    order: [["pspaldat", "DESC"]],
+    raw: true,
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+
+    obj.pspaldat = await common.formatDate(obj.pspaldat, "-");
+    obj.createdAt = await common.formatDate(obj.createdAt, "-");
+
+    // Get Pass Information
+    if (!_.isEmpty('' + obj.pspalprd)) {
+      let pass_obj = await pspaspar.findOne({
+        where: {
+          pspascde: obj.pspalprd
+        }, raw: true
+      });
+
+      if (pass_obj) obj.pspalprddsc = pass_obj.pspasdsc;
+      else obj.pspalprddsc = obj.pspalprd;
+    } else obj.pspalprddsc = obj.pspalprd;
+
+    // format Status
+    if (!_.isEmpty(obj.pspalsts)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "APRV",
+        obj.pspalsts
+      );
+      obj.pspalstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    } else obj.pspalstsdsc = obj.pspalsts;
+
+    newRows.push(obj);
+  }
+
+  if (count > 0)
+    return returnSuccess(
+      200,
+      {
+        total: count,
+        data: newRows,
+        extra: { file: "", key: [] },
       },
       res
     );

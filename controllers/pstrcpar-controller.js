@@ -147,11 +147,12 @@ exports.book_class = async (req, res) => {
     let dup_check = await pstrcpcr.findOne({
       where: {
         pstrcref: training_class.pstrcref,
-        psmbruid: req.user.psmbruid
+        psmbruid: req.user.psmbruid,
+        pspcrsts: "B"
       }, raw: true
     });
     if (dup_check) return returnError(req, 500, "MULTIPLESUBMISSION", res);
-    
+
     // Check Participant Capacity
 
     // Get Participants

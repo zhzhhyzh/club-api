@@ -438,7 +438,7 @@ exports.wallet_qr = async (req, res) => {
     }
 }
 
-exports.wallet_history = async (req, res) => {
+exports.member_wallet_history = async (req, res) => {
     let member_id = req.query.psmbruid ? req.query.psmbruid : "";
 
     let limit = 10;
@@ -462,7 +462,7 @@ exports.wallet_history = async (req, res) => {
         return false;
     });
 
-    if (wallet_balance) {
+    if (wallet_balance && wallet_balance.length > 0) {
         wallet_balance = wallet_balance[0];
         wallet_id = wallet_balance.pswltref;
         wallet_balance = wallet_balance.pswltbal;
@@ -521,6 +521,11 @@ exports.wallet_history = async (req, res) => {
         let payment_amount = await common.formatDecimal(obj.pstrxamt);
         obj.pstrxamt = payment_amount;
 
+        // Get Transaction Status
+        let description = await common.retrieveSpecificGenCodes(req, "TRXSTS", obj.pstrxsts);
+        if (description && !_.isEmpty('' + description.prgedesc)) obj.pstrxstsdsc = description.prgedesc;
+        else obj.pstrxstsdsc = obj.pstrxsts;
+        
         newRows.push(obj);
     }
 
@@ -530,7 +535,7 @@ exports.wallet_history = async (req, res) => {
             {
                 total: count,
                 data: newRows,
-                extra: { file: "pswlttrx", key: ["pswltref"] },
+                extra: { file: "pswlttrx", key: ["pswltref"], wallet_balance: wallet_balance },
             },
             res
         );
