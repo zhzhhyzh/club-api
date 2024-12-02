@@ -209,7 +209,8 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
       psmbrtie: tier,
       psmbrind: "U",
       pstieacm: 0,
-      psmbruid: member_id
+      psmbruid: member_id,
+      pstieprv: current_tier.psmbrtie
     }
     if (!current_tier && !_.isEmpty('' + current_tier)) create_option.psmbrpte = current_tier.psmbrtie;
 

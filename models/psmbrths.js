@@ -26,7 +26,7 @@ module.exports = (sequelize, Sequelize) => {
       type: Sequelize.DECIMAL(15, 2),
       defaultValue: 0
       // Accumulated Spent
-    }
+    },
   }, { freezeTableName: true },
     {
       indexes: [
