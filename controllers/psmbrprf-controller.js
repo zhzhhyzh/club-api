@@ -3151,7 +3151,7 @@ exports.list_tier_history = async (req, res) => {
 
       if (tier && tier.pstiedsc) obj.psmbrtiedsc = tier.pstiedsc;
       else obj.psmbrtiedsc = obj.psmbrtie;
-    }
+    } else obj.psmbrtiedsc = obj.psmbrtie;
 
     if (!_.isEmpty(obj.psmbrpte)) {
       let tier = await pstiepar.findOne({
@@ -3162,7 +3162,7 @@ exports.list_tier_history = async (req, res) => {
 
       if (tier && tier.pstiedsc) obj.psmbrptedsc = tier.pstiedsc;
       else obj.psmbrptedsc = obj.psmbrtie;
-    }
+    } else obj.psmbrptedsc = obj.psmbrtie;
 
     obj.tier_up_date = await common.formatDate(obj.createdAt, "-");
 
@@ -3265,6 +3265,14 @@ exports.list_pass_history = async (req, res) => {
       obj.pspalstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
     } else obj.pspalstsdsc = obj.pspalsts;
 
+    if (!_.isEmpty(obj.pspalref)) {
+      participant_count = await pspaspac.count({
+        where: {
+          pspalref: obj.pspalref
+        }
+      });
+    } else participant_count = 0;
+    
     newRows.push(obj);
   }
 

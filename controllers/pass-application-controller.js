@@ -420,7 +420,7 @@ exports.update = async (req, res) => {
       psappsts: "C"
     }, {
       where: {
-        psextref: application_number
+        psextref: application_reference
       }
     })
   } else {
