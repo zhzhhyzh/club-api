@@ -132,7 +132,7 @@ exports.list = async (req, res) => {
     }
 
     let status = await common.retrieveSpecificGenCodes(req, "APRV", obj.pspalsts);
-    if (status && !_.isEmpty('' + status.prgedesc)) newObj.application_status = status.pregedesc;
+    if (status && !_.isEmpty('' + status.prgedesc)) newObj.application_status = status.prgedesc;
     else newObj.application_status = obj.pspalsts;
 
     newObj.status_date = await common.formatDate(obj.pspalstd, "-");
