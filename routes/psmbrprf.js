@@ -177,4 +177,24 @@ router.post("/cancel_appointment", authenticateRoute, psmbrprf.cancel_appointmen
 // @access  Private
 router.post("/reset_password", psmbrprf.reset_password);
 
+// @route   POST api/psmbrprf/list_access
+// @desc    List Member Facility Access
+// @access  Private
+router.get("/list_access", authenticateRoute, psmbrprf.list_access);
+
+// @route   POST api/psmbrprf/list_appointment
+// @desc    List Member Appointment
+// @access  Private
+router.get("/list_appointment", authenticateRoute, psmbrprf.list_appointment);
+
+// @route   POST api/psmbrprf/list_pass_history
+// @desc    List Member Pass Application History
+// @access  Private
+router.get("/list_pass_history", authenticateRoute, psmbrprf.list_pass_history);
+
+// @route   POST api/psmbrprf/list_tier_history
+// @desc    List Member Tier Adjustment History
+// @access  Private
+router.get("/list_tier_history", authenticateRoute, psmbrprf.list_tier_history);
+
 module.exports = router;

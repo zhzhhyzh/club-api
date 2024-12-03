@@ -438,6 +438,110 @@ exports.wallet_qr = async (req, res) => {
     }
 }
 
+exports.member_wallet_history = async (req, res) => {
+    let member_id = req.query.psmbruid ? req.query.psmbruid : "";
+
+    let limit = 10;
+    if (req.query.limit) limit = req.query.limit;
+
+    let from = 0;
+    if (!req.query.page) from = 0;
+    else from = parseInt(req.query.page) * parseInt(limit);
+
+    let member = await psmbrprf.findOne({
+        where: {
+            psmbruid: member_id
+        }, raw: true
+    });
+    if (!member) return returnError(req, 500, "NORECORDFOUND", res);
+
+    // Find Wallet Information
+    let wallet_id = "";
+    let wallet_balance = await wallet_common.wallet_balance(member.psmbruid, member.psmbrpln).catch(err => {
+        console.log("Error retrieving wallet balance", err);
+        return false;
+    });
+
+    if (wallet_balance && wallet_balance.length > 0) {
+        wallet_balance = wallet_balance[0];
+        wallet_id = wallet_balance.pswltref;
+        wallet_balance = wallet_balance.pswltbal;
+    } else wallet_balance = false;
+    if (!wallet_balance) return returnSuccess(200, { total: 0, data: [] }, res);
+
+    let option = {
+        psmbruid: member.psmbruid,
+        pswltref: wallet_id
+    };
+
+    if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {
+        let from_date = new Date(req.query.from_date);
+        from_date.setHours(0, 0, 0, 0);
+        if (req.query.to_date && !_.isEmpty('' + req.query.to_date)) {
+            let to_date = new Date(req.query.to_date);
+            to_date.setHours(23, 59, 59, 999);
+            option.pstrxdat = {
+                [Op.and]: [
+                    { [Op.gte]: from_date },
+                    { [Op.lte]: to_date }
+                ]
+            }
+        }
+    }
+
+    // Get Transaction
+    const { count, rows } = await pswlttrx.findAndCountAll({
+        limit: parseInt(limit),
+        offset: from,
+        where: option,
+        order: [["id", "ASC"]],
+        raw: true,
+    });
+
+    let newRows = [];
+    for (var i = 0; i < rows.length; i++) {
+        let obj = rows[i];
+
+        // Get Transaction Code
+        let transaction_code = await pstrnscd.findOne({
+            where: {
+                pstrnscd: obj.pstrnscd
+            }, raw: true
+        });
+        if (transaction_code && !_.isEmpty('' + transaction_code.pstrndsc)) {
+            if (member.psmbrpln == "1")
+                obj.pstrnscddsc = transaction_code.pstrndsc;
+            else obj.pstrnscddsc = transaction_code.pstrnlds;
+        }
+
+        // Format Date
+        let payment_date = await common.formatDate(obj.pstrxdat, "-");
+        obj.pstrxdat = payment_date;
+        // Format Amount
+        let payment_amount = await common.formatDecimal(obj.pstrxamt);
+        obj.pstrxamt = payment_amount;
+
+        // Get Transaction Status
+        let description = await common.retrieveSpecificGenCodes(req, "TRXSTS", obj.pstrxsts);
+        if (description && !_.isEmpty('' + description.prgedesc)) obj.pstrxstsdsc = description.prgedesc;
+        else obj.pstrxstsdsc = obj.pstrxsts;
+        
+        newRows.push(obj);
+    }
+
+    if (count > 0)
+        return returnSuccess(
+            200,
+            {
+                total: count,
+                data: newRows,
+                extra: { file: "pswlttrx", key: ["pswltref"], wallet_balance: wallet_balance },
+            },
+            res
+        );
+    else return returnSuccess(200, { total: 0, data: [] }, res);
+}
+
 function get_transaction_code(trns_code) {
     return new Promise(async (resolve, reject) => {
         let trns = await pstrnscd.findOne({
