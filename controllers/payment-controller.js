@@ -174,17 +174,26 @@ exports.view_payment = async (req, res) => {
           },
           raw: true,
         });
-        if (plan && !_.isEmpty("" + plan.pstiedsc))
+        if (plan && !_.isEmpty("" + plan.pstiedsc)){
+
           formatted.application_type = plan.pstiedsc;
-        else formatted.application_type = apl.psapltyp;
-      } else formatted.application_type = "";
+        formatted.membership_type = plan.pstiedsc;
+        }
+        else {
+          formatted.application_type =  apl.psapltyp;
+          formatted.membership_type =  apl.psapltyp;
+        }
+      } else{
+        formatted.application_type = "";          formatted.membership_type =  "";
+
+
+      }
 
       // let tier = await pstiepar.findOne({
       //   where: { pstiecde: member.psmbrtyp },
       //   raw: true,
       // });
-      if (plan) formatted.membership_type = plan.pstiedsc;
-      else formatted.membership_type = "";
+    
     }
     formatted.id_no = id_no;
     formatted.member_name = member.psmbrnme;
