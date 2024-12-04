@@ -183,25 +183,43 @@ exports.create = async (req, res) => {
 
   try {
     for (let i = start; i <= end; i += BATCH_SIZE) {
+      // Prepare the batch
       const batch = [];
       for (let j = i; j < i + BATCH_SIZE && j <= end; j++) {
-        const newRecord = {
+        batch.push(j); // Collect all `psuidnum` values for this batch
+      }
+
+      // Fetch existing records to exclude duplicates
+      const existingRecords = await psrsvuid.findAll({
+        where: {
+          psuidcat: req.body.psuidcat,
+          psuidnum: batch, // Check against all numbers in the current batch
+        },
+        attributes: ["psuidnum"], // Fetch only the `psuidnum` field to compare
+      });
+
+      const existingNums = existingRecords.map((record) => record.psuidnum);
+
+      // Filter out numbers that already exist
+      const newRecords = batch
+        .filter((num) => !existingNums.includes(num))
+        .map((num) => ({
           pstiecde: req.body.pstiecde,
           psuidcat: req.body.psuidcat,
-          psuidnum: j,
+          psuidnum: num,
           psuidusg: "N",
           psuidrsv: "N",
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
-        };
+        }));
 
-        // Add additional validation logic if needed
-        batch.push(newRecord);
+      // Create new records in bulk if any remain
+      if (newRecords.length > 0) {
+        const createdBatch = await psrsvuid.bulkCreate(newRecords, {
+          transaction: t,
+        });
+        createdRecords.push(...createdBatch);
       }
-
-      // Use a bulk create operation for better performance
-      const createdBatch = await psrsvuid.bulkCreate(batch, { transaction: t });
-      createdRecords.push(...createdBatch);
     }
 
     // Commit the transaction
@@ -213,6 +231,7 @@ exports.create = async (req, res) => {
     return returnError(req, 500, "UNEXPECTEDERROR", res);
   }
 };
+
 
 exports.update = async (req, res) => {
   const id = req.body.id ? req.body.id : "";
