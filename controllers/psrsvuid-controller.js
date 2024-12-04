@@ -169,85 +169,51 @@ exports.create = async (req, res) => {
   // Validation
   const { errors, isValid } = validatePsrsvuidInput(req.body, "A");
   if (!isValid) return returnError(req, 400, errors, res);
-  const { start, end } = req.body; // Assuming start and end are passed in the request body
+  const { start, end } = req.body;
   if (!start || !end || start > end)
     return returnError(
       req,
       400,
       { start: "INVALIDDATAVALUE", end: "INVALIDDATAVALUE" },
       res
-    ); // Basic validation for range
+    );
 
+  const BATCH_SIZE = 100; // Adjust the batch size as needed
   const createdRecords = [];
 
   try {
-    for (let i = start; i <= end; i++) {
-      // Generate new ID or other unique values here if needed
-      const newRecord = {
-        pstiecde: req.body.pstiecde,
-        psuidcat: req.body.psuidcat,
-        psuidnum: i, // Set i as the psuidnum for this iteration
-        psuidusg: "N",
-        psuidrsv: "N",
-        crtuser: req.user.psusrunm,
-        mntuser: req.user.psusrunm,
-      };
+    for (let i = start; i <= end; i += BATCH_SIZE) {
+      const batch = [];
+      for (let j = i; j < i + BATCH_SIZE && j <= end; j++) {
+        const newRecord = {
+          pstiecde: req.body.pstiecde,
+          psuidcat: req.body.psuidcat,
+          psuidnum: j,
+          psuidusg: "N",
+          psuidrsv: "N",
+          crtuser: req.user.psusrunm,
+          mntuser: req.user.psusrunm,
+        };
 
-      // Add validation logic for each record
-      if (!_.isEmpty(req.body.psuidcat)) {
-        let categoryDesc = await common.retrieveSpecificGenCodes(
-          req,
-          "UIDCAT",
-          req.body.psuidcat
-        );
-        if (!categoryDesc || _.isEmpty(categoryDesc.prgedesc)) {
-          return returnError(req, 400, { psuidcat: "INVALIDDATAVALUE" }, res);
-        }
+        // Add additional validation logic if needed
+        batch.push(newRecord);
       }
-      if (
-        !(await psrsvuid.findOne({
-          where: { psuidcat: req.body.psuidcat, psuidnum: i },
-          transaction: t,
-        }))
-      ) {
-        //   if (!_.isEmpty(req.body.psuidusg)) {
-        //     let usageDesc = await common.retrieveSpecificGenCodes(
-        //       req,
-        //       "YESORNO",
-        //       req.body.psuidusg
-        //     );
-        //     if (!usageDesc || _.isEmpty(usageDesc.prgedesc)) {
-        //       return returnError(req, 400, { psuidusg: "INVALIDDATAVALUE" }, res);
-        //     }
-        //   }
 
-        //   if (!_.isEmpty(req.body.psuidrsv)) {
-        //     let reserveDesc = await common.retrieveSpecificGenCodes(
-        //       req,
-        //       "YESORNO",
-        //       req.body.psuidrsv
-        //     );
-        //     if (!reserveDesc || _.isEmpty(reserveDesc.prgedesc)) {
-        //       return returnError(req, 400, { psuidrsv: "INVALIDDATAVALUE" }, res);
-        //     }
-        //   }
-
-        // Create the record
-        const created = await psrsvuid.create(newRecord, { transaction: t });
-        createdRecords.push(created); // Collect each created record
-      }
+      // Use a bulk create operation for better performance
+      const createdBatch = await psrsvuid.bulkCreate(batch, { transaction: t });
+      createdRecords.push(...createdBatch);
     }
-    // Commit the transaction if everything is successful
+
+    // Commit the transaction
     await t.commit();
-    // Return success with all the created records
     return returnSuccess(200, "RECORDCREATED", res);
   } catch (err) {
-    await t.rollback(); // Rollback transaction if any error occurs
-
-    console.log(err);
+    await t.rollback();
+    console.error(err);
     return returnError(req, 500, "UNEXPECTEDERROR", res);
   }
 };
+
 exports.update = async (req, res) => {
   const id = req.body.id ? req.body.id : "";
   if (id == "") return returnError(req, 500, "RECORDIDISREQUIRED", res);
