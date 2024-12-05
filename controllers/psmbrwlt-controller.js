@@ -518,14 +518,17 @@ exports.member_wallet_history = async (req, res) => {
         let payment_date = await common.formatDate(obj.pstrxdat, "-");
         obj.pstrxdat = payment_date;
         // Format Amount
-        let payment_amount = await common.formatDecimal(obj.pstrxamt);
+        let payment_amount = await common.format_amount(parseFloat(obj.pstrxamt));
         obj.pstrxamt = payment_amount;
+
+        let current_balance = await common.format_amount(parseFloat(obj.pstrxcbl));
+        obj.pstrxcbl = current_balance;
 
         // Get Transaction Status
         let description = await common.retrieveSpecificGenCodes(req, "TRXSTS", obj.pstrxsts);
         if (description && !_.isEmpty('' + description.prgedesc)) obj.pstrxstsdsc = description.prgedesc;
         else obj.pstrxstsdsc = obj.pstrxsts;
-        
+
         newRows.push(obj);
     }
 
@@ -535,7 +538,7 @@ exports.member_wallet_history = async (req, res) => {
             {
                 total: count,
                 data: newRows,
-                extra: { file: "pswlttrx", key: ["pswltref"], wallet_balance: wallet_balance },
+                extra: { file: "pswlttrx", key: ["pswltref"], wallet_balance: await common.format_amount(wallet_balance) },
             },
             res
         );
