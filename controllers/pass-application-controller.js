@@ -60,7 +60,7 @@ exports.list = async (req, res) => {
 
   //   option.pspalstd = { [Op.lte]: to_date }
   // }
-  if (req.query.selected_date && !_.isEmpty('' + req.queyr.selected_date)) {
+  if (req.query.selected_date && !_.isEmpty('' + req.query.selected_date)) {
     let selected_date = new Date(req.query.selected_date);
     let selected_date_end = new Date(selected_date);
     selected_date.setHours(0, 0, 0, 0);
@@ -70,6 +70,19 @@ exports.list = async (req, res) => {
       [Op.and]: [
         { [Op.gte]: selected_date },
         { [Op.lte]: selected_date_end }
+      ]
+    }
+  }
+  if (req.query.applied_date && !_.isEmpty('' + req.query.applied_date)) {
+    let applied_date = new Date(req.query.applied_date);
+    let applied_date_end = new Date(applied_date);
+    applied_date.setHours(0, 0, 0, 0);
+    applied_date_end.setHours(23, 59, 59, 999);
+
+    option.createdAt = {
+      [Op.and]: [
+        { [Op.gte]: applied_date },
+        { [Op.lte]: applied_date_end }
       ]
     }
   }
