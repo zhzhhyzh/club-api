@@ -66,7 +66,7 @@ exports.list = async (req, res) => {
     selected_date.setHours(0, 0, 0, 0);
     selected_date_end.setHours(23, 59, 59, 999);
 
-    option.pspalstd = {
+    option.pspaldat = {
       [Op.and]: [
         { [Op.gte]: selected_date },
         { [Op.lte]: selected_date_end }
