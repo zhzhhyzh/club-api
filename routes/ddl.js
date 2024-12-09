@@ -821,7 +821,7 @@ router.get("/psrsvuid", authenticateRoute, async (req, res) => {
     .findAll({
       where: option,
       raw: true,
-      attributes: ["psuidcat", "psuidnum", "psuidrsv"],
+      attributes: ["pstiecde", "psuidnum", "psuidrsv"],
     })
     .then((rsv) => {
       if (rsv) return returnSuccess(200, { data: rsv }, res);
