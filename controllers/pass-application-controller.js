@@ -297,7 +297,7 @@ exports.update = async (req, res) => {
     }
   }
 
-  if ((selected_date && !_.isEmpty('' + selected_date)) && selected_date.setHours(0,0,0,0) != (new Date(application.pspaldat)).setHours(0,0,0,0)) {
+  if ((selected_date && !_.isEmpty('' + selected_date)) && (new Date(selected_date)).setHours(0,0,0,0) != (new Date(application.pspaldat)).setHours(0,0,0,0)) {
     selected_date = new Date(selected_date);
     let today = new Date();
     today.setHours(0, 0, 0, 0);
