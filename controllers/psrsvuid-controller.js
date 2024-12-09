@@ -27,7 +27,7 @@ exports.list = async (req, res) => {
 
   let option = {};
 
-  if(_.isEmpty(req.query.psuidcat)&&_.isEmpty(req.query.from)&&_.isEmpty(req.query.to)&&_.isEmpty(req.query.psuidrsv)&&_.isEmpty(req.query.psuidusg)){
+  if(_.isEmpty(req.query.pstiecde)&&_.isEmpty(req.query.from)&&_.isEmpty(req.query.to)&&_.isEmpty(req.query.psuidrsv)&&_.isEmpty(req.query.psuidusg)){
     return returnSuccess(200, { total: 0, data: [] }, res);
   }
 
@@ -37,8 +37,8 @@ exports.list = async (req, res) => {
     option.pstiecde = req.query.pstiecde;
   }
 
-  if (!_.isEmpty(req.query.psuidcat)) {
-    option.psuidcat = req.query.psuidcat;
+  if (!_.isEmpty(req.query.pstiecde)) {
+    option.pstiecde = req.query.pstiecde;
   }
   if (!_.isEmpty(req.query.from)) {
     if (!_.isEmpty(req.query.to)){
@@ -65,10 +65,10 @@ exports.list = async (req, res) => {
   const { count, rows } = await psrsvuid.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
-    order: [["psuidcat", "ASC"],["psuidnum","ASC"]],
+    order: [["pstiecde", "ASC"],["psuidnum","ASC"]],
     where: option,
     raw: true,
-    attributes: ["id", "pstiecde", "psuidcat", "psuidnum", "psuidusg", "psuidrsv"],
+    attributes: ["id", "pstiecde", "psuidnum", "psuidusg", "psuidrsv"],
   });
 
   let newRows = [];
@@ -79,14 +79,7 @@ exports.list = async (req, res) => {
     let tier = await pstiepar.findOne({where:{pstiecde:obj.pstiecde},raw:true})
       obj.pstiedsc = tier ? tier.pstiedsc : "";
     }
-    if (!_.isEmpty(obj.psuidcat)) {
-      let usageDesc = await common.retrieveSpecificGenCodes(
-        req,
-        "UIDCAT",
-        obj.psuidcat
-      );
-      obj.psuidcatdsc = usageDesc ? usageDesc.prgedesc : "";
-    }
+  
     if (!_.isEmpty(obj.psuidusg)) {
       let usageDesc = await common.retrieveSpecificGenCodes(
         req,
@@ -127,14 +120,7 @@ exports.findOne = async (req, res) => {
       })
       .then(async (found) => {
         if (found) {
-          if (!_.isEmpty(found.psuidcat)) {
-            let usageDesc = await common.retrieveSpecificGenCodes(
-              req,
-              "UIDCAT",
-              found.psuidcat
-            );
-            found.psuidcatdsc = usageDesc ? usageDesc.prgedesc : "";
-          }
+         
           if (!_.isEmpty(found.psuidusg)) {
             let usageDesc = await common.retrieveSpecificGenCodes(
               req,
@@ -192,7 +178,7 @@ exports.create = async (req, res) => {
       // Fetch existing records to exclude duplicates
       const existingRecords = await psrsvuid.findAll({
         where: {
-          psuidcat: req.body.psuidcat,
+          pstiecde: req.body.pstiecde,
           psuidnum: batch, // Check against all numbers in the current batch
         },
         attributes: ["psuidnum"], // Fetch only the `psuidnum` field to compare
@@ -205,7 +191,6 @@ exports.create = async (req, res) => {
         .filter((num) => !existingNums.includes(num))
         .map((num) => ({
           pstiecde: req.body.pstiecde,
-          psuidcat: req.body.psuidcat,
           psuidnum: num,
           psuidusg: "N",
           psuidrsv: "N",
