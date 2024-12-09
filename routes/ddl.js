@@ -27,6 +27,7 @@ const psnotipf = db.psnotipf;
 const psprdpar = db.psprdpar;
 const pstrcpar = db.pstrcpar;
 const psrsvuid = db.psrsvuid;
+const pspaspar = db.pspaspar;
 
 const Op = db.Sequelize.Op;
 
@@ -824,6 +825,27 @@ router.get("/psrsvuid", authenticateRoute, async (req, res) => {
     })
     .then((rsv) => {
       if (rsv) return returnSuccess(200, { data: rsv }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
+});
+// @route   POST api/ddl/pspaspar
+// @desc    Pass Parameter
+// @access  Private
+router.get("/pspaspar", authenticateRoute, async (req, res) => {
+  let option = {};
+  
+  pspaspar
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["pspascde", "pspasdsc"],
+    })
+    .then((pass) => {
+      if (pass) return returnSuccess(200, { data: pass }, res);
       else return returnSuccess(200, { data: [] }, res);
     })
     .catch((err) => {

@@ -60,16 +60,29 @@ exports.list = async (req, res) => {
 
   //   option.pspalstd = { [Op.lte]: to_date }
   // }
-  if (req.query.selected_date && !_.isEmpty('' + req.queyr.selected_date)) {
+  if (req.query.selected_date && !_.isEmpty('' + req.query.selected_date)) {
     let selected_date = new Date(req.query.selected_date);
     let selected_date_end = new Date(selected_date);
     selected_date.setHours(0, 0, 0, 0);
     selected_date_end.setHours(23, 59, 59, 999);
 
-    option.pspalstd = {
+    option.pspaldat = {
       [Op.and]: [
         { [Op.gte]: selected_date },
         { [Op.lte]: selected_date_end }
+      ]
+    }
+  }
+  if (req.query.applied_date && !_.isEmpty('' + req.query.applied_date)) {
+    let applied_date = new Date(req.query.applied_date);
+    let applied_date_end = new Date(applied_date);
+    applied_date.setHours(0, 0, 0, 0);
+    applied_date_end.setHours(23, 59, 59, 999);
+
+    option.createdAt = {
+      [Op.and]: [
+        { [Op.gte]: applied_date },
+        { [Op.lte]: applied_date_end }
       ]
     }
   }
@@ -131,11 +144,11 @@ exports.list = async (req, res) => {
       newObj.member_id = "";
     }
 
-    let status = await common.retrieveSpecificGenCodes(req, 200, obj.pspalsts);
-    if (status && !_.isEmpty('' + status.prgedesc)) newObj.application_status = status.pregedesc;
+    let status = await common.retrieveSpecificGenCodes(req, "APRV", obj.pspalsts);
+    if (status && !_.isEmpty('' + status.prgedesc)) newObj.application_status = status.prgedesc;
     else newObj.application_status = obj.pspalsts;
 
-    newObj.status_date = await common.formatDateTime(obj.pspalstd, "12");
+    newObj.status_date = await common.formatDate(obj.pspalstd, "-");
 
     if (obj.pspalapv) {
       let approver = await psusrprf.findOne({
@@ -147,8 +160,8 @@ exports.list = async (req, res) => {
         newObj.approver = approver.psusrnam;
       else newObj.approver = obj.pspalapv;
     }
-    newObj.selected_date = await common.formatDateTime(obj.pspaldat, "12");
-    newObj.applied_date = await common.formatDateTime(obj.createdAt, "12");
+    newObj.selected_date = await common.formatDate(obj.pspaldat, "-");
+    newObj.applied_date = await common.formatDate(obj.createdAt, "-");
 
     let participant_count = await pspaspac.count({
       where: {
@@ -165,6 +178,7 @@ exports.list = async (req, res) => {
     });
     if (pass) newObj.selected_pass = req.headers['locale'] != 'en' ? pass.pspaslds : pass.pspasdsc
 
+    newObj.pass_type = obj.pspalprd
     newRows.push(newObj)
   }
   if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pspasapl', key: ['pspalref'] } }, res);
