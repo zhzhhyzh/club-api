@@ -280,19 +280,7 @@ exports.update = async (req, res) => {
     }
   }
 
-  if (selected_date && !_.isEmpty('' + selected_date)) {
-    selected_date = new Date(selected_date);
-    let today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (_.isNaN(selected_date.getTime())) {
-      err_ind = true;
-      errors.selected_date = "INVALIDDATAVALUE"
-    } else if (selected_date.getTime() < today.getTime()) {
-      err_ind = true;
-      errors.selected_date = "PASTDATE"
-    }
-    else selected_date.setHours(0, 0, 0, 0);
-  }
+ 
 
   if (contact_name && !_.isEmpty('' + contact_name)) {
     if (contact_name.length > 255) {
@@ -340,7 +328,19 @@ exports.update = async (req, res) => {
     }, raw: true, attributes: { exclude: ['crtuser', 'mntuser', 'createdAt', 'updatedAt'] }
   });
   if (!application) return returnError(req, 500, "NORECORDFOUND", res);
-
+  if (selected_date && !_.isEmpty('' + selected_date)) {
+    selected_date = new Date(selected_date);
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (_.isNaN(selected_date.getTime())) {
+      err_ind = true;
+      errors.selected_date = "INVALIDDATAVALUE"
+    } else if (selected_date.getTime() < today.getTime()) {
+      if(selected_date.setHours(0, 0, 0, 0)!==(new Date(application.pspaldat)).setHours(0,0,0,0))
+        return returnError(req, 400, {selected_date:"PASTDATE"}, res);
+    }
+    else selected_date.setHours(0, 0, 0, 0);
+  }
   // Pass Type
   let pass = await pspaspar.findOne({
     where: {
