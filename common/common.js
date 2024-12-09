@@ -134,7 +134,7 @@ async function retrieveSpecificGenCodes(req, gentype, gencode) {
                   req &&
                   req.headers &&
                   req.headers["locale"] &&
-                  req.headers["locale"].toLowerCase() == "zh"
+                  req.headers["locale"].toLowerCase() != "en"
                 )
                   cde.prgedesc = cde.prgeldes;
                 else cde.prgedesc = cde.prgedesc;
