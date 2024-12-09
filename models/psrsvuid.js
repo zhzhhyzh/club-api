@@ -7,11 +7,11 @@ module.exports = (sequelize, Sequelize) => {
         allowNull: false,
         // Tier Code
       },
-      psuidcat: {
-        type: Sequelize.STRING(10),
-        allowNull: false,
-        // Reserve ID Category (UIDCAT)
-      },
+      // psuidcat: {
+      //   type: Sequelize.STRING(10),
+      //   allowNull: false,
+      //   // Reserve ID Category (UIDCAT)
+      // },
       psuidnum: {
         type: Sequelize.INTEGER,
         allowNull: false,
@@ -41,7 +41,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ["pstiepar","psuidcat","psuidnum"],
+          fields: ["pstiecde","psuidnum"],
         },
       ],
     }
