@@ -44,7 +44,7 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
           if (locale == 'en') {
             if (errorMessage[par[0]]) code[key] = errorMessage[par[0]].replace('&length', par[1])
             else code[key]
-          } else if (locale == 'my') {
+          } else if (locale == 'ms') {
             if (errorMessageMY[par[0]]) code[key] = errorMessageMY[par[0]].replace('&length', par[1])
             else code[key]
           } else {
@@ -55,7 +55,7 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
           if (locale == 'en') {
             if (errorMessage[field[0]]) code[key] = errorMessage[field[0]].replace('#field', fieldNames[field[1]])
             else code[key]
-          } else if (locale == 'my') {
+          } else if (locale == 'ms') {
             if (errorMessageMY[field[0]]) code[key] = errorMessageMY[field[0]].replace('#field', fieldNames[field[1]])
             else code[key]
           } else {
@@ -67,7 +67,7 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
             if (errorMessage[code[key]])
               code[key] = errorMessage[code[key]];
             else code[key];
-          } else if (locale == 'my') {
+          } else if (locale == 'ms') {
             if (errorMessageMY[code[key]])
               code[key] = errorMessageMY[code[key]];
             else code[key];
@@ -87,6 +87,11 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
         errors.code = code;
         errors.message = {
           error: errorMessage[code]
+        }
+      } else if (locale == 'ms') {
+        errors.code = code;
+        errors.message = {
+          error: errorMessageMY[code]
         }
       } else {
         errors.code = code;

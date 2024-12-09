@@ -19,7 +19,7 @@ module.exports = function returnSuccessMessage(req, status, code, res, special =
 
     success.result = 'success';
     success.message = message;
-  } else if (locale == 'my') {
+  } else if (locale == 'ms') {
     var message = successMessageMY[code]
 
     if (special !== '' && special !== undefined && special !== null) {
