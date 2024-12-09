@@ -2969,8 +2969,8 @@ exports.list_appointment = async (req, res) => {
     psmbruid: member_id
   };
 
-  if (req.query.appointment_type && !_.isEmpty(req.query.appointment_type)) {
-    option.psapptyp = req.query.appointment_type
+  if (req.query.psapptyp && !_.isEmpty(req.query.psapptyp)) {
+    option.psapptyp = req.query.psapptyp
   }
 
   if (req.query.from_date && !_.isEmpty('' + req.query.from_date)) {

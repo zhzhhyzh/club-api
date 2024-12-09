@@ -3514,7 +3514,7 @@ async function get_hours_difference(target_date, from_date) {
     try {
       let date1 = from_date && !_.isEmpty('' + from_date) ? new Date(from_date) : new Date();
       if (_.isNaN(date1.getTime())) return reject("From Date is Invalid");
-      
+
       let date2 = new Date(target_date);
       const seconds = date1.getSeconds();
       const milliseconds = date1.getMilliseconds();
@@ -3560,6 +3560,20 @@ async function format_time_string(value) {
 
     return resolve(_.padStart(formattedHours, 2, '0') + ":" + _.padStart(minutes, 2, '0') + " " + period);
   })
+}
+
+async function format_amount(value) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      value = value.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      return resolve(value);
+    } catch (err) {
+      return resolve(value);
+    }
+  });
 }
 
 module.exports = {
@@ -3627,5 +3641,6 @@ module.exports = {
   getSysPar,
   get_days_difference,
   format_time_string,
-  get_hours_difference
+  get_hours_difference,
+  format_amount
 };

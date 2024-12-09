@@ -201,7 +201,8 @@ exports.findOne = async (req, res) => {
       application_reference: application_reference,
       approver_remarks: application.pspalrmk,
       selected_pass: application.pspalprd,
-      selected_date: await common.formatDateTime(application.pspaldat, "12")
+      selected_date: await common.formatDateTime(application.pspaldat, "12"),
+      applied_date: await common.formatDateTime(application.createdAt, "12")
     };
 
     // Purchaser information
@@ -251,6 +252,14 @@ exports.findOne = async (req, res) => {
     formatted.status = application.pspalsts;
     formatted.status_date = application.pspalstd;
 
+    // Find Participants
+    let participant_count = await pspaspac.count({
+      where: {
+        pspalref: application_reference
+      }
+    });
+    formatted.participant_count = parseInt(participant_count);
+
     return returnSuccess(200, formatted, res);
   }
 }
@@ -258,6 +267,14 @@ exports.findOne = async (req, res) => {
 exports.update = async (req, res) => {
   let application_reference = req.body.application_reference ? req.body.application_reference : "";
   if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let application = await pspasapl.findOne({
+    where: {
+      pspalref: application_reference
+    }, raw: true, attributes: { exclude: ['crtuser', 'mntuser', 'createdAt', 'updatedAt'] }
+  });
+  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
+
   let status = req.body.status ? req.body.status : "";
 
   let selected_date = req.body.selected_date ? req.body.selected_date : "";
@@ -280,9 +297,21 @@ exports.update = async (req, res) => {
     }
   }
 
- 
+  if ((selected_date && !_.isEmpty('' + selected_date)) && selected_date.setHours(0,0,0,0) != (new Date(application.pspaldat)).setHours(0,0,0,0)) {
+    selected_date = new Date(selected_date);
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (_.isNaN(selected_date.getTime())) {
+      err_ind = true;
+      errors.selected_date = "INVALIDDATAVALUE"
+    } else if (selected_date.getTime() < today.getTime()) {
+      err_ind = true;
+      errors.selected_date = "PASTDATE"
+    }
+    else selected_date.setHours(0, 0, 0, 0);
+  }
 
-  if (contact_name && !_.isEmpty('' + contact_name)) {
+  if (contact_name && !_.isEmpty('' + contact_name) && contact_name) {
     if (contact_name.length > 255) {
       err_ind = true;
       errors.contact_name = "INVALIDVALUELENGTH&255"
@@ -322,25 +351,6 @@ exports.update = async (req, res) => {
 
   let remarks = req.body.remarks ? req.body.remarks : "";
 
-  let application = await pspasapl.findOne({
-    where: {
-      pspalref: application_reference
-    }, raw: true, attributes: { exclude: ['crtuser', 'mntuser', 'createdAt', 'updatedAt'] }
-  });
-  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
-  if (selected_date && !_.isEmpty('' + selected_date)) {
-    selected_date = new Date(selected_date);
-    let today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (_.isNaN(selected_date.getTime())) {
-      err_ind = true;
-      errors.selected_date = "INVALIDDATAVALUE"
-    } else if (selected_date.getTime() < today.getTime()) {
-      if(selected_date.setHours(0, 0, 0, 0)!==(new Date(application.pspaldat)).setHours(0,0,0,0))
-        return returnError(req, 400, {selected_date:"PASTDATE"}, res);
-    }
-    else selected_date.setHours(0, 0, 0, 0);
-  }
   // Pass Type
   let pass = await pspaspar.findOne({
     where: {
@@ -359,13 +369,13 @@ exports.update = async (req, res) => {
     pspalarm: remarks
   }
 
-  if (company_name && !_.isEmpty('' + company_name)) update_option.pspalcnm = company_name;
-  if (selected_date && !_.isEmpty('' + selected_date)) update_option.pspaldat = selected_date;
-  if (contact_name && !_.isEmpty('' + contact_name)) update_option.pspalcpn = contact_name;
-  if (contact_number && !_.isEmpty('' + contact_number)) update_option.pspalcpp = contact_number;
-  if (contact_email && !_.isEmpty('' + contact_email)) update_option.pspalcpe = contact_email;
-  if (req.body.remarks && !_.isEmpty('' + req.body.remarks)) update_option.pspalrmk = req.body.remarks;
-  if (payment_receipt && !_.isEmpty('' + payment_receipt)) update_option.pspaldoc = payment_receipt;
+  if ((company_name && !_.isEmpty('' + company_name)) && application.pspalcnm != company_name) update_option.pspalcnm = company_name;
+  if ((selected_date && !_.isEmpty('' + selected_date)) && application.pspaldat != selected_date) update_option.pspaldat = selected_date;
+  if ((contact_name && !_.isEmpty('' + contact_name)) && application.pspalcpn != contact_name) update_option.pspalcpn = contact_name;
+  if ((contact_number && !_.isEmpty('' + contact_number)) && application.pspalcpp != contact_number) update_option.pspalcpp = contact_number;
+  if ((contact_email && !_.isEmpty('' + contact_email)) && application.pspalcpe != contact_email) update_option.pspalcpe = contact_email;
+  if ((req.body.remarks && !_.isEmpty('' + req.body.remarks)) && application.pspalrmk != req.body.remarks) update_option.pspalrmk = req.body.remarks;
+  if ((payment_receipt && !_.isEmpty('' + payment_receipt)) && application.pspaldoc != payment_receipt) update_option.pspaldoc = payment_receipt;
 
   await pspasapl.update(update_option, {
     where: {
@@ -373,7 +383,7 @@ exports.update = async (req, res) => {
     }, transaction: t
   });
 
-  let approved = false;
+  let approved = "";
   let participants = await pspaspac.findAll({
     where: {
       pspalref: application_reference
@@ -387,7 +397,7 @@ exports.update = async (req, res) => {
       return returnError(req, 500, "INVALIDSTATUS", res);
     }
 
-    approved = true;
+    approved = "Y";
     short_refn = await generate_short_ref();
     // Generate a Short Refn as External Reference for them
     let update_error = false;
@@ -443,7 +453,7 @@ exports.update = async (req, res) => {
       return returnError(req, 500, "INVALIDSTATUS", res);
     }
 
-    approved = false;
+    approved = "N";
   }
   await t.commit();
 
@@ -457,82 +467,86 @@ exports.update = async (req, res) => {
     }, raw: true, attributes: ['psmbreml', 'psmbrnme']
   });
 
-  if (approved) {
-    // Send Approved Message -- Email
-    await sendEmail([application.pspalcpe], "PASSAPLAPV", {
-      pspalcpn: application.pspalcpn,
-      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
-      psappsrf: application.pspalrnm,
-      pax: participants.length,
-      pspalprd: pass_description
-    }, applicant.psmbreml);
+  if (application.pspalsts != status) {
+    if (approved == 'Y') {
+      // Send Approved Message -- Email
+      await sendEmail([application.pspalcpe], "PASSAPLAPV", {
+        pspalcpn: application.pspalcpn,
+        pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
+        psappsrf: application.pspalrnm,
+        pax: participants.length,
+        pspalprd: pass_description
+      }, applicant.psmbreml);
 
-    // Send Push Notification -- Push Notification
-    await sendPush([applicant.psmbreml], "PASSAPLAPV", {
-      pspalcpn: applicant.psmbrnme,
-      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
-      psappsrf: application.pspalrnm,
-      pax: participants.length,
-      pspalprd: pass_description,
-    });
-
-    // Send Push Notification -- Participants
-    let email_addresses = [];
-    for (var i = 0; i < participants.length; i++) {
-      let obj = participants[i];
-
-      let option = {}
-      if (obj.psmbruid) option.psmbruid = obj.psmbruid;
-      else option.psmbreml = obj.pspaceml;
-
-      let member = await psmbrprf.findOne({
-        where: option, raw: true, attributes: ['psmbreml']
+      // Send Push Notification -- Push Notification
+      await sendPush([applicant.psmbreml], "PASSAPLAPV", {
+        pspalcpn: applicant.psmbrnme,
+        pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
+        psappsrf: application.pspalrnm,
+        pax: participants.length,
+        pspalprd: pass_description,
       });
 
-      if (member) {
-        // Send Push Notification
-        await sendPush([member.psmbreml], "PASSAPPCFM", {
-          psmbrnme: member.psmbrnme,
+      // Send Push Notification -- Participants
+      let email_addresses = [];
+      for (var i = 0; i < participants.length; i++) {
+        let obj = participants[i];
+
+        let option = {}
+        if (obj.psmbruid) option.psmbruid = obj.psmbruid;
+        else option.psmbreml = obj.pspaceml;
+
+        let member = await psmbrprf.findOne({
+          where: option, raw: true, attributes: ['psmbreml']
+        });
+
+        if (member) {
+          // Send Push Notification
+          await sendPush([member.psmbreml], "PASSAPPCFM", {
+            psmbrnme: member.psmbrnme,
+            pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
+            psappsrf: short_refn,
+            pspalprd: pass_description
+          });
+        }
+        email_addresses.push(member ? member.psmbreml : obj.pspaceml);
+      }
+
+      if (email_addresses.length > 0) {
+        await sendEmail(email_addresses, "PASSAPPCFM", {
+          psmbrnme: application.pspalcpn,
           pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
-          psappsrf: short_refn,
+          psappsrf: application.pspalrnm,
+          pspalprd: pass_description
+        }, application.pspalcpe);
+      } else {
+        await sendEmail([application.pspalcpe], "PASSAPPCFM", {
+          psmbrnme: application.pspalcpn,
+          pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
+          psappsrf: application.pspalrnm,
           pspalprd: pass_description
         });
       }
-      email_addresses.push(member ? member.psmbreml : obj.pspaceml);
-    }
 
-    if (email_addresses.length > 0) {
-      await sendEmail(email_addresses, "PASSAPPCFM", {
-        psmbrnme: application.pspalcpn,
+    } else if (approved == 'N') {
+      // Send Rejected Message -- Email
+      await sendEmail([application.pspalcpe], "PASSAPLREJ", {
+        pspalcpn: application.pspalcpn,
         pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
-        psappsrf: short_refn,
+        psappsrf: application.pspalrnm,
+        pax: participants.length,
         pspalprd: pass_description
-      }, application.pspalcpe);
-    } else {
-      await sendEmail([application.pspalcpe], "PASSAPPCFM", {
-        psmbrnme: application.pspalcpn,
+      }, applicant.psmbreml);
+
+      // Send Push Notification -- Push Notification
+      await sendPush([applicant.psmbreml], "PASSAPLREJ", {
+        psmbrnme: applicant.psmbrnme,
         pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
-        psappsrf: short_refn,
+        psappsrf: application.pspalrnm,
+        pax: participants.length,
         pspalprd: pass_description
       });
     }
-
-  } else {
-    // Send Rejected Message -- Email
-    await sendEmail([application.pspalcpe], "PASSAPLREJ", {
-      pspalcpn: application.pspalcpn,
-      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
-      pspalref: application.pspalrnm,
-      pax: participants.length
-    }, applicant.psmbreml);
-
-    // Send Push Notification -- Push Notification
-    await sendPush([applicant.psmbreml], "PASSAPLREJ", {
-      psmbrnme: applicant.psmbrnme,
-      pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
-      pspalref: application.pspalrnm,
-      pax: participants.length
-    });
   }
 
   common.writeMntLog('pspasapl', application, await pspasapl.findByPk(application.id, { raw: true }), application_reference, "U", req.user.psusrunm);
