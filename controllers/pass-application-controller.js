@@ -267,6 +267,14 @@ exports.findOne = async (req, res) => {
 exports.update = async (req, res) => {
   let application_reference = req.body.application_reference ? req.body.application_reference : "";
   if (!application_reference || _.isEmpty('' + application_reference)) return returnError(req, 500, "RECORDIDISREQUIRED", res);
+
+  let application = await pspasapl.findOne({
+    where: {
+      pspalref: application_reference
+    }, raw: true, attributes: { exclude: ['crtuser', 'mntuser', 'createdAt', 'updatedAt'] }
+  });
+  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
+
   let status = req.body.status ? req.body.status : "";
 
   let selected_date = req.body.selected_date ? req.body.selected_date : "";
@@ -289,7 +297,7 @@ exports.update = async (req, res) => {
     }
   }
 
-  if (selected_date && !_.isEmpty('' + selected_date)) {
+  if ((selected_date && !_.isEmpty('' + selected_date)) && selected_date != application.pspaldat) {
     selected_date = new Date(selected_date);
     let today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -303,7 +311,7 @@ exports.update = async (req, res) => {
     else selected_date.setHours(0, 0, 0, 0);
   }
 
-  if (contact_name && !_.isEmpty('' + contact_name)) {
+  if (contact_name && !_.isEmpty('' + contact_name) && contact_name) {
     if (contact_name.length > 255) {
       err_ind = true;
       errors.contact_name = "INVALIDVALUELENGTH&255"
@@ -343,13 +351,6 @@ exports.update = async (req, res) => {
 
   let remarks = req.body.remarks ? req.body.remarks : "";
 
-  let application = await pspasapl.findOne({
-    where: {
-      pspalref: application_reference
-    }, raw: true, attributes: { exclude: ['crtuser', 'mntuser', 'createdAt', 'updatedAt'] }
-  });
-  if (!application) return returnError(req, 500, "NORECORDFOUND", res);
-
   // Pass Type
   let pass = await pspaspar.findOne({
     where: {
@@ -368,13 +369,13 @@ exports.update = async (req, res) => {
     pspalarm: remarks
   }
 
-  if (company_name && !_.isEmpty('' + company_name)) update_option.pspalcnm = company_name;
-  if (selected_date && !_.isEmpty('' + selected_date)) update_option.pspaldat = selected_date;
-  if (contact_name && !_.isEmpty('' + contact_name)) update_option.pspalcpn = contact_name;
-  if (contact_number && !_.isEmpty('' + contact_number)) update_option.pspalcpp = contact_number;
-  if (contact_email && !_.isEmpty('' + contact_email)) update_option.pspalcpe = contact_email;
-  if (req.body.remarks && !_.isEmpty('' + req.body.remarks)) update_option.pspalrmk = req.body.remarks;
-  if (payment_receipt && !_.isEmpty('' + payment_receipt)) update_option.pspaldoc = payment_receipt;
+  if ((company_name && !_.isEmpty('' + company_name)) && application.pspalcnm != company_name) update_option.pspalcnm = company_name;
+  if ((selected_date && !_.isEmpty('' + selected_date)) && application.pspaldat != selected_date) update_option.pspaldat = selected_date;
+  if ((contact_name && !_.isEmpty('' + contact_name)) && application.pspalcpn != contact_name) update_option.pspalcpn = contact_name;
+  if ((contact_number && !_.isEmpty('' + contact_number)) && application.pspalcpp != contact_number) update_option.pspalcpp = contact_number;
+  if ((contact_email && !_.isEmpty('' + contact_email)) && application.pspalcpe != contact_email) update_option.pspalcpe = contact_email;
+  if ((req.body.remarks && !_.isEmpty('' + req.body.remarks)) && application.pspalrmk != req.body.remarks) update_option.pspalrmk = req.body.remarks;
+  if ((payment_receipt && !_.isEmpty('' + payment_receipt)) && application.pspaldoc != payment_receipt) update_option.pspaldoc = payment_receipt;
 
   await pspasapl.update(update_option, {
     where: {
