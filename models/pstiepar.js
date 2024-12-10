@@ -69,6 +69,10 @@ module.exports = (sequelize, Sequelize) => {
             defaultValue: new Date()
             // Tier Status Date
         },
+        pstiecon: {
+            type: Sequelize.STRING(1),
+            // Choose Own Number (YESORNO)
+        },
         crtuser: {
             type: Sequelize.STRING(255)
             // Creation User
