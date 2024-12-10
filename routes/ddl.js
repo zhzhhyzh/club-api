@@ -184,6 +184,7 @@ router.get("/tier", async (req, res) => {
         ["pstiedsc", "prgedesc"],
         ["pstields", "prgeldes"],
         "pstiesqn",
+        "pstiecon"
       ],
       order: [["pstiesqn", "asc"]],
     })
