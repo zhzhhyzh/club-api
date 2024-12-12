@@ -194,7 +194,7 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
     if (current_tier && current_tier.length > 0) current_tier = current_tier[0];
     else current_tier = "";
 
-    // Find Current Tier
+    // Find New Tier Parameter
     let tier_obj = await pstiepar.findOne({
       where: {
         pstiecde: tier
@@ -204,6 +204,13 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
       console.log("Tier Not Found");
       return resolve(false);
     }
+
+    // Find Old Tier Parameter
+    let previous_tier = await pstiepar.findOne({
+      where: {
+        pstiecde: current_tier
+      }, raw: true
+    });
 
     let create_option = {
       psmbrtie: tier,
@@ -223,6 +230,8 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
       }, raw: true, attributes: ['psmbridn']
     });
     let member_option = { psmbrtyp: tier }
+    let send_notification = false;
+    let template_code = "";
     if (!signup_ind) {
       if (member && (!member.psmbridn || _.isEmpty('' + member.psmbridn))) {
         if (lucky_number && !_.isEmpty('' + lucky_number)) member_option.psmbridn = lucky_number
@@ -242,6 +251,11 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
           }
         }
       }
+
+      send_notification = true;
+      //Check If its a Tier Up or a Tier Down
+      template_code = "TIERUP";
+      if (previous_tier && (parseInt(previous_tier.pstiesqn) > parseInt(tier_obj.pstiesqn))) template_code = "TIERDOWN";
     }
 
     await psmbrprf.update(member_option, {
@@ -250,7 +264,7 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
       }
     });
 
-    return resolve(true);
+    return resolve({ tier_adjustment: true, send_notification, template_code, previous_tier: current_tier, new_tier: tier });
   })
 }
 

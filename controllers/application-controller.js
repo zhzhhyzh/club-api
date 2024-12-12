@@ -22,6 +22,7 @@ const pspaspar = db.pspaspar;
 const pspaspac = db.pspaspac;
 const psmbrapp = db.psmbrapp;
 const pspasapl = db.pspasapl;
+const psupgreq = db.psupgreq;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -3172,7 +3173,7 @@ exports.buy_package = async (req, res) => {
       psmbruid: member.psmbruid,
       psupgref: uuidv4(),
       psodrref: order_id,
-      psupgpln: nmjjjjwww
+      psupgpln: plan
     })
 
     // Send Email & Push Notification

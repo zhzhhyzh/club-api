@@ -174,17 +174,17 @@ exports.view_payment = async (req, res) => {
           },
           raw: true,
         });
-        if (plan && !_.isEmpty("" + plan.pstiedsc)){
+        if (plan && !_.isEmpty("" + plan.pstiedsc)) {
 
           formatted.application_type = plan.pstiedsc;
-        formatted.membership_type = plan.pstiedsc;
+          formatted.membership_type = plan.pstiedsc;
         }
         else {
-          formatted.application_type =  apl.psapltyp;
-          formatted.membership_type =  apl.psapltyp;
+          formatted.application_type = apl.psapltyp;
+          formatted.membership_type = apl.psapltyp;
         }
-      } else{
-        formatted.application_type = "";          formatted.membership_type =  "";
+      } else {
+        formatted.application_type = ""; formatted.membership_type = "";
 
 
       }
@@ -193,7 +193,7 @@ exports.view_payment = async (req, res) => {
       //   where: { pstiecde: member.psmbrtyp },
       //   raw: true,
       // });
-    
+
     }
     formatted.id_no = id_no;
     formatted.member_name = member.psmbrnme;
@@ -433,50 +433,19 @@ exports.payment_approval = async (req, res) => {
       }
     }
 
-    // Send Approve Payment Notification
-    // let notipf2 = await notification_common.getTemplateInformation(
-    //     "PAYAPV",
-    //     "EML"
-    // );
-    // if (notipf2) {
-    //     let member = await psmbrprf.findOne({
-    //         where: {
-    //             psmbruid: order.psmbruid,
-    //         },
-    //         raw: true,
-    //         attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-    //     });
-    //     message = await common.formatTemplate(notipf2, 1, {
-    //         // pstrcdsc: trc.pstrcdsc,
-    //     });
-    //     await general.sendEmail(
-    //         req,
-    //         member.psusreml,
-    //         message.title,
-    //         message.msg,
-    //         "MBR",
-    //         true,
-    //         "",
-    //         "",
-    //         "",
-    //         [],
-    //         ""
-    //     );
-    // }
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbruid: order.psmbruid,
+      },
+      raw: true,
+      attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
+    });
 
     let notipf = await notification_common.getTemplateInformation(
       "PAYAPV",
       "PSH"
     );
     if (notipf) {
-      let member = await psmbrprf.findOne({
-        where: {
-          psmbruid: order.psmbruid,
-        },
-        raw: true,
-        attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-      });
-
       let receivers = await notification_common.formatReceiver(
         [member.psmbreml],
         "PSH"
@@ -521,40 +490,52 @@ exports.payment_approval = async (req, res) => {
 
       if (upgrade_request) {
         // Upgrade Tier
-        await member_common.adjust_member_tier(member.psmbruid, upgrade_request.psupgpln)
+        let resp = await member_common.adjust_member_tier(member.psmbruid, upgrade_request.psupgpln)
+        if (resp && resp.send_notification) {
+          let template_code = resp.template_code;
+
+          notipf = await notification_common.getTemplateInformation(
+            template_code,
+            "PSH"
+          );
+          if (notipf) {
+            let receivers = await notification_common.formatReceiver(
+              [member.psmbreml],
+              "PSH"
+            );
+            let members_with_lang =
+              receivers && receivers.members_lang && receivers.members_lang.length > 0
+                ? receivers.members_lang
+                : receivers.not_found;
+
+            if (members_with_lang.length > 0) {
+              let toSend = await notification_common.formatPushRecvContent(
+                members_with_lang,
+                notipf,
+                {
+                  pstieprv: resp.previous_tier,
+                  psmbrtie: resp.new_tier
+                }
+              );
+
+              await notification_common.expoSendPush(
+                toSend,
+                "",
+                "PAYAPV",
+                true,
+                "SYS",
+                "",
+                "ACTVTY",
+                "APL",
+                toSend.pskeybdy,
+                ""
+              );
+            }
+          }
+        }
       }
     }
   } else if (action == "REJ") {
-    // Send Approve Payment Notification
-    // let notipf2 = await notification_common.getTemplateInformation(
-    //     "PAYREJ",
-    //     "EML"
-    // );
-    // if (notipf2) {
-    //     let member = await psmbrprf.findOne({
-    //         where: {
-    //             psmbruid: order.psmbruid,
-    //         },
-    //         raw: true,
-    //         attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-    //     });
-    //     message = await common.formatTemplate(notipf2, 1, {
-    //         // pstrcdsc: trc.pstrcdsc,
-    //     });
-    //     await general.sendEmail(
-    //         req,
-    //         member.psusreml,
-    //         message.title,
-    //         message.msg,
-    //         "MBR",
-    //         true,
-    //         "",
-    //         "",
-    //         "",
-    //         [],
-    //         ""
-    //     );
-    // }
     // Send Reject Payment Notification
     let notipf = await notification_common.getTemplateInformation(
       "PAYREJ",
