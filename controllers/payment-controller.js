@@ -125,7 +125,7 @@ exports.list_payment = async (req, res) => {
       order_amount: await common.formatDecimal(parseFloat(obj.psodramt)),
       order_date: obj.psodrdat,
       order_status: obj.psodrsts,
-      application_no: obj.psodrerf,
+      application_no: obj.psodrtyp == 'M' ? obj.psodrerf : "",
       status_description: obj.psodrstsdsc,
     });
   }
@@ -450,7 +450,7 @@ exports.payment_approval = async (req, res) => {
         psmbruid: order.psmbruid,
       },
       raw: true,
-      attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
+      attributes: ["psmbreml", "psmbrfnm", "psmbrnme", "psmbruid"],
     });
 
     let notipf = await notification_common.getTemplateInformation(

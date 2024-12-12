@@ -2,6 +2,8 @@
 const db = require("../models");
 const _ = require("lodash");
 const fs = require("fs");
+const { v4: uuidv4 } = require("uuid");
+
 // Table File
 const psmbrapl = db.psmbrapl;
 const psmbrspo = db.psmbrspo;
@@ -3169,6 +3171,8 @@ exports.buy_package = async (req, res) => {
   }
 
   if (order_id) {
+    let order_type = await common.retrieveSpecificGenCodes(req, "ODRTYPE", "U")
+
     // Generate Upgrade Request
     await psupgreq.create({
       psmbruid: member.psmbruid,
@@ -3177,43 +3181,8 @@ exports.buy_package = async (req, res) => {
       psupgpln: plan
     })
 
-    // Send Email & Push Notification
+    // Send Push Notification
     let notipf = await notification_common.getTemplateInformation(
-      "ORDERCREATED",
-      "EML"
-    );
-    if (notipf) {
-      let receivers = await common.formatReceiver([member.psmbreml], "EML");
-      let members_with_lang =
-        receivers &&
-          receivers.members_lang &&
-          receivers.members_lang.length > 0
-          ? receivers.members_lang
-          : receivers.not_found;
-
-      if (members_with_lang.length > 0) {
-        let toSend = await common.formatEmailRecvContent(
-          members_with_lang,
-          notipf,
-          {
-            psaplsal: member.psmbrsal,
-            psaplnme: member.psmbrnme,
-            psodrnum: order_id,
-            psodrtyp: "U",
-            psodrdat: await common.formatDateTime(order_date, "12")
-          }
-        );
-
-        await notification_common
-          .bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde)
-          .catch((err) => {
-            console.log("Send Email Error", err);
-          });
-        // return returnSuccessMessage(req, 200, "EMAILSENT", res);
-      }
-    }
-
-    notipf = await notification_common.getTemplateInformation(
       "ORDERCREATED",
       "PSH"
     );
@@ -3232,11 +3201,10 @@ exports.buy_package = async (req, res) => {
           members_with_lang,
           notipf,
           {
-            psaplsal: member.psmbrsal,
-            psaplnme: member.psmbrnme,
             psodrnum: order_id,
-            psodrtyp: "U",
-            psodrdat: await common.formatDateTime(order_date, "12")
+            psodrtyp: order_type,
+            psodrdat: await common.formatDateTime(order_date, "12"),
+            psmbrtie: plan
           }
         );
 
