@@ -372,6 +372,27 @@ exports.payment_approval = async (req, res) => {
       },
     }
   );
+  let upgrade_request = "";
+  if (order.psodrtyp == 'U') {
+    upgrade_request = await psupgreq.findOne({
+      where: {
+        psodrref: order.psodrref
+      }, raw: true
+    });
+
+    if (!upgrade_request) {
+      console.log("Upgrade Request Not Found");
+      return returnError(req, 500, "NORECORDFOUND", res);
+    }
+
+    await psupgreq.update({
+      psupgsts: action
+    }, {
+      where: {
+        id: upgrade_request.id
+      }
+    })
+  }
 
   if (req.body.psdocnme && req.body.psdocnme !== order.psdocnme) {
     await common.writeImage(
@@ -493,59 +514,51 @@ exports.payment_approval = async (req, res) => {
     }
 
     if (order.psodrtyp == 'U') {
-      // Find Selected Plan
-      let upgrade_request = await psupgreq.findOne({
-        where: {
-          psodrref: order.psodrref
-        }, raw: true
-      });
+      // Upgrade Tier
+      let resp = await member_common.adjust_member_tier(member.psmbruid, upgrade_request.psupgpln)
+      if (resp && resp.send_notification) {
+        let template_code = resp.template_code;
 
-      if (upgrade_request) {
-        // Upgrade Tier
-        let resp = await member_common.adjust_member_tier(member.psmbruid, upgrade_request.psupgpln)
-        if (resp && resp.send_notification) {
-          let template_code = resp.template_code;
-
-          notipf = await notification_common.getTemplateInformation(
-            template_code,
+        notipf = await notification_common.getTemplateInformation(
+          template_code,
+          "PSH"
+        );
+        if (notipf) {
+          let receivers = await notification_common.formatReceiver(
+            [member.psmbreml],
             "PSH"
           );
-          if (notipf) {
-            let receivers = await notification_common.formatReceiver(
-              [member.psmbreml],
-              "PSH"
+          let members_with_lang =
+            receivers && receivers.members_lang && receivers.members_lang.length > 0
+              ? receivers.members_lang
+              : receivers.not_found;
+
+          if (members_with_lang.length > 0) {
+            let toSend = await notification_common.formatPushRecvContent(
+              members_with_lang,
+              notipf,
+              {
+                pstieprv: resp.previous_tier,
+                psmbrtie: resp.new_tier
+              }
             );
-            let members_with_lang =
-              receivers && receivers.members_lang && receivers.members_lang.length > 0
-                ? receivers.members_lang
-                : receivers.not_found;
 
-            if (members_with_lang.length > 0) {
-              let toSend = await notification_common.formatPushRecvContent(
-                members_with_lang,
-                notipf,
-                {
-                  pstieprv: resp.previous_tier,
-                  psmbrtie: resp.new_tier
-                }
-              );
-
-              await notification_common.expoSendPush(
-                toSend,
-                "",
-                "PAYAPV",
-                true,
-                "SYS",
-                "",
-                "ACTVTY",
-                "APL",
-                toSend.pskeybdy,
-                ""
-              );
-            }
+            await notification_common.expoSendPush(
+              toSend,
+              "",
+              "PAYAPV",
+              true,
+              "SYS",
+              "",
+              "ACTVTY",
+              "APL",
+              toSend.pskeybdy,
+              ""
+            );
           }
         }
       }
+
     }
   } else if (action == "REJ") {
     // Send Reject Payment Notification
@@ -596,6 +609,8 @@ exports.payment_approval = async (req, res) => {
       }
     }
   }
+
+
   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 };
 
