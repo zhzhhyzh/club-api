@@ -160,6 +160,8 @@ exports.view_payment = async (req, res) => {
         attributes: ["psmbrnme", "psmbrfnm", "psmbrtyp"],
       });
 
+      formatted.application_type = await common.retrieveSpecificGenCodes(req, "ODRTYPE", order.psodrtyp)
+
       let apl = await psmbrapl.findOne({
         where: { psaplref: order.psodrerf },
         raw: true,
@@ -167,7 +169,6 @@ exports.view_payment = async (req, res) => {
 
       if (apl) {
         id_no = apl.psaplidn;
-
         let plan = await pstiepar.findOne({
           where: {
             pstiecde: apl.psapltyp,
@@ -175,30 +176,41 @@ exports.view_payment = async (req, res) => {
           raw: true,
         });
         if (plan && !_.isEmpty("" + plan.pstiedsc)) {
-
-          formatted.application_type = plan.pstiedsc;
-          formatted.membership_type = plan.pstiedsc;
+          formatted.membership_type = req.headers['locale'] != 'en' ? plan.pstiedsc : plan.pstields && !_.isEmpty('' + plan.pstields) ? plan.pstields : "";
         }
         else {
-          formatted.application_type = apl.psapltyp;
           formatted.membership_type = apl.psapltyp;
         }
       } else {
-        formatted.application_type = ""; formatted.membership_type = "";
+        id_no = "";
 
+        // Find Upgrade Tier Request
+        let upgrade_req = await psupgreq.findOne({
+          where: {
+            psupgref: order.psodrerf
+          }, raw: true
+        });
+        if (!upgrade_req) return returnError(req, 500, "NORECORDFOUND", res);
 
+        let plan = await pstiepar.findOne({
+          where: {
+            pstiecde: upgrade_req.psupgpln,
+          },
+          raw: true,
+        });
+        if (plan && !_.isEmpty("" + plan.pstiedsc)) {
+          formatted.membership_type = req.headers['locale'] != 'en' ? plan.pstiedsc : plan.pstields && !_.isEmpty('' + plan.pstields) ? plan.pstields : "";
+        }
+        else {
+          formatted.membership_type = upgrade_req.psupgpln;
+        }
       }
-
-      // let tier = await pstiepar.findOne({
-      //   where: { pstiecde: member.psmbrtyp },
-      //   raw: true,
-      // });
-
     }
+
     formatted.id_no = id_no;
     formatted.member_name = member.psmbrnme;
     formatted.order_reference = order.psodrref;
-    formatted.application_number = order.psodrerf ? order.psodrerf : "";
+    formatted.application_number = order.psodrtyp == 'M' && order.psodrerf ? order.psodrerf : "";
     formatted.order_number = order.psodrnum;
     formatted.order_amount = await common.formatDecimal(
       parseFloat(order.psodramt)

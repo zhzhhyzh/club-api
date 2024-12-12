@@ -3150,6 +3150,7 @@ exports.buy_package = async (req, res) => {
 
   let order_id = "";
   let order_date = new Date();
+  let reference = uuidv4();
   if (parseFloat(selected_plan.pstiembf) > 0) {
     order_id = await order_common
       .create_order(
@@ -3158,7 +3159,7 @@ exports.buy_package = async (req, res) => {
         sst_rate,
         service_rate,
         "U",
-        application_resp.psaplref,
+        reference,
         order_date
       )
       .catch((err) => {
@@ -3171,7 +3172,7 @@ exports.buy_package = async (req, res) => {
     // Generate Upgrade Request
     await psupgreq.create({
       psmbruid: member.psmbruid,
-      psupgref: uuidv4(),
+      psupgref: reference,
       psodrref: order_id,
       psupgpln: plan
     })
