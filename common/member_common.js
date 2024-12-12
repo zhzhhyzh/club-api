@@ -208,7 +208,7 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
     // Find Old Tier Parameter
     let previous_tier = await pstiepar.findOne({
       where: {
-        pstiecde: current_tier
+        pstiecde: current_tier.psmbrtie
       }, raw: true
     });
 
@@ -264,7 +264,7 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
       }
     });
 
-    return resolve({ tier_adjustment: true, send_notification, template_code, previous_tier: current_tier, new_tier: tier });
+    return resolve({ tier_adjustment: true, send_notification, template_code, previous_tier: current_tier.psmbrtie, new_tier: tier });
   })
 }
 
