@@ -3183,9 +3183,13 @@ exports.buy_package = async (req, res) => {
 
     // Send Push Notification
     let notipf = await notification_common.getTemplateInformation(
-      "ORDERCREATED",
+      "BUYPLAN",
       "PSH"
-    );
+    ).catch(err => {
+      console.log("Failed to get Template Information", err);
+      return "";
+    });
+
     if (notipf) {
       let receivers = await notification_common.formatReceiver(
         [member.psmbreml],
@@ -3204,7 +3208,7 @@ exports.buy_package = async (req, res) => {
             psodrnum: order_id,
             psodrtyp: order_type,
             psodrdat: await common.formatDateTime(order_date, "12"),
-            psmbrtie: plan
+            psmbrtie: selected_plan.pstiedsc
           }
         );
 
