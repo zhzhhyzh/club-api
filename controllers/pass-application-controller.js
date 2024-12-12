@@ -513,12 +513,12 @@ exports.update = async (req, res) => {
       }
 
       if (email_addresses.length > 0) {
-        await sendEmail(email_addresses, "PASSAPPCFM", {
+        await sendEmail([application.pspalcpe], "PASSAPPCFM", {
           psmbrnme: application.pspalcpn,
           pspasdat: await common.formatDate(new Date(application.pspaldat), "-"),
           psappsrf: application.pspalrnm,
           pspalprd: pass_description
-        }, application.pspalcpe);
+        }, email_addresses);
       } else {
         await sendEmail([application.pspalcpe], "PASSAPPCFM", {
           psmbrnme: application.pspalcpn,

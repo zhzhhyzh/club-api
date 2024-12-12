@@ -83,8 +83,8 @@ async function notify_pass_appointment() {
                     if (member) {
                         // Send Notification
                         await sendPush(member.psmbreml, "APPTRMD", {
-                            pspasdat: selected_date,
-                            purpose: pass_type && pass_type.prgedesc ? pass_type.prgedesc : "",
+                            pspasdat: await common.formatDate(obj.pspaldat, "-"),
+                            pspalprd: pass_type && pass_type.prgedesc ? pass_type.prgedesc : "",
                         })
                     }
 
@@ -92,10 +92,11 @@ async function notify_pass_appointment() {
                 }
 
                 // Send Team Email
-                await sendEmail(team_email, "APPTRMD", {
-                    pspasdat: selected_date,
-                    purpose: pass_type && pass_type.prgedesc ? pass_type.prgedesc : "",
-                }, obj.pspalcpe)
+                await sendEmail([obj.pspalcpe], "APPTRMD", {
+                    pspalcpn: obj.pspalcpn,
+                    pspasdat: await common.formatDate(obj.pspaldat, "-"),
+                    pspalprd: pass_type && pass_type.prgedesc ? pass_type.prgedesc : "",
+                }, team_email)
             }
 
             await pssysjob.update({
@@ -185,22 +186,23 @@ async function notify_training_appointment() {
                         }, raw: true
                     });
 
-                    receivers.push(member.psmbreml);
+                    receivers.push({ email: member.psmbreml, name: member.psmbrnme });
                 }
 
                 for (var j = 0; j < receivers.length; j++) {
                     let rcv = receivers[j];
 
                     // Send Notification -- Push Notification
-                    await sendPush(rcv, "APPTRMD", {
+                    await sendPush(rcv.email, "APPTRMD", {
                         pspasdat: selected_date,
-                        purpose: purpose,
+                        pspalprd: purpose,
                     })
 
                     // Send Notification -- Email Notification
-                    await sendEmail(rcv, "APPTRMD", {
+                    await sendEmail(rcv.email, "APPTRMD", {
+                        pspalcpn: rcv.psmbrnme,
                         pspasdat: selected_date,
-                        purpose: purpose,
+                        pspalprd: purpose,
                     })
                 }
             }
