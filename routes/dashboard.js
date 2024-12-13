@@ -36,7 +36,7 @@ router.get("/top_10_spending", authenticateRoute, dashboard.top_10_spending);
 // @route   GET api/dashboard/list_training
 // @desc    Get All Training Courses
 // @access  Public
-router.get("/list_training", authenticateRoute, dashboard.list_member_tier);
+router.get("/list_training", authenticateRoute, dashboard.list_training);
 
 
 
