@@ -127,36 +127,69 @@ exports.main = async (req, res) => {
   const { count, rows: training } = await pstrcpar.findAndCountAll({
     // limit: parseInt(limit),
     // offset: from,
-    order: [['pstrccde', 'ASC']],
-    where: option,
-    raw: true, attributes: [['pstrcref', 'id'], 'pstrcref', 'pstrccde', 'pstrcdsc', 'pstrclds', 'pstrcsts', 'pstrcdat', 'pstrcven', 'pstrcfrt', 'pstrctot', 'pstrcrmk', 'pstrccap', 'pstrcmax', 'pstrcins']
+    order: [["pstrccde", "ASC"]],
+    where: {
+      pstrcsts: "A",
+      pstrcdat: {
+        [Op.and]: [
+          { [Op.gte]: (new Date()).setHours(0, 0, 0, 0) },
+          { [Op.lte]: (new Date()).setHours(23, 59, 59, 999) },
+        ],
+      },
+    },
+    raw: true,
+    attributes: [
+      ["pstrcref", "id"],
+      "pstrcref",
+      "pstrccde",
+      "pstrcdsc",
+      "pstrclds",
+      "pstrcsts",
+      "pstrcdat",
+      "pstrcven",
+      "pstrcfrt",
+      "pstrctot",
+      "pstrcrmk",
+      "pstrccap",
+      "pstrcmax",
+      "pstrcins",
+    ],
   });
 
   let newRows = [];
   for (var i = 0; i < training.length; i++) {
     let obj = training[i];
     if (!_.isEmpty(obj.pstrcsts)) {
-      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNSTS', obj.pstrcsts);
-      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNSTS",
+        obj.pstrcsts
+      );
+      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : "";
     }
 
     if (!_.isEmpty(obj.pstrccde)) {
-      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
-      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : '';
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNCDE",
+        obj.pstrccde
+      );
+      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : "";
     }
-
-
 
     if (!_.isEmpty(obj.pstrcven)) {
-      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNVEN', obj.pstrcven);
-      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : '';
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNVEN",
+        obj.pstrcven
+      );
+      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : "";
     }
-
 
     newRows.push(obj);
   }
 
-  obj.training = newRows
+  obj.training = newRows;
 
   return returnSuccess(200, obj, res);
 };
@@ -564,29 +597,27 @@ exports.top_10_spending = async (req, res) => {
 };
 
 exports.list_training = async (req, res) => {
-  
   let option = {};
-  
-
 
   if (req.query.date && !_.isEmpty("" + req.query.date)) {
     let fromDate = new Date(req.query.date);
     fromDate.setHours(0, 0, 0, 0);
     if (!_.isNaN(fromDate.getTime())) {
-        let toDate = new Date(req.query.date);
-        toDate.setHours(23, 59, 59, 999);
-        if (!_.isNaN(toDate.getTime())) {
-          option.pstrcdat = {
-            [Op.and]: [{ [Op.gte]: fromDate }, { [Op.lte]: toDate }],
-          };
-        } else {
-          option.pstrcdat = {
-            [Op.gte]: fromDate,
-          };
-        }
-      
+      let toDate = new Date(req.query.date);
+      toDate.setHours(23, 59, 59, 999);
+      if (!_.isNaN(toDate.getTime())) {
+        option.pstrcdat = {
+          [Op.and]: [{ [Op.gte]: fromDate }, { [Op.lte]: toDate }],
+        };
+      } else {
+        option.pstrcdat = {
+          [Op.gte]: fromDate,
+        };
+      }
     }
-  } 
+  }
+
+  option.pstrcsts = "A";
 
   // if (!_.isEmpty(req.query.instructor)) {
   //   option = {
@@ -598,45 +629,75 @@ exports.list_training = async (req, res) => {
   //   }
   // }
 
-
-
-
-
   const { count, rows } = await pstrcpar.findAndCountAll({
     // limit: parseInt(limit),
     // offset: from,
-    order: [['pstrccde', 'ASC']],
+    order: [["pstrccde", "ASC"]],
     where: option,
-    raw: true, attributes: [['pstrcref', 'id'], 'pstrcref', 'pstrccde', 'pstrcdsc', 'pstrclds', 'pstrcsts', 'pstrcdat', 'pstrcven', 'pstrcfrt', 'pstrctot', 'pstrcrmk', 'pstrccap', 'pstrcmax', 'pstrcins']
+    raw: true,
+    attributes: [
+      ["pstrcref", "id"],
+      "pstrcref",
+      "pstrccde",
+      "pstrcdsc",
+      "pstrclds",
+      "pstrcsts",
+      "pstrcdat",
+      "pstrcven",
+      "pstrcfrt",
+      "pstrctot",
+      "pstrcrmk",
+      "pstrccap",
+      "pstrcmax",
+      "pstrcins",
+    ],
   });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
     if (!_.isEmpty(obj.pstrcsts)) {
-      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNSTS', obj.pstrcsts);
-      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNSTS",
+        obj.pstrcsts
+      );
+      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : "";
     }
 
     if (!_.isEmpty(obj.pstrccde)) {
-      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
-      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : '';
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNCDE",
+        obj.pstrccde
+      );
+      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : "";
     }
-
-
 
     if (!_.isEmpty(obj.pstrcven)) {
-      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNVEN', obj.pstrcven);
-      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : '';
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNVEN",
+        obj.pstrcven
+      );
+      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : "";
     }
-
 
     newRows.push(obj);
   }
 
-  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: 'pstrcpar', key: ['pstrccde'] } }, res);
+  if (count > 0)
+    return returnSuccess(
+      200,
+      {
+        total: count,
+        data: newRows,
+        extra: { file: "pstrcpar", key: ["pstrccde"] },
+      },
+      res
+    );
   else return returnSuccess(200, { total: 0, data: [] }, res);
-}
+};
 
 // exports.top_10_visiting = async (req, res) => {
 //   // 4. top 10 visiting customers
