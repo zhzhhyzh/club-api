@@ -2718,7 +2718,8 @@ exports.appointment_detail = async (req, res) => {
       });
 
       if(pass){
-         
+        appointment_date = pass.pspaldat
+
         let pass_obj = await pspaspar.findOne({
           where: {
             pspascde: pass.pspalprd
@@ -2730,7 +2731,6 @@ exports.appointment_detail = async (req, res) => {
 
         if (pass_obj) {
           description = pass_obj.pspasdsc
-          appointment_date = pass_obj.pspaldat
           purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
 
           // Get Participants
