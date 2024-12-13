@@ -21,6 +21,11 @@ module.exports = (sequelize, Sequelize) => {
       type: Sequelize.STRING(10),
       allowNull: false
       // Selected Plan
+    },
+    psupgsts: {
+      type: Sequelize.STRING(10),
+      defaultValue: "PPY"
+      // Upgrade Status -- follow payment status
     }
   }, { freezeTableName: true },
     {

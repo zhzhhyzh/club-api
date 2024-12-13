@@ -929,7 +929,8 @@ exports.get_header_information = async (req, res) => {
         status: description && description.prgedesc ? description.prgedesc : pass_application.pspalsts,
         selected_date: await common.formatDate(pass_application.pspaldat, "-"),
         selected_pass: product && product.pspasdsc ? member.psmbrpln == '1' ? product.pspasdsc : product.pspaslds : "",
-        pass_code: pass_application.pspalprd
+        pass_code: pass_application.pspalprd,
+        applied_date: await common.formatDate(pass_application.createdAt, "-")
       }
     } else data.pass_application = {};
   } else data.pass_application = {};
@@ -3272,7 +3273,7 @@ exports.list_pass_history = async (req, res) => {
         }
       });
     } else participant_count = 0;
-    
+
     newRows.push(obj);
   }
 

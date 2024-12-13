@@ -2,6 +2,8 @@
 const db = require("../models");
 const _ = require("lodash");
 const fs = require("fs");
+const { v4: uuidv4 } = require("uuid");
+
 // Table File
 const psmbrapl = db.psmbrapl;
 const psmbrspo = db.psmbrspo;
@@ -22,6 +24,7 @@ const pspaspar = db.pspaspar;
 const pspaspac = db.pspaspac;
 const psmbrapp = db.psmbrapp;
 const pspasapl = db.pspasapl;
+const psupgreq = db.psupgreq;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -3149,6 +3152,7 @@ exports.buy_package = async (req, res) => {
 
   let order_id = "";
   let order_date = new Date();
+  let reference = uuidv4();
   if (parseFloat(selected_plan.pstiembf) > 0) {
     order_id = await order_common
       .create_order(
@@ -3157,7 +3161,7 @@ exports.buy_package = async (req, res) => {
         sst_rate,
         service_rate,
         "U",
-        application_resp.psaplref,
+        reference,
         order_date
       )
       .catch((err) => {
@@ -3167,54 +3171,25 @@ exports.buy_package = async (req, res) => {
   }
 
   if (order_id) {
+    let order_type = await common.retrieveSpecificGenCodes(req, "ODRTYPE", "U")
+
     // Generate Upgrade Request
     await psupgreq.create({
       psmbruid: member.psmbruid,
-      psupgref: uuidv4(),
+      psupgref: reference,
       psodrref: order_id,
-      psupgpln: nmjjjjwww
+      psupgpln: plan
     })
 
-    // Send Email & Push Notification
+    // Send Push Notification
     let notipf = await notification_common.getTemplateInformation(
-      "ORDERCREATED",
-      "EML"
-    );
-    if (notipf) {
-      let receivers = await common.formatReceiver([member.psmbreml], "EML");
-      let members_with_lang =
-        receivers &&
-          receivers.members_lang &&
-          receivers.members_lang.length > 0
-          ? receivers.members_lang
-          : receivers.not_found;
-
-      if (members_with_lang.length > 0) {
-        let toSend = await common.formatEmailRecvContent(
-          members_with_lang,
-          notipf,
-          {
-            psaplsal: member.psmbrsal,
-            psaplnme: member.psmbrnme,
-            psodrnum: order_id,
-            psodrtyp: "U",
-            psodrdat: await common.formatDateTime(order_date, "12")
-          }
-        );
-
-        await notification_common
-          .bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde)
-          .catch((err) => {
-            console.log("Send Email Error", err);
-          });
-        // return returnSuccessMessage(req, 200, "EMAILSENT", res);
-      }
-    }
-
-    notipf = await notification_common.getTemplateInformation(
-      "ORDERCREATED",
+      "BUYPLAN",
       "PSH"
-    );
+    ).catch(err => {
+      console.log("Failed to get Template Information", err);
+      return "";
+    });
+
     if (notipf) {
       let receivers = await notification_common.formatReceiver(
         [member.psmbreml],
@@ -3230,11 +3205,10 @@ exports.buy_package = async (req, res) => {
           members_with_lang,
           notipf,
           {
-            psaplsal: member.psmbrsal,
-            psaplnme: member.psmbrnme,
             psodrnum: order_id,
-            psodrtyp: "U",
-            psodrdat: await common.formatDateTime(order_date, "12")
+            psodrtyp: order_type,
+            psodrdat: await common.formatDateTime(order_date, "12"),
+            psmbrtie: selected_plan.pstiedsc
           }
         );
 
