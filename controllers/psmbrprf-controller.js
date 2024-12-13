@@ -2698,7 +2698,7 @@ exports.appointment_detail = async (req, res) => {
         }
 
         // Check if Allow to Cancel
-        if (appointment.psapptyp == 'P') {
+        if (appointment.psappsts == 'P') {
           let selected_date = new Date(appointment_date);
           let selected_time = _.padStart(cls.pstrcfrt, 2, '0');
           const hours = parseInt(selected_time.slice(0, 2), 10);
