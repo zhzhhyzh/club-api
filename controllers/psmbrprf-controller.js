@@ -2725,11 +2725,12 @@ exports.appointment_detail = async (req, res) => {
           }, raw: true
         });
 
-        description = pass_obj.pspasdsc
-        appointment_date = pass_obj.pspaldat
+       
 
 
         if (pass_obj) {
+          description = pass_obj.pspasdsc
+          appointment_date = pass_obj.pspaldat
           purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
 
           // Get Participants
