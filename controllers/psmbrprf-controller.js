@@ -2672,10 +2672,11 @@ exports.appointment_detail = async (req, res) => {
           pstrcref: appointment.psextref,
         }, raw: true
       });
-      key = cls.pstrcref;
-      purpose = cls.pstrcdsc
+    
 
       if (cls) {
+        key = cls.pstrcref;
+        purpose = cls.pstrcdsc
         cls.pstrcfrt = _.padStart(cls.pstrcfrt, 2, '0');
         cls.pstrctot = _.padStart(cls.pstrctot, 2, '0');
         let from_time = await common.format_time_string(cls.pstrcfrt);
