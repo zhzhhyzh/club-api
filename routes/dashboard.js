@@ -33,10 +33,10 @@ router.get("/list_member_tier", authenticateRoute, dashboard.list_member_tier);
 // @access  Public
 router.get("/top_10_spending", authenticateRoute, dashboard.top_10_spending);
 
-// // @route   GET api/dashboard/top_10_visiting
-// // @desc    Get Top 10 Most Frequent Visit Customer
-// // @access  Public
-// router.get("/top_10_visiting", authenticateRoute, dashboard.top_10_visiting);
+// @route   GET api/dashboard/list_training
+// @desc    Get All Training Courses
+// @access  Public
+router.get("/list_training", authenticateRoute, dashboard.list_member_tier);
 
 
 
