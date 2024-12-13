@@ -2663,7 +2663,7 @@ exports.appointment_detail = async (req, res) => {
     let purpose = "";
     let description = "";
     let key = "";
-    let formatted = {};
+    let   formatted = {};
 
     if (appointment.psextref) {
       
@@ -2726,6 +2726,7 @@ exports.appointment_detail = async (req, res) => {
         });
 
         description = pass_obj.pspasdsc
+        appointment_date = pass_obj.pspaldat
 
 
         if (pass_obj) {
