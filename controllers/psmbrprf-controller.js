@@ -2666,15 +2666,16 @@ exports.appointment_detail = async (req, res) => {
     let formatted = {};
 
     if (appointment.psextref) {
-      // Get Class Information
+      
+
+      if (  appointment.psapptyp==="C") {
+        // Get Class Information
       let cls = await pstrcpar.findOne({
         where: {
           pstrcref: appointment.psextref,
         }, raw: true
       });
     
-
-      if (cls) {
         key = cls.pstrcref;
         purpose = cls.pstrcdsc
         cls.pstrcfrt = _.padStart(cls.pstrcfrt, 2, '0');
@@ -2697,7 +2698,7 @@ exports.appointment_detail = async (req, res) => {
         }
 
         // Check if Allow to Cancel
-        if (appointment.psappsts == 'P') {
+        if (appointment.psapptyp == 'P') {
           let selected_date = new Date(appointment_date);
           let selected_time = _.padStart(cls.pstrcfrt, 2, '0');
           const hours = parseInt(selected_time.slice(0, 2), 10);
