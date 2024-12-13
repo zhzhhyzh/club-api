@@ -28,6 +28,7 @@ const psprdpar = db.psprdpar;
 const pstrcpar = db.pstrcpar;
 const psrsvuid = db.psrsvuid;
 const pspaspar = db.pspaspar;
+const prwrkusr = db.prwrkusr;
 
 const Op = db.Sequelize.Op;
 
