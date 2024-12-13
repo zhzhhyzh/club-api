@@ -2725,6 +2725,9 @@ exports.appointment_detail = async (req, res) => {
           }, raw: true
         });
 
+        description = pass_obj.pspasdsc
+
+
         if (pass_obj) {
           purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
 
@@ -2775,8 +2778,6 @@ exports.appointment_detail = async (req, res) => {
             formatted.contact_email = application.pspalcpe;
             formatted.company_name = application.pspalcnm;
 
-            let paspar = await pspaspar.findOne({where:{pspascde: application.pspalprd},raw:true})
-            description = paspar.pspasdsc
           } else {
             formatted.contact_person = "";
             formatted.contact_number = "";
