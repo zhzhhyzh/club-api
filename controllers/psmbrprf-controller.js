@@ -2788,16 +2788,16 @@ exports.appointment_detail = async (req, res) => {
           }
 
           // Check if Allow to cancel
-          if (appointment.psappsts == 'B') {
-            let selected_date = new Date(appointment_date);
-            selected_date.setHours(0, 0, 0, 0);
-            let today = new Date();
-            today.setHours(0, 0, 0, 0);
+          // if (appointment.psappsts == 'B') {
+          //   let selected_date = new Date(appointment_date);
+          //   selected_date.setHours(0, 0, 0, 0);
+          //   let today = new Date();
+          //   today.setHours(0, 0, 0, 0);
 
-            let hours_difference = await common.get_hours_difference(selected_date, today);
-            if (hours_difference < parseInt(pass_obj.pspascdv)) formatted.allow_cancel = false;
-            else formatted.allow_cancel = true;
-          } else formatted.allow_cancel = false;
+          //   let hours_difference = await common.get_hours_difference(selected_date, today);
+          //   if (hours_difference < parseInt(pass_obj.pspascdv)) formatted.allow_cancel = false;
+          //   else formatted.allow_cancel = true;
+          // } else formatted.allow_cancel = false;
           key = appointment.psextref;
         }
         }
