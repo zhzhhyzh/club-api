@@ -124,33 +124,39 @@ exports.main = async (req, res) => {
   let top_10_spending = await top10Spending(req, today, today, true);
   obj.top10Spending = top_10_spending;
 
-  //     // 5. top 10 visiting customers
-  //     let top_10_visiting = await top10Visiting(req, today, today, true)
-  //     obj.top10Visiting = top_10_visiting
+  const { count, rows: training } = await pstrcpar.findAndCountAll({
+    // limit: parseInt(limit),
+    // offset: from,
+    order: [['pstrccde', 'ASC']],
+    where: option,
+    raw: true, attributes: [['pstrcref', 'id'], 'pstrcref', 'pstrccde', 'pstrcdsc', 'pstrclds', 'pstrcsts', 'pstrcdat', 'pstrcven', 'pstrcfrt', 'pstrctot', 'pstrcrmk', 'pstrccap', 'pstrcmax', 'pstrcins']
+  });
 
-  // } else if (type == "D") {
+  let newRows = [];
+  for (var i = 0; i < training.length; i++) {
+    let obj = training[i];
+    if (!_.isEmpty(obj.pstrcsts)) {
+      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNSTS', obj.pstrcsts);
+      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : '';
+    }
 
-  //     // 1. list all member tiers
+    if (!_.isEmpty(obj.pstrccde)) {
+      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNCDE', obj.pstrccde);
+      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : '';
+    }
 
-  //     let memberTiersArray = []
 
-  //     let tiers = await pstiepar.findAll({ raw: true, attributes: ['pstiecde', 'pstiedsc', 'pscrdcde'] })
-  //     for (let i = 0; i < tiers.length; i++) {
-  //         const memberTiersResult = await listMemberTier(today_start, today_end, tiers[i].pstiecde, false)
-  //         memberTiersArray.push({ pstiecde: tiers[i].pstiecde, ...memberTiersResult, pstiedsc: tiers[i].pstiedsc, pscrdcde: tiers[i].pscrdcde })
-  //     }
 
-  //     obj.memberTiers = memberTiersArray
+    if (!_.isEmpty(obj.pstrcven)) {
+      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNVEN', obj.pstrcven);
+      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : '';
+    }
 
-  //     // 2. total sales
-  //     let sales = await totalSales(today_start, today_end, false)
-  //     obj.totalSales = sales
 
-  //     // 3. total voucher value redeemed
-  //     let voucherValue = await totalVoucherValue(today_start, today_end, false)
-  //     obj.totalVoucherValue = voucherValue
+    newRows.push(obj);
+  }
 
-  // }
+  obj.training = newRows
 
   return returnSuccess(200, obj, res);
 };
