@@ -45,9 +45,5 @@ router.post("/manual_transaction", authenticateRoute, psmbrwlt.manual_transactio
 // @desc    Wallet History (Member)
 // @access  Private
 router.get("/member_wallet_history", authenticateRoute, psmbrwlt.member_wallet_history);
-// @route   GET api/psmbrwlt/raise_request
-// @desc    Raise Request
-// @access  Private
-router.get("/raise_request", authenticateRoute, psmbrwlt.raise_request);
 
 module.exports = router;

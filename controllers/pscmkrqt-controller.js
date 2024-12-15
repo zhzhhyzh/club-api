@@ -473,3 +473,61 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
       } else return returnError(req, 500, "NORECORDFOUND", res);
     });
 };
+
+exports.create = async (req, res) => {
+  //Validation
+  // const { errors, isValid } = validatePsfapparInput(req.body, 'A');
+  // if (!isValid) return returnError(req, 400, errors, res);
+  if(!req.body.pscmkcde) return returnError(req,400,{pscmkcde:"FIELDISREQUIRED"},res)
+
+    if(req.body.pscmkcde==="WALLETADJ"){
+
+ 
+  let member = await psmbrwlt.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
+  if(!member) return returnError(req,500,"RECORDNOTFOUND",res)
+
+    let psrqtrfn = uuidv4()
+  const new_found = {
+    psrqtrfn,
+    pscmkcde: "WALLETADJ",
+    psrqtmkr: req.user.psusrunm,
+    psrqtmkd: new Date(),
+    psrqtstd: new Date(),
+    psrqtbdy: JSON.stringify({
+        pswltref: member.pswltref,
+        pstrxamt: req.body.pstrxamt,
+        pstrnscd: req.body.pstrnscd,
+        pstrxdat: req.body.pstrxdat,
+        pstrxrmk: req.body.pstrxrmk,
+    }),
+    psrqtkey: JSON.stringify({
+        pswltref: member.pswltref,
+    }),
+    crtuser: req.user.psusrunm,
+    mntuser: req.user.psusrunm,
+  };
+
+  pscmkrqt
+    .create(new_found)
+    .then((data) => {
+      let created = data.get({ plain: true });
+      common.writeMntLog(
+        "pscmkrqt",
+        null,
+        null,
+        psrqtrfn,
+        "A",
+        req.user.psusrunm,
+        "Checker Maker Request",
+        psrqtrfn
+      );
+      return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+  }else{
+    return returnError(req,400,{pscmkcde:"INVALIDDATAVALUE"},res)
+  }
+};
