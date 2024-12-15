@@ -13,6 +13,7 @@ const psrwdacn = db.psrwdacn;
 const psrwdpol = db.psrwdpol;
 const psrwdmbr = db.psrwdmbr;
 const pstrnscd = db.pstrnscd;
+const psmbrwlt = db.psmbrwlt;
 
 // Common Function
 const Op = db.Sequelize.Op;
