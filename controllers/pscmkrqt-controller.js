@@ -23,6 +23,8 @@ const returnSuccessMessage = require("../common/successMessage");
 const common = require("../common/common");
 const general = require("../common/general");
 const connection = require("../common/db");
+const { v4: uuidv4 } = require("uuid");
+
 // const rewards_common = require("../common/rewards-common");
 
 // Input Validation
