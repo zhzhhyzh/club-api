@@ -370,6 +370,22 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                       [],
                       ""
                     )
+                    .then(async ()=>{
+                      if (!errFlag) {
+                        await t.commit();
+                        common.writeMntLog(
+                          "pscmkrqt",
+                          rqt,
+                          await pscmkrqt.findByPk(rqt.id, { raw: true }),
+                          rqt.psrqtrfn,
+                          "C",
+                          req.user.psusrunm,
+                          "Checker Maker Approval",
+                          rqt.psrqtrfn
+                        );
+                        return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+                      }
+                    })
                     .catch(async (err) => {
                       // await t.rollback();
                       // errFlag = true;
@@ -387,21 +403,7 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                 });
             }
 
-            console.log("HAHAHA")
-            if (!errFlag) {
-              await t.commit();
-              common.writeMntLog(
-                "pscmkrqt",
-                rqt,
-                await pscmkrqt.findByPk(rqt.id, { raw: true }),
-                rqt.psrqtrfn,
-                "C",
-                req.user.psusrunm,
-                "Checker Maker Approval",
-                rqt.psrqtrfn
-              );
-              return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
-            }
+           
           })
           .catch(async (err) => {
             await t.rollback()
