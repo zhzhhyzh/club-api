@@ -439,6 +439,7 @@ exports.create = async (req, res) => {
     }),
     psrqtkey: JSON.stringify({
         pswltref: member.pswltref,
+        psmbruid: req.body.psmbruid
     }),
     crtuser: req.user.psusrunm,
     mntuser: req.user.psusrunm,
