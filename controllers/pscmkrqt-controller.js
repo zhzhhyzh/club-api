@@ -355,7 +355,7 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                     attributes: ["psusreml"],
                   });
                   let message = await common.formatTemplate(notipf, 1, {});
-
+console.log("B4EMAIL")
                   await general
                     .sendEmail(
                       req,
@@ -371,6 +371,9 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                       ""
                     )
                     .then(async ()=>{
+
+                      console.log("AFTEREMAIL")
+
                       if (!errFlag) {
                         await t.commit();
                         common.writeMntLog(
