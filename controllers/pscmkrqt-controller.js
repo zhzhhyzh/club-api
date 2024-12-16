@@ -355,48 +355,29 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                     attributes: ["psusreml"],
                   });
                   let message = await common.formatTemplate(notipf, 1, {});
-console.log("B4EMAIL")
-                  await general
-                    .sendEmail(
-                      req,
-                      user.psusreml,
-                      message.title,
-                      message.msg,
-                      "MBR",
-                      true,
-                      "",
-                      "",
-                      "",
-                      [],
-                      ""
-                    )
-                    .then(async ()=>{
 
-                      console.log("AFTEREMAIL")
+                  // await general
+                  //   .sendEmail(
+                  //     req,
+                  //     user.psusreml,
+                  //     message.title,
+                  //     message.msg,
+                  //     "MBR",
+                  //     true,
+                  //     "",
+                  //     "",
+                  //     "",
+                  //     [],
+                  //     ""
+                  //   )
+                  //   .catch(async (err) => {
+                  //     // await t.rollback();
+                  //     // errFlag = true;
 
-                      if (!errFlag) {
-                        await t.commit();
-                        common.writeMntLog(
-                          "pscmkrqt",
-                          rqt,
-                          await pscmkrqt.findByPk(rqt.id, { raw: true }),
-                          rqt.psrqtrfn,
-                          "C",
-                          req.user.psusrunm,
-                          "Checker Maker Approval",
-                          rqt.psrqtrfn
-                        );
-                        return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
-                      }
-                    })
-                    .catch(async (err) => {
-                      // await t.rollback();
-                      // errFlag = true;
-
-                      console.log("Send Email Error");
-                      console.log(err);
-                      // return returnError(req, 500, "SENDEMAILERROR", res);
-                    });
+                  //     console.log("Send Email Error");
+                  //     console.log(err);
+                  //     // return returnError(req, 500, "SENDEMAILERROR", res);
+                  //   });
                 })
                 .catch(async function (error) {
                   console.log(error);
@@ -406,7 +387,20 @@ console.log("B4EMAIL")
                 });
             }
 
-           
+            if (!errFlag) {
+              await t.commit();
+              common.writeMntLog(
+                "pscmkrqt",
+                rqt,
+                await pscmkrqt.findByPk(rqt.id, { raw: true }),
+                rqt.psrqtrfn,
+                "C",
+                req.user.psusrunm,
+                "Checker Maker Approval",
+                rqt.psrqtrfn
+              );
+              return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
+            }
           })
           .catch(async (err) => {
             await t.rollback()
