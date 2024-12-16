@@ -111,74 +111,7 @@ exports.list = async (req, res) => {
     }
   }
 
-  let option2 = { psrwpoid:[]};
-  let arr = [];
-  let policies = [];
-  if (!_.isEmpty(req.query.psrwaveh)) {
-    policies = await psrwdpol.findAll({
-      where: {
-        [Op.or]: [
-          // { psrwaveh: { [Op.like]: "%" + req.query.psrwaveh + "%" } },
-          { psrwaveh: req.query.psrwaveh },
-        ],
-      },
-    });
-  }
-
-  if (!_.isEmpty(req.query.psrwmuid)) {
-    arr.push(
-      { psrwmuid: { [Op.like]: "%" + req.query.psrwmuid + "%" } },
-      { psrwmuid: req.query.psrwmuid }
-    );
-
-    let members = await psrwdmbr.findAll({
-      where: {
-        [Op.or]: [
-          { psrwmbnm: { [Op.like]: "%" + req.query.psrwmuid + "%" } },
-          { psrwmbnm: req.query.psrwmuid },
-        ],
-      },
-    });
-
-    arr.push({ psrwmuid: members.map((member) => member.psrwmuid) });
-  }
-
-  let       policyArr = []
-  if (!_.isEmpty(req.query.psrwpoid)) {
-    policyArr.push(
-      // { psrwpoid: { [Op.like]: "%" + req.query.psrwpoid + "%" } },
-      { psrwpoid: req.query.psrwpoid }
-    );
-  }
-
-  if (arr.length > 0||policyArr.length>0) {
-    let newArr = [];
-    if(arr.length>0)newArr.push({ [Op.or]: arr });
-    if (req.query.psrwaveh)
-      newArr.push({ psrwpoid: policies.map((policy) => policy.psrwpoid) });
-    if(req.query.psrwpoid ) newArr.push(policyArr)
-
-    option2 = {
-      [Op.and]: newArr,
-    };
-  } else if (policies.length > 0) {
-    option2 = { psrwpoid: policies.map((policy) => policy.psrwpoid) };
-  }
-
-  if (req.query.psrwmuid || req.query.psrwpoid || req.query.psrwaveh) {
-    let accounts = await psrwdacn.findAll({ where: option2, raw: true });
-    if (accounts.length > 0) {
-      let arr = [];
-      for (var i = 0; i < accounts.length; i++) {
-        arr.push({
-          [Op.like]: "%" + 'psrwaccn\\":\\"' + accounts[i].psrwaccn + "%",
-        });
-      }
-      option.psrqtbdy = { [Op.or]: arr };
-    } else {
-      option.psrqtbdy= [];
-    }
-  }
+ 
 
   const { count, rows } = await pscmkrqt.findAndCountAll({
     limit: parseInt(limit),
@@ -453,6 +386,8 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                   return returnError(req, 500, "UNEXPECTEDERROR", res);
                 });
             }
+
+            console.log("HAHAHA")
             if (!errFlag) {
               await t.commit();
               common.writeMntLog(
