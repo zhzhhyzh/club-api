@@ -487,6 +487,12 @@ const psapldob = "Date of Birth";
 const psaplnat = "Nationality";
 const psaplphn = "Phone Number";
 const psapleml = "Email";
+//psfacpar
+const psfaccde = "Facility Code";
+const psfacdsc = "Facility Description";
+const psfaclds = "Facility Local Description";
+const psfacsts = "Facility Status";
+const psfacext = "External Code";
 //psmrbchk
 const pschkcde = "Checklist Code";
 const pschksts = "Checklist Status";
@@ -593,6 +599,12 @@ const pspasrsv = 'Reschedule in Advance (Hours)';
 const pspasscr = 'Safety Class Required? (Y - Yes, N - No)';
 
 module.exports = {
+  //psfacpar
+  psfaccde,
+  psfacdsc,
+  psfaclds,
+  psfacsts,
+  psfacext,
   //common
   createdAt: createdAt,
   updatedAt: updatedAt,

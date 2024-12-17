@@ -35,7 +35,7 @@ exports.list = async (req, res) => {
     };
   }
 
-  if(req.query.psfaccde) option.psfaccde = req.query.psfaccde 
+  if (req.query.psfaccde) option.psfaccde = req.query.psfaccde
 
   const { count, rows } = await psfacpar.findAndCountAll({
     limit: parseInt(limit),
@@ -48,29 +48,16 @@ exports.list = async (req, res) => {
       "psfaccde",
       "psfacdsc",
       "psfaclds",
-      "psfactyp",
+      "psfacext",
       "psfacsts",
-      "psfacstd",
-      "psfacrsv",
-      "psfacrmk",
-      "psfaccap",
-      "psfacmsp",
-      "psfacepy",
+      
     ],
   });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
-    if (!_.isEmpty(obj.psfactyp)) {
-      let gencode = await common.retrieveSpecificGenCodes(
-        req,
-        "FACTYPE",
-        obj.psfactyp
-      );
-      obj.psfactypdsc = gencode.prgedesc ? gencode.prgedesc : "";
-    }
-
+   
     if (!_.isEmpty(obj.psfacsts)) {
       let gencode = await common.retrieveSpecificGenCodes(
         req,
@@ -104,20 +91,11 @@ exports.findOne = async (req, res) => {
         where: {
           psfaccde: req.query.id,
         },
-        raw: true,
+        raw: true, 
       })
       .then(async (fac) => {
         if (fac) {
           fac.id = fac.psfaccde;
-
-          if (!_.isEmpty(fac.psfactyp)) {
-            let gencode = await common.retrieveSpecificGenCodes(
-              req,
-              "FACTYPE",
-              fac.psfactyp
-            );
-            fac.psfactypdsc = gencode.prgedesc ? gencode.prgedesc : "";
-          }
 
           if (!_.isEmpty(fac.psfacsts)) {
             let gencode = await common.retrieveSpecificGenCodes(
@@ -153,33 +131,15 @@ exports.create = (req, res) => {
     .then(async (data) => {
       if (data) return returnError(req, 500, "RECORDEXISTS", res);
 
-      // Validate Code
-      let ddlErrors = {};
-      let factype = await common.retrieveSpecificGenCodes(
-        req,
-        "FACTYPE",
-        req.body.psfactyp
-      );
-      if (!factype || _.isEmpty(factype.prgedesc))
-        ddlErrors.psfactyp = "INVALIDDATAVALUE";
-      // let sts = await common.retrieveSpecificGenCodes(req, 'YESORNO', req.body.psfacsts);
-      // if (!sts || _.isEmpty(sts.prgedesc)) ddlErrors.psfacsts = "INVALIDDATAVALUE"
-      if (!_.isEmpty(ddlErrors)) return returnError(req, 400, ddlErrors, res);
+       
 
       const new_fac = {
         psfaccde: req.body.psfaccde,
         psfacdsc: req.body.psfacdsc,
         psfaclds: req.body.psfaclds,
-        psfactyp: req.body.psfactyp,
+        psfacext: req.body.psfacext,
         psfacsts: "Y",
-        psfacstd: new Date(),
-        psfacrsv: req.body.psfacrsv,
-        psfacrmk: req.body.psfacrmk,
-        psfaccap: req.body.psfaccap,
-        psfacmsp: req.body.psfacmsp,
-        psfacepy: req.body.psfacepy,
-        crtuser: req.user.psusrunm,
-        mntuser: req.user.psusrunm,
+    
       };
 
       psfacpar
@@ -226,8 +186,7 @@ exports.update = async (req, res) => {
       if (fac) {
         // Validate Code
         let ddlErrors = {};
-        let factype = await common.retrieveSpecificGenCodes(req,'FACTYPE', req.body.psfactyp);
-        if (!factype || _.isEmpty(factype.prgedesc)) ddlErrors.psfactyp = "INVALIDDATAVALUE"
+     
         let sts = await common.retrieveSpecificGenCodes(
           req,
           "YESORNO",
@@ -240,14 +199,8 @@ exports.update = async (req, res) => {
         const new_fac = {
           psfacdsc: req.body.psfacdsc,
           psfaclds: req.body.psfaclds,
-          psfactyp: req.body.psfactyp,
-          psfacsts: "Y",
-          psfacstd: new Date(),
-          psfacrsv: req.body.psfacrsv,
-          psfacrmk: req.body.psfacrmk,
-          psfaccap: req.body.psfaccap,
-          psfacmsp: req.body.psfacmsp,
-          psfacepy: req.body.psfacepy,
+          psfacsts: req.body.psfacsts,
+          psfacext: req.body.psfacext,
           mntuser: req.user.psusrunm,
         };
 
