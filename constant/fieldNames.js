@@ -171,6 +171,7 @@ const pscamexp = "Campaign Expired Date";
 // pstiepri
 const pstiecde = "Tier Code";
 const pspricde = "Privilege Code";
+const psprifac = "Facility Access";
 const pspridsc = "Privilege Description";
 const psprilds = "Privielege Local Description";
 const psprityp = "Privilege Type";
@@ -753,6 +754,7 @@ module.exports = {
   pspridsc,
   psprilds,
   psprityp,
+  psprifac,
 
   pspriefd,
   pspriexd,

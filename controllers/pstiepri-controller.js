@@ -8,6 +8,8 @@ const fs = require("fs");
 // Table File
 const pstiepri = db.pstiepri;
 const pstiepar = db.pstiepar;
+const psfacpar = db.psfacpar;
+
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -139,6 +141,14 @@ exports.findOne = (req, res) => {
             );
             tiepri.pspritypdsc = gencode.prgedesc ? gencode.prgedesc : "";
           }
+          if (!_.isEmpty(tiepri.psprifac)) {
+            let gencode = await psfacpar.findOne({
+              where:{
+                psfaccde: tiepri.psprifac
+              }, raw:true,
+            })
+            tiepri.psprifacdsc = gencode.psfacdsc ? gencode.psfacdsc : "";
+          }
           pspritrm =
             req.headers["locale"] && req.headers["locale"].toLowerCase() == "zh"
               ? tiepri.pspriltr
@@ -184,6 +194,10 @@ exports.create = async (req, res) => {
         if (!pritype || _.isEmpty(pritype.prgedesc))
           ddlErrors.pritype = "INVALIDDATAVALUE";
 
+        let prifac = await psfacpar.findOne({where:{psfaccde: req.body.psprifac},raw:true})
+        if (!prifac || _.isEmpty(prifac.psfacdsc))
+          ddlErrors.prifac = "INVALIDDATAVALUE";
+
         // let tiepar = await pstiepar.findOne({
         //   where: { pstiecde: req.body.pstiecde },
         //   raw: true,
@@ -203,6 +217,7 @@ exports.create = async (req, res) => {
           pspricde: req.body.pspricde,
           pspridsc: req.body.pspridsc,
           psprilds: req.body.psprilds,
+          psprifac: req.body.psprifac,
           psprityp: req.body.psprityp,
           pspriefd: req.body.pspriefd,
           pspriexd: req.body.pspriexd,
@@ -296,6 +311,9 @@ exports.update = async (req, res) => {
         );
         if (!pritype || _.isEmpty(pritype.prgedesc))
           ddlErrors.pritype = "INVALIDDATAVALUE";
+        let prifac = await psfacpar.findOne({where:{psfaccde: req.body.psprifac},raw:true})
+        if (!prifac || _.isEmpty(prifac.psfacdsc))
+          ddlErrors.prifac = "INVALIDDATAVALUE";
         if (req.body.pspriicn !== tiecde.pspriicn) {
           if (
             !fs.existsSync(generalConfig.documentTempPath + req.body.pspriicn)
@@ -320,6 +338,7 @@ exports.update = async (req, res) => {
           pspridsc: req.body.pspridsc,
           psprilds: req.body.psprilds,
           psprityp: req.body.psprityp,
+          psprifac: req.body.psprifac,
           pspriefd: req.body.pspriefd,
           pspriexd: req.body.pspriexd,
           pspriicn: req.body.pspriicn,
