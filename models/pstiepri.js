@@ -54,7 +54,7 @@ module.exports = (sequelize, Sequelize) => {
         },
         psprifac:{
             type: Sequelize.STRING(10),
-            allowNull:false,
+           
             //Facility Access
         },
         crtuser: {
