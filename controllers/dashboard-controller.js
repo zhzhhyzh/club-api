@@ -9,6 +9,7 @@ const pstiepar = db.pstiepar;
 const psmbrprf = db.psmbrprf;
 const psmbrspt = db.psmbrspt;
 const psmbrapl = db.psmbrapl;
+const pstrcpar = db.pstrcpar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -123,33 +124,72 @@ exports.main = async (req, res) => {
   let top_10_spending = await top10Spending(req, today, today, true);
   obj.top10Spending = top_10_spending;
 
-  //     // 5. top 10 visiting customers
-  //     let top_10_visiting = await top10Visiting(req, today, today, true)
-  //     obj.top10Visiting = top_10_visiting
+  const { count, rows: training } = await pstrcpar.findAndCountAll({
+    // limit: parseInt(limit),
+    // offset: from,
+    order: [["pstrccde", "ASC"]],
+    where: {
+      pstrcsts: "A",
+      pstrcdat: {
+        [Op.and]: [
+          { [Op.gte]: (new Date()).setHours(0, 0, 0, 0) },
+          { [Op.lte]: (new Date()).setHours(23, 59, 59, 999) },
+        ],
+      },
+    },
+    raw: true,
+    attributes: [
+      ["pstrcref", "id"],
+      "pstrcref",
+      "pstrccde",
+      "pstrcdsc",
+      "pstrclds",
+      "pstrcsts",
+      "pstrcdat",
+      "pstrcven",
+      "pstrcfrt",
+      "pstrctot",
+      "pstrcrmk",
+      "pstrccap",
+      "pstrcmax",
+      "pstrcins",
+    ],
+  });
 
-  // } else if (type == "D") {
+  let newRows = [];
+  for (var i = 0; i < training.length; i++) {
+    let obj = training[i];
+    if (!_.isEmpty(obj.pstrcsts)) {
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNSTS",
+        obj.pstrcsts
+      );
+      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : "";
+    }
 
-  //     // 1. list all member tiers
+    if (!_.isEmpty(obj.pstrccde)) {
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNCDE",
+        obj.pstrccde
+      );
+      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : "";
+    }
 
-  //     let memberTiersArray = []
+    if (!_.isEmpty(obj.pstrcven)) {
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNVEN",
+        obj.pstrcven
+      );
+      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : "";
+    }
 
-  //     let tiers = await pstiepar.findAll({ raw: true, attributes: ['pstiecde', 'pstiedsc', 'pscrdcde'] })
-  //     for (let i = 0; i < tiers.length; i++) {
-  //         const memberTiersResult = await listMemberTier(today_start, today_end, tiers[i].pstiecde, false)
-  //         memberTiersArray.push({ pstiecde: tiers[i].pstiecde, ...memberTiersResult, pstiedsc: tiers[i].pstiedsc, pscrdcde: tiers[i].pscrdcde })
-  //     }
+    newRows.push(obj);
+  }
 
-  //     obj.memberTiers = memberTiersArray
-
-  //     // 2. total sales
-  //     let sales = await totalSales(today_start, today_end, false)
-  //     obj.totalSales = sales
-
-  //     // 3. total voucher value redeemed
-  //     let voucherValue = await totalVoucherValue(today_start, today_end, false)
-  //     obj.totalVoucherValue = voucherValue
-
-  // }
+  obj.training = newRows;
 
   return returnSuccess(200, obj, res);
 };
@@ -554,6 +594,109 @@ exports.top_10_spending = async (req, res) => {
 
   obj.top10Spending = top_10_spending;
   return returnSuccess(200, obj, res);
+};
+
+exports.list_training = async (req, res) => {
+  let option = {};
+
+  if (req.query.date && !_.isEmpty("" + req.query.date)) {
+    let fromDate = new Date(req.query.date);
+    fromDate.setHours(0, 0, 0, 0);
+    if (!_.isNaN(fromDate.getTime())) {
+      let toDate = new Date(req.query.date);
+      toDate.setHours(23, 59, 59, 999);
+      if (!_.isNaN(toDate.getTime())) {
+        option.pstrcdat = {
+          [Op.and]: [{ [Op.gte]: fromDate }, { [Op.lte]: toDate }],
+        };
+      } else {
+        option.pstrcdat = {
+          [Op.gte]: fromDate,
+        };
+      }
+    }
+  }
+
+  option.pstrcsts = "A";
+
+  // if (!_.isEmpty(req.query.instructor)) {
+  //   option = {
+  //     [Op.or]: [
+  //       { pstrcins: { [Op.like]: '%' + req.query.instructor + '%' } },
+  //       { pstrcins: req.query.instructor },
+
+  //     ]
+  //   }
+  // }
+
+  const { count, rows } = await pstrcpar.findAndCountAll({
+    // limit: parseInt(limit),
+    // offset: from,
+    order: [["pstrccde", "ASC"]],
+    where: option,
+    raw: true,
+    attributes: [
+      ["pstrcref", "id"],
+      "pstrcref",
+      "pstrccde",
+      "pstrcdsc",
+      "pstrclds",
+      "pstrcsts",
+      "pstrcdat",
+      "pstrcven",
+      "pstrcfrt",
+      "pstrctot",
+      "pstrcrmk",
+      "pstrccap",
+      "pstrcmax",
+      "pstrcins",
+    ],
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+    if (!_.isEmpty(obj.pstrcsts)) {
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNSTS",
+        obj.pstrcsts
+      );
+      obj.pstrcstsdsc = mkests.prgedesc ? mkests.prgedesc : "";
+    }
+
+    if (!_.isEmpty(obj.pstrccde)) {
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNCDE",
+        obj.pstrccde
+      );
+      obj.pstrccdedsc = mkests.prgedesc ? mkests.prgedesc : "";
+    }
+
+    if (!_.isEmpty(obj.pstrcven)) {
+      let mkests = await common.retrieveSpecificGenCodes(
+        req,
+        "TRNVEN",
+        obj.pstrcven
+      );
+      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : "";
+    }
+
+    newRows.push(obj);
+  }
+
+  if (count > 0)
+    return returnSuccess(
+      200,
+      {
+        total: count,
+        data: newRows,
+        extra: { file: "pstrcpar", key: ["pstrccde"] },
+      },
+      res
+    );
+  else return returnSuccess(200, { total: 0, data: [] }, res);
 };
 
 // exports.top_10_visiting = async (req, res) => {

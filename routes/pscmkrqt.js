@@ -18,5 +18,10 @@ router.get("/detail", authenticateRoute, pscmkrqt.findOne);
 // @access  Private
 router.post("/approve", authenticateRoute, pscmkrqt.approve);
 
+// @route   GET api/pscmkrqt/create
+// @desc    Raise Request
+// @access  Private
+router.post("/create", authenticateRoute, pscmkrqt.create);
+
 
 module.exports = router;

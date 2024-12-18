@@ -2647,6 +2647,182 @@ exports.class_appointment = async (req, res) => {
     }, res)
   }
 }
+exports.appointment_detail = async (req, res) => {
+  let appointment_ref = req.query.reference ? req.query.reference : "";
+  if (!appointment_ref || _.isEmpty('' + appointment_ref)) return returnError(req, 500, "RECORIDISREQUIRED", res);
+
+  let appointment = await psmbrapp.findOne({
+    where: {
+      psappref: appointment_ref,
+    }, raw: true
+  });
+
+  if (!appointment) return returnError(req, 500, "NORECORDFOUND", res);
+  else {
+    let appointment_date = "";
+    let purpose = "";
+    let description = "";
+    let key = "";
+    let   formatted = {};
+
+    if (appointment.psextref) {
+      
+
+      if (  appointment.psapptyp==="C") {
+        // Get Class Information
+      let cls = await pstrcpar.findOne({
+        where: {
+          pstrcref: appointment.psextref,
+        }, raw: true
+      });
+    
+        key = cls.pstrcref;
+        purpose = cls.pstrcdsc
+        cls.pstrcfrt = _.padStart(cls.pstrcfrt, 2, '0');
+        cls.pstrctot = _.padStart(cls.pstrctot, 2, '0');
+        let from_time = await common.format_time_string(cls.pstrcfrt);
+        let to_time = await common.format_time_string(cls.pstrctot);
+        description = cls.pstrcdsc
+        appointment_date = new Date(cls.pstrcdat);
+        formatted.appointment_date = appointment_date;
+
+        formatted.purpose = cls.pstrcdsc;
+        formatted.coach = cls.pstrcins;
+        formatted.venue = cls.pstrcven;
+        formatted.from_time = from_time;
+        formatted.to_time = to_time;
+
+        if (formatted.venue && !_.isEmpty('' + formatted.venue)) {
+          let description = await common.retrieveSpecificGenCodes(req, 'TRNVEN', formatted.venue)
+          if (description && !_.isEmpty('' + description.prgedesc)) formatted.venue = description.prgedesc
+        }
+
+        // Check if Allow to Cancel
+        if (appointment.psappsts == 'P') {
+          let selected_date = new Date(appointment_date);
+          let selected_time = _.padStart(cls.pstrcfrt, 2, '0');
+          const hours = parseInt(selected_time.slice(0, 2), 10);
+          const minutes = selected_time.slice(2);
+          selected_date.setHours(hours, minutes, 0, 0);
+
+          let hours_difference = await common.get_hours_difference(selected_date);
+          if (hours_difference < 24) formatted.allow_cancel = false;
+          else formatted.allow_cancel = true;
+        } else formatted.allow_cancel = false;
+      } else {
+         // Get Pass Information
+      let pass = await pspasapl.findOne({
+        where: {
+          pspalref: appointment.psextref
+        }, raw: true
+      });
+
+      if(pass){
+        appointment_date = pass.pspaldat
+
+        let pass_obj = await pspaspar.findOne({
+          where: {
+            pspascde: pass.pspalprd
+          }, raw: true
+        });
+
+       
+
+
+        if (pass_obj) {
+          description = pass_obj.pspasdsc
+          purpose = "" + pass_obj.pspasdsc + " (" + pass.pspalrnm + ")"
+
+          // Get Participants
+          let participants = await pspaspac.findAll({
+            where: {
+              pspalref: pass.pspalref
+            }, raw: true
+          });
+
+          let formatted_participants = [];
+          for (var j = 0; j < participants.length; j++) {
+            let participant = participants[j];
+
+            if (!participant.psmbruid || _.isEmpty('' + participant.psmbruid)) {
+              let member = await psmbrprf.findOne({
+                where: {
+                  psmbreml: participant.pspaceml
+                }, raw: true, attributes: ['psmbruid']
+              });
+              if (member && member.psmbruid)
+                participant.psmbruid = member.psmbruid
+              else participant.psmbruid = "";
+            }
+
+            formatted_participants.push({
+              name: participant.pspacnme,
+              email_address: participant.pspaceml,
+              phone_number: participant.pspacphn,
+              id_type: participant.pspacidt,
+              id_number: participant.pspacidn,
+              registered: participant.psmbruid && _.isEmpty('' + participant.psmbruid) ? "Y" : "N"
+            })
+          }
+
+          formatted.participants = formatted_participants;
+
+          // Get Application Information
+          let application = await pspasapl.findOne({
+            where: {
+              pspalref: pass.pspalref
+            }, raw: true
+          });
+
+          if (application) {
+            formatted.contact_person = application.pspalcpn;
+            formatted.contact_number = application.pspalcpp;
+            formatted.contact_email = application.pspalcpe;
+            formatted.company_name = application.pspalcnm;
+
+          } else {
+            formatted.contact_person = "";
+            formatted.contact_number = "";
+            formatted.contact_email = "";
+            formatted.company_name = "";
+          }
+
+          // Check if Allow to cancel
+          // if (appointment.psappsts == 'B') {
+          //   let selected_date = new Date(appointment_date);
+          //   selected_date.setHours(0, 0, 0, 0);
+          //   let today = new Date();
+          //   today.setHours(0, 0, 0, 0);
+
+          //   let hours_difference = await common.get_hours_difference(selected_date, today);
+          //   if (hours_difference < parseInt(pass_obj.pspascdv)) formatted.allow_cancel = false;
+          //   else formatted.allow_cancel = true;
+          // } else formatted.allow_cancel = false;
+          key = appointment.psextref;
+        }
+        }
+      }
+    }
+
+    // Get Status Description
+    let status = await common.retrieveSpecificGenCodes(req, "APPMSTS", appointment.psappsts);
+
+    return returnSuccess(200, {
+      key: key,
+      type: appointment.psapptyp,
+      coach: formatted.coach,
+      status: appointment.psappsts,
+      appointment_date:appointment_date,
+      from_time: formatted.from_time,
+      to_time: formatted.to_time,
+      venue: formatted.venue,
+      description,
+      // appointment_ref: appointment.psappsrf,
+      // status_description: status && status.prgedesc ? status.prgedesc : appointment.psappsts,
+      // allow_cancel: formatted.allow_cancel ? "Y" : "N"
+    }, res)
+  }
+}
 
 exports.cancel_appointment = async (req, res) => {
   let appointment_ref = req.body.reference ? req.body.reference : "";

@@ -9,6 +9,8 @@ const pstrcpar = db.pstrcpar;
 const pstrcpcr = db.pstrcpcr;
 const psmbrprf = db.psmbrprf;
 const psmbrapp = db.psmbrapp;
+const psfacpar = db.psfacpar;
+
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -536,8 +538,8 @@ exports.list = async (req, res) => {
 
 
     if (!_.isEmpty(obj.pstrcven)) {
-      let mkests = await common.retrieveSpecificGenCodes(req, 'TRNVEN', obj.pstrcven);
-      obj.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : '';
+      let mkests = await psfacpar.findOne({ where: { psfaccde: obj.pstrcven }, raw: true })
+      obj.pstrcvendsc = mkests.psfacdsc ? mkests.psfacdsc : '';
     }
 
 
@@ -569,8 +571,8 @@ exports.findOne = async (req, res) => {
         }
 
         if (!_.isEmpty(found.pstrcven)) {
-          let mkests = await common.retrieveSpecificGenCodes(req, 'TRNVEN', found.pstrcven);
-          found.pstrcvendsc = mkests.prgedesc ? mkests.prgedesc : '';
+          let mkests = await psfacpar.findOne({ where: { psfaccde: found.pstrcven }, raw: true })
+          found.pstrcvendsc = mkests.psfacdsc ? mkests.psfacdsc : '';
         }
 
         return returnSuccess(200, found, res);
@@ -611,13 +613,9 @@ exports.create = async (req, res) => {
     }
   }
   if (!_.isEmpty(req.body.pstrcven)) {
-    let description = await common.retrieveSpecificGenCodes(
-      req,
-      "TRNVEN",
-      req.body.pstrcven
-    );
+    let description = await psfacpar.findOne({ where: { psfaccde: req.body.pstrcven }, raw: true })
 
-    if (!description || _.isEmpty(description.prgedesc)) {
+    if (!description || _.isEmpty(description.psfacdsc)) {
       return returnError(req, 400, { pstrcven: "INVALIDDATAVALUE" }, res);
     }
   }
@@ -691,10 +689,10 @@ exports.update = async (req, res) => {
       }
     }
 
-    // Validate pstrcven
     if (!_.isEmpty(req.body.pstrcven)) {
-      let description = await common.retrieveSpecificGenCodes(req, "TRNVEN", req.body.pstrcven);
-      if (!description || _.isEmpty(description.prgedesc)) {
+      let description = await psfacpar.findOne({ where: { psfaccde: req.body.pstrcven }, raw: true })
+  
+      if (!description || _.isEmpty(description.psfacdsc)) {
         return returnError(req, 400, { pstrcven: "INVALIDDATAVALUE" }, res);
       }
     }

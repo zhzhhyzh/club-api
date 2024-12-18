@@ -171,6 +171,7 @@ const pscamexp = "Campaign Expired Date";
 // pstiepri
 const pstiecde = "Tier Code";
 const pspricde = "Privilege Code";
+const psprifac = "Facility Access";
 const pspridsc = "Privilege Description";
 const psprilds = "Privielege Local Description";
 const psprityp = "Privilege Type";
@@ -487,6 +488,12 @@ const psapldob = "Date of Birth";
 const psaplnat = "Nationality";
 const psaplphn = "Phone Number";
 const psapleml = "Email";
+//psfacpar
+const psfaccde = "Facility Code";
+const psfacdsc = "Facility Description";
+const psfaclds = "Facility Local Description";
+const psfacsts = "Facility Status";
+const psfacext = "External Code";
 //psmrbchk
 const pschkcde = "Checklist Code";
 const pschksts = "Checklist Status";
@@ -593,6 +600,12 @@ const pspasrsv = 'Reschedule in Advance (Hours)';
 const pspasscr = 'Safety Class Required? (Y - Yes, N - No)';
 
 module.exports = {
+  //psfacpar
+  psfaccde,
+  psfacdsc,
+  psfaclds,
+  psfacsts,
+  psfacext,
   //common
   createdAt: createdAt,
   updatedAt: updatedAt,
@@ -741,6 +754,7 @@ module.exports = {
   pspridsc,
   psprilds,
   psprityp,
+  psprifac,
 
   pspriefd,
   pspriexd,

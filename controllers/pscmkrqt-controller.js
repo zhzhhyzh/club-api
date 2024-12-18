@@ -13,6 +13,7 @@ const psrwdacn = db.psrwdacn;
 const psrwdpol = db.psrwdpol;
 const psrwdmbr = db.psrwdmbr;
 const pstrnscd = db.pstrnscd;
+const psmbrwlt = db.psmbrwlt;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -22,6 +23,8 @@ const returnSuccessMessage = require("../common/successMessage");
 const common = require("../common/common");
 const general = require("../common/general");
 const connection = require("../common/db");
+const { v4: uuidv4 } = require("uuid");
+
 // const rewards_common = require("../common/rewards-common");
 
 // Input Validation
@@ -108,74 +111,7 @@ exports.list = async (req, res) => {
     }
   }
 
-  let option2 = { psrwpoid:[]};
-  let arr = [];
-  let policies = [];
-  if (!_.isEmpty(req.query.psrwaveh)) {
-    policies = await psrwdpol.findAll({
-      where: {
-        [Op.or]: [
-          // { psrwaveh: { [Op.like]: "%" + req.query.psrwaveh + "%" } },
-          { psrwaveh: req.query.psrwaveh },
-        ],
-      },
-    });
-  }
-
-  if (!_.isEmpty(req.query.psrwmuid)) {
-    arr.push(
-      { psrwmuid: { [Op.like]: "%" + req.query.psrwmuid + "%" } },
-      { psrwmuid: req.query.psrwmuid }
-    );
-
-    let members = await psrwdmbr.findAll({
-      where: {
-        [Op.or]: [
-          { psrwmbnm: { [Op.like]: "%" + req.query.psrwmuid + "%" } },
-          { psrwmbnm: req.query.psrwmuid },
-        ],
-      },
-    });
-
-    arr.push({ psrwmuid: members.map((member) => member.psrwmuid) });
-  }
-
-  let       policyArr = []
-  if (!_.isEmpty(req.query.psrwpoid)) {
-    policyArr.push(
-      // { psrwpoid: { [Op.like]: "%" + req.query.psrwpoid + "%" } },
-      { psrwpoid: req.query.psrwpoid }
-    );
-  }
-
-  if (arr.length > 0||policyArr.length>0) {
-    let newArr = [];
-    if(arr.length>0)newArr.push({ [Op.or]: arr });
-    if (req.query.psrwaveh)
-      newArr.push({ psrwpoid: policies.map((policy) => policy.psrwpoid) });
-    if(req.query.psrwpoid ) newArr.push(policyArr)
-
-    option2 = {
-      [Op.and]: newArr,
-    };
-  } else if (policies.length > 0) {
-    option2 = { psrwpoid: policies.map((policy) => policy.psrwpoid) };
-  }
-
-  if (req.query.psrwmuid || req.query.psrwpoid || req.query.psrwaveh) {
-    let accounts = await psrwdacn.findAll({ where: option2, raw: true });
-    if (accounts.length > 0) {
-      let arr = [];
-      for (var i = 0; i < accounts.length; i++) {
-        arr.push({
-          [Op.like]: "%" + 'psrwaccn\\":\\"' + accounts[i].psrwaccn + "%",
-        });
-      }
-      option.psrqtbdy = { [Op.or]: arr };
-    } else {
-      option.psrqtbdy= [];
-    }
-  }
+ 
 
   const { count, rows } = await pscmkrqt.findAndCountAll({
     limit: parseInt(limit),
@@ -420,28 +356,28 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                   });
                   let message = await common.formatTemplate(notipf, 1, {});
 
-                  await general
-                    .sendEmail(
-                      req,
-                      user.psusreml,
-                      message.title,
-                      message.msg,
-                      "MBR",
-                      true,
-                      "",
-                      "",
-                      "",
-                      [],
-                      ""
-                    )
-                    .catch(async (err) => {
-                      // await t.rollback();
-                      // errFlag = true;
+                  // await general
+                  //   .sendEmail(
+                  //     req,
+                  //     user.psusreml,
+                  //     message.title,
+                  //     message.msg,
+                  //     "MBR",
+                  //     true,
+                  //     "",
+                  //     "",
+                  //     "",
+                  //     [],
+                  //     ""
+                  //   )
+                  //   .catch(async (err) => {
+                  //     // await t.rollback();
+                  //     // errFlag = true;
 
-                      console.log("Send Email Error");
-                      console.log(err);
-                      // return returnError(req, 500, "SENDEMAILERROR", res);
-                    });
+                  //     console.log("Send Email Error");
+                  //     console.log(err);
+                  //     // return returnError(req, 500, "SENDEMAILERROR", res);
+                  //   });
                 })
                 .catch(async function (error) {
                   console.log(error);
@@ -450,6 +386,7 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
                   return returnError(req, 500, "UNEXPECTEDERROR", res);
                 });
             }
+
             if (!errFlag) {
               await t.commit();
               common.writeMntLog(
@@ -472,4 +409,63 @@ let url =  "http://localhost:"+process.env.PORT+"/api/"+
           });
       } else return returnError(req, 500, "NORECORDFOUND", res);
     });
+};
+
+exports.create = async (req, res) => {
+  //Validation
+  // const { errors, isValid } = validatePsfapparInput(req.body, 'A');
+  // if (!isValid) return returnError(req, 400, errors, res);
+  if(!req.body.pscmkcde) return returnError(req,400,{pscmkcde:"FIELDISREQUIRED"},res)
+
+    if(req.body.pscmkcde==="WALLETADJ"){
+
+ 
+  let member = await psmbrwlt.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
+  if(!member) return returnError(req,500,"RECORDNOTFOUND",res)
+
+    let psrqtrfn = uuidv4()
+  const new_found = {
+    psrqtrfn,
+    pscmkcde: "WALLETADJ",
+    psrqtmkr: req.user.psusrunm,
+    psrqtmkd: new Date(),
+    psrqtstd: new Date(),
+    psrqtbdy: JSON.stringify({
+        pswltref: member.pswltref,
+        pstrxamt: req.body.pstrxamt,
+        pstrnscd: req.body.pstrnscd,
+        pstrxdat: req.body.pstrxdat,
+        pstrxrmk: req.body.pstrxrmk,
+    }),
+    psrqtkey: JSON.stringify({
+        pswltref: member.pswltref,
+        psmbruid: req.body.psmbruid
+    }),
+    crtuser: req.user.psusrunm,
+    mntuser: req.user.psusrunm,
+  };
+
+  pscmkrqt
+    .create(new_found)
+    .then((data) => {
+      let created = data.get({ plain: true });
+      common.writeMntLog(
+        "pscmkrqt",
+        null,
+        null,
+        psrqtrfn,
+        "A",
+        req.user.psusrunm,
+        "Checker Maker Request",
+        psrqtrfn
+      );
+      return returnSuccessMessage(req, 200, "RECORDCREATED", res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+  }else{
+    return returnError(req,400,{pscmkcde:"INVALIDDATAVALUE"},res)
+  }
 };
