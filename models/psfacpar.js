@@ -29,6 +29,11 @@ module.exports = (sequelize, Sequelize) => {
         allowNull: false,
         //Active status : YESORNO
       },
+      psfacexc: {
+        type: Sequelize.STRING(255),
+        defaultValue: ""
+        // Facility External Code 
+      },
       crtuser: {
         type: Sequelize.STRING(255),
         // Creation User
