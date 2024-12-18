@@ -1,8 +1,8 @@
 // Facility Parameter
 
 module.exports = (sequelize, Sequelize) => {
-  const psfacpar = sequelize.define(
-    "psfacpar",
+  const psfcspar = sequelize.define(
+    "psfcspar",
     {
       psfaccde: {
         type: Sequelize.STRING(10),
@@ -34,5 +34,5 @@ module.exports = (sequelize, Sequelize) => {
     }
   );
 
-  return psfacpar;
+  return psfcspar;
 };
