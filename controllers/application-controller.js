@@ -3128,12 +3128,22 @@ exports.buy_package = async (req, res) => {
         },
         raw: true,
       });
+
       if (!selected_plan)
         return returnError(req, 400, { plan: "PLANNOTFOUND" }, res);
       else if (selected_plan.pstiesqn < myTier.pstiesqn)
         return returnError(req, 400, { plan: "PLANISNOTAVAILABLE" }, res);
       else if (selected_plan.pstiecde == myTier.pstiecde)
         return returnError(req, 400, { plan: "UNABLETOBUYSAMEPLAN" }, res);
+
+      // Validate if have active submission
+      let upgrade_request = await psupgreq.findOne({
+        where: {
+          psmbruid: member.psmbruid,
+          psupgsts: "PEN"
+        }, raw: true
+      });
+      if (upgrade_request) return returnError(req, 500, "MULTIPLESUBMISSION", res);
     }
   }
 
@@ -3226,6 +3236,8 @@ exports.buy_package = async (req, res) => {
         );
       }
     }
+
+    return returnSuccessMessage(req, 200, "REQUESTSUBMITTED", res);
   } else return returnError(req, 500, "UNEXPECTEDERROR", res);
 }
 

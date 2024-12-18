@@ -15,6 +15,7 @@ const psusrprf = db.psusrprf;
 const psrsvuid = db.psrsvuid;
 const pspaspar = db.pspaspar;
 const pspasapl = db.pspasapl;
+const pstiepri = db.pstiepri;
 
 // Constant
 
@@ -343,6 +344,17 @@ function check_member_id(member_id) {
   })
 }
 
+function get_tier_benefits(tier_code) {
+  return new Promise(async (resolve, reject) => {
+    let benefits = await pstiepri.findAll({
+      where: {
+        pstiecde: tier_code
+      }, raw: true
+    });
+
+    return resolve(benefits)
+  })
+}
 module.exports = {
   member_current_tier,
   upcoming_appointment,
@@ -350,5 +362,6 @@ module.exports = {
   setup_reminder,
   adjust_member_tier,
   get_display_name,
-  get_next_member_id
+  get_next_member_id,
+  get_tier_benefits
 };

@@ -9,10 +9,10 @@ module.exports = (sequelize, Sequelize) => {
         allowNull: false,
         // Facility Code
       },
-      psfcstie: {
+      pstiecde: {
         type: Sequelize.STRING(10),
         allowNull: false,
-        // Faclity Description
+        // Membership Tier
       },
       crtuser: {
         type: Sequelize.STRING(255),
@@ -28,7 +28,7 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ["psfaccde"],
+          fields: ["psfaccde", "pstiecde"],
         },
       ],
     }
