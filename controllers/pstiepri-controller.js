@@ -8,6 +8,8 @@ const fs = require("fs");
 // Table File
 const pstiepri = db.pstiepri;
 const pstiepar = db.pstiepar;
+const psfacpar = db.psfacpar;
+
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -95,8 +97,8 @@ exports.list = async (req, res) => {
       obj.pspritypdsc = gencode.prgedesc ? gencode.prgedesc : "";
     }
 
-    if(obj.pspriefd)obj.pspriefd = await common.formatDate(obj.pspriefd, "-");
-    if(obj.pspriexd)obj.pspriexd = await common.formatDate(obj.pspriexd, "-");
+    if (obj.pspriefd) obj.pspriefd = await common.formatDate(obj.pspriefd, "-");
+    if (obj.pspriexd) obj.pspriexd = await common.formatDate(obj.pspriexd, "-");
 
     // obj.pspritrm = req.headers['locale'] && req.headers['locale'].toLowerCase() == 'zh' ? obj.pspriltr : obj.pspritrm;
 
@@ -138,6 +140,14 @@ exports.findOne = (req, res) => {
               tiepri.psprityp
             );
             tiepri.pspritypdsc = gencode.prgedesc ? gencode.prgedesc : "";
+          }
+          if (!_.isEmpty(tiepri.psprifac)) {
+            let gencode = await psfacpar.findOne({
+              where: {
+                psfaccde: tiepri.psprifac
+              }, raw: true,
+            })
+            tiepri.psprifacdsc = gencode.psfacdsc ? gencode.psfacdsc : "";
           }
           pspritrm =
             req.headers["locale"] && req.headers["locale"].toLowerCase() == "zh"
@@ -184,6 +194,12 @@ exports.create = async (req, res) => {
         if (!pritype || _.isEmpty(pritype.prgedesc))
           ddlErrors.pritype = "INVALIDDATAVALUE";
 
+        if (!_.isEmpty(req.body.psprifac)) {
+          let prifac = await psfacpar.findOne({ where: { psfaccde: req.body.psprifac }, raw: true })
+          if (!prifac || _.isEmpty(prifac.psfacdsc))
+            ddlErrors.prifac = "INVALIDDATAVALUE";
+        }
+
         // let tiepar = await pstiepar.findOne({
         //   where: { pstiecde: req.body.pstiecde },
         //   raw: true,
@@ -203,6 +219,7 @@ exports.create = async (req, res) => {
           pspricde: req.body.pspricde,
           pspridsc: req.body.pspridsc,
           psprilds: req.body.psprilds,
+          psprifac: req.body.psprifac,
           psprityp: req.body.psprityp,
           pspriefd: req.body.pspriefd,
           pspriexd: req.body.pspriexd,
@@ -296,6 +313,11 @@ exports.update = async (req, res) => {
         );
         if (!pritype || _.isEmpty(pritype.prgedesc))
           ddlErrors.pritype = "INVALIDDATAVALUE";
+        if (!_.isEmpty(req.body.psprifac)) {
+          let prifac = await psfacpar.findOne({ where: { psfaccde: req.body.psprifac }, raw: true })
+          if (!prifac || _.isEmpty(prifac.psfacdsc))
+            ddlErrors.prifac = "INVALIDDATAVALUE";
+        }
         if (req.body.pspriicn !== tiecde.pspriicn) {
           if (
             !fs.existsSync(generalConfig.documentTempPath + req.body.pspriicn)
@@ -320,6 +342,7 @@ exports.update = async (req, res) => {
           pspridsc: req.body.pspridsc,
           psprilds: req.body.psprilds,
           psprityp: req.body.psprityp,
+          psprifac: req.body.psprifac,
           pspriefd: req.body.pspriefd,
           pspriexd: req.body.pspriexd,
           pspriicn: req.body.pspriicn,
@@ -351,7 +374,7 @@ exports.update = async (req, res) => {
                   req.user.psusurnm,
                   "6"
                 );
-                if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicn)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicn)
+                if (fs.existsSync(generalConfig.privilegeImagePath + tiecde.pspriicn)) fs.unlinkSync(generalConfig.privilegeImagePath + tiecde.pspriicn)
 
               } catch (err) {
                 await t.rollback();
@@ -368,7 +391,7 @@ exports.update = async (req, res) => {
                   req.user.psusurnm,
                   "6"
                 );
-                if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicf)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicf)
+                if (fs.existsSync(generalConfig.privilegeImagePath + tiecde.pspriicf)) fs.unlinkSync(generalConfig.privilegeImagePath + tiecde.pspriicf)
 
               } catch (err) {
                 await t.rollback();
@@ -402,7 +425,7 @@ exports.update = async (req, res) => {
 exports.delete = async (req, res) => {
   if (!req.body.id) return returnError(req, 500, "RECORDIDISREQUIRED", res);
 
-    const t = await connection.sequelize.transaction();
+  const t = await connection.sequelize.transaction();
   pstiepri
     .findOne({
       where: {
@@ -420,8 +443,8 @@ exports.delete = async (req, res) => {
             { transaction: t }
           )
           .then(() => {
-            if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicn)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicn)
-            if(fs.existsSync(generalConfig.privilegeImagePath+tiecde.pspriicf)) fs.unlinkSync(generalConfig.privilegeImagePath+tiecde.pspriicf)
+            if (fs.existsSync(generalConfig.privilegeImagePath + tiecde.pspriicn)) fs.unlinkSync(generalConfig.privilegeImagePath + tiecde.pspriicn)
+            if (fs.existsSync(generalConfig.privilegeImagePath + tiecde.pspriicf)) fs.unlinkSync(generalConfig.privilegeImagePath + tiecde.pspriicf)
 
             common.writeMntLog(
               "pstiepri",

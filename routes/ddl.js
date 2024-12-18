@@ -9,6 +9,7 @@ const prnotmda = db.prnotmda;
 const pscncpar = db.pscncpar;
 const psmbrprf = db.psmbrprf;
 const pscrdpar = db.pscrdpar;
+const psfacpar = db.psfacpar;
 const mcmercat = db.mcmercat;
 const psrompar = db.psrompar;
 const pstblpar = db.pstblpar;
@@ -565,6 +566,24 @@ router.get("/productType", async (req, res) => {
     });
 });
 
+
+router.get("/psfacpar", async (req, res) => {
+  await psfacpar
+    .findAll({
+      raw: true,
+      attributes: ["psfaccde", "psfacdsc"],
+      order: [["psfaccde", "ASC"]],
+    })
+    .then((carmke) => {
+      if (carmke) return returnSuccess(200, { data: carmke }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+});
+
 router.get("/country", async (req, res) => {
   await pscncpar
     .findAll({
@@ -676,7 +695,7 @@ async function match(obj, val) {
 
     Object.keys(obj).forEach((key) => {
       obj[key].toString().toLowerCase().indexOf(val) >= 0 ||
-      key.toString().toLowerCase().indexOf(val) >= 0
+        key.toString().toLowerCase().indexOf(val) >= 0
         ? (matched[key] = obj[key])
         : "";
     });
@@ -839,7 +858,7 @@ router.get("/psrsvuid", authenticateRoute, async (req, res) => {
 // @access  Private
 router.get("/pspaspar", authenticateRoute, async (req, res) => {
   let option = {};
-  
+
   pspaspar
     .findAll({
       where: option,

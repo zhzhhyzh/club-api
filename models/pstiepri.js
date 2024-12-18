@@ -52,6 +52,11 @@ module.exports = (sequelize, Sequelize) => {
 
             // Quantity
         },
+        psprifac:{
+            type: Sequelize.STRING(10),
+           
+            //Facility Access
+        },
         crtuser: {
             type: Sequelize.STRING(255)
             // Creation User
