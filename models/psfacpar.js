@@ -57,7 +57,11 @@ module.exports = (sequelize, Sequelize) => {
         defaultValue: "",
         // Facility Payable by Wallet?
       },
-      
+      psfacexc: {
+        type: Sequelize.STRING(255),
+        defaultValue: ""
+        // Facility External Code 
+      },
       crtuser: {
         type: Sequelize.STRING(255),
         // Creation User

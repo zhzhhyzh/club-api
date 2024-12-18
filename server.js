@@ -91,7 +91,13 @@ const otp = require('./routes/otp');
 const pos = require("./routes/pos");
 const pssyspar = require('./routes/pssyspar');
 
+// Misc Middleware
+const logger = require('./common/logger');
+
 const app = express();
+
+// Apply Logger
+app.use(logger);
 
 // Set up Handlebars view engine
 const hbs = exphbs.create({
@@ -213,36 +219,19 @@ app.use(async function (req, res, next) {
     res.status(404).send("APINOTFOUND");
 })
 
-process.on('uncaughtException', async error => {
-    // logError(error)
-    // console.log("UnCaught", error.original);
-    // let exist = fs.existsSync("./logs");
-    // if (!exist) fs.mkdirSync("./logs");
+app.use((err, req, res, next) => {
+    console.error('Express Error:', err);
+    res.status(500).json({ error: 'Internal Server Error' });
+});
 
-    // exist = fs.existsSync("./logs/error.log");
-    // if (exist)
-    //     fs.appendFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
-    // else
-    //     fs.writeFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
+process.on('uncaughtException', async error => {
     common.logging("ERROR", "[" + moment().format("DD-MM-YYYY, h:mm:ss a") + "]" + error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "" + "\n");
     console.log(error);
-    process.exit(1)
 })
 
 process.on('unhandledRejection', async error => {
-    // logError(error)
-    // console.log("Unhandled", error.original);
-    // let exist = fs.existsSync("./logs");
-    // if (!exist) fs.mkdirSync("./logs");
-
-    // exist = fs.existsSync("./logs/error.log");
-    // if (exist)
-    //     fs.appendFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
-    // else
-    //     fs.writeFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
     common.logging("ERROR", "[" + moment().format("DD-MM-YYYY, h:mm:ss a") + "]" + error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "" + "\n");
     console.log(error);
-    process.exit(1)
 })
 
 app.disable('etag');
