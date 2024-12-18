@@ -1,18 +1,18 @@
 // Facility Parameter
 
 module.exports = (sequelize, Sequelize) => {
-  const psfacpar = sequelize.define(
-    "psfacpar",
+  const psfcspar = sequelize.define(
+    "psfcspar",
     {
       psfaccde: {
         type: Sequelize.STRING(10),
         allowNull: false,
         // Facility Code
       },
-      psfcstie: {
+      pstiecde: {
         type: Sequelize.STRING(10),
         allowNull: false,
-        // Faclity Description
+        // Membership Tier
       },
       crtuser: {
         type: Sequelize.STRING(255),
@@ -28,11 +28,11 @@ module.exports = (sequelize, Sequelize) => {
       indexes: [
         {
           unique: true,
-          fields: ["psfaccde"],
+          fields: ["psfaccde", "pstiecde"],
         },
       ],
     }
   );
 
-  return psfacpar;
+  return psfcspar;
 };

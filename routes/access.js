@@ -19,8 +19,9 @@ const pstrcpar = db.pstrcpar;
 const psmbrapp = db.psmbrapp;
 const psmbracs = db.psmbracs;
 const psmbracr = db.psmbracr;
-const 
+
 const common = require("../common/common");
+const member_common = require("../common/member_common");
 
 // @route   POST api/access/verify
 // @desc    Verify User Access
@@ -199,14 +200,30 @@ router.post("/verify", async (req, res) => {
         }
     } else {
         // Check Accessibility
-        let access = await psfcspar.findOne({
-            where: {
-                psfaccde: facility.psfaccde,
-                pstiecde: member.psmbrtyp,
-            }, raw: true
-        });
+        let member_benefits = await member_common.get_tier_benefits(member.psmbrtyp);
+        if (!member_benefits) {
+            await write_reject_log(req.body, req.request_id, "ENTRYNOTALLOWED");
 
-        if (access) {
+            return res.status(200).json({
+                ResultCode: "0",
+                ActIndex: "1",
+                Time1: "000A",
+                Time2: "0005",
+                Audio: "0A",
+                Msg: "Access Denied"
+            })
+        }
+        let allow_access = false;
+        for (var i = 0; i < member_benefits.length; i++) {
+            let obj = member_benefits[i];
+
+            if (obj.psprifac == facility.psfaccde) {
+                allow_access = true;
+            }
+            if (allow_access) break;
+        }
+
+        if (allow_access) {
             await write_access_log(member_id, facility.psfaccde, req.request_id);
 
             return res.status(200).json({
