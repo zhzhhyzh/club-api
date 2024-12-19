@@ -10,15 +10,14 @@ const errorMessage = require("../constant/errorMessage");
 // -- Load Common Authentication -- //
 
 // -- Load Controller -- //
-const returnSuccess = require("../common/success");
-const returnError = require("../common/error");
-
+// -- Load Model -- //
 const psmbrprf = db.psmbrprf;
 const psfacpar = db.psfacpar;
 const pstrcpar = db.pstrcpar;
 const psmbrapp = db.psmbrapp;
 const psmbracs = db.psmbracs;
 const psmbracr = db.psmbracr;
+const psmbrqrc = db.psmbrqrc;
 
 const common = require("../common/common");
 const member_common = require("../common/member_common");
@@ -27,9 +26,9 @@ const member_common = require("../common/member_common");
 // @desc    Verify User Access
 // @access  Private
 router.post("/verify", async (req, res) => {
-    let member_id = req.body.member_id ? req.body.member_id : "";
-    if (!member_id || _.isEmpty('' + member_id)) {
-        await write_reject_log(req.body, req.request_id, "MEMBERIDISREQUIRED");
+    let qr_ref = req.body.reference ? req.body.reference : "";
+    if (!qr_ref || _.isEmpty('' + qr_ref)) {
+        await write_reject_log(req.body, req.request_id, "QRREFISREQUIRED");
 
         return res.status(200).json({
             ResultCode: "0",
@@ -40,9 +39,16 @@ router.post("/verify", async (req, res) => {
             Msg: "Access Denied"
         })
     }
-    let facility_code = req.body.DeviceID ? req.body.DeviceID : "";
-    if (!facility_code || _.isEmpty('' + facility_code)) {
-        await write_reject_log(req.body, req.request_id, "DEVICEIDISREQUIRED");
+
+    let qr_code = await psmbrqrc.findOne({
+        where: {
+            psqrcref: qr_ref,
+            psqrcsts: "N"
+        }, raw: true
+    });
+
+    if (!qr_code) {
+        await write_reject_log(req.body, req.request_id, "INVALIDQRCODE");
 
         return res.status(200).json({
             ResultCode: "0",
@@ -53,12 +59,14 @@ router.post("/verify", async (req, res) => {
             Msg: "Access Denied"
         })
     }
+    // Validation Rules Here
 
     let member = await psmbrprf.findOne({
         where: {
-            psmbruid: member_id
+            psmbruid: qr_code.psmbruid
         }, raw: true
     });
+
     if (!member) {
         await write_reject_log(req.body, req.request_id, "MEMBERNOTFOUND");
 
@@ -71,6 +79,21 @@ router.post("/verify", async (req, res) => {
             Msg: "Access Denied"
         })
         // return returnError(req, 500, "ENTRYNOTALLOWED", res, "", "", { reason: "Member Not Found" });
+    }
+    let member_id = member.psmbruid;
+
+    let facility_code = req.body.DeviceID ? req.body.DeviceID : "";
+    if (!facility_code || _.isEmpty('' + facility_code)) {
+        await write_reject_log(req.body, req.request_id, "DEVICEIDISREQUIRED");
+
+        return res.status(200).json({
+            ResultCode: "0",
+            ActIndex: "1",
+            Time1: "000A",
+            Time2: "0005",
+            Audio: "0A",
+            Msg: "Access Denied"
+        })
     }
 
     let name = "";
@@ -175,6 +198,7 @@ router.post("/verify", async (req, res) => {
                     })
                 } else {
                     await write_access_log(member_id, facility.psfaccde, req.request_id);
+                    await mark_qr_as_used(qr_ref);
 
                     return res.status(200).json({
                         ResultCode: "1",
@@ -225,6 +249,7 @@ router.post("/verify", async (req, res) => {
 
         if (allow_access) {
             await write_access_log(member_id, facility.psfaccde, req.request_id);
+            await mark_qr_as_used(qr_ref);
 
             return res.status(200).json({
                 ResultCode: "1",
@@ -277,4 +302,18 @@ function write_reject_log(incoming, request_id, error_code) {
     })
 }
 
+function mark_qr_as_used(qr_ref) {
+    return new Promise(async (resolve, reject) => {
+        await psmbrqrc.update({
+            psqrcsts: "Y",
+            psqrcusd: new Date()
+        }, {
+            where: {
+                psqrcref: qr_ref
+            }
+        });
+
+        return resolve(true);
+    })
+}
 module.exports = router;

@@ -694,7 +694,7 @@ exports.update = async (req, res) => {
 
     if (!_.isEmpty(req.body.pstrcven)) {
       let description = await psfacpar.findOne({ where: { psfaccde: req.body.pstrcven }, raw: true })
-  
+
       if (!description || _.isEmpty(description.psfacdsc)) {
         return returnError(req, 400, { pstrcven: "INVALIDDATAVALUE" }, res);
       }

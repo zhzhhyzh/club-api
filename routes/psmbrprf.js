@@ -202,4 +202,9 @@ router.get("/list_pass_history", authenticateRoute, psmbrprf.list_pass_history);
 // @access  Private
 router.get("/list_tier_history", authenticateRoute, psmbrprf.list_tier_history);
 
+// @route   POST api/psmbrprf/generate_qr
+// @desc    Generate Member QR Code
+// @access  Private
+router.post("/generate_qr", authenticateRoute, psmbrprf.generate_qr);
+
 module.exports = router;
