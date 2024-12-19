@@ -1,4 +1,4 @@
-// Member Vouchers QR Code or Code
+// Member QR Code
 
 module.exports = (sequelize, Sequelize) => {
   const psmbrqrc = sequelize.define("psmbrqrc", {
@@ -7,35 +7,30 @@ module.exports = (sequelize, Sequelize) => {
       allowNull: false,
       // Member ID
     },
-    psvchref: {
+    psqrcref: {
       type: Sequelize.STRING(255),
       allowNull: false,
-      // Voucher Reference
+      // QR Code Reference
     },
-    psqrcuid: {
-      type: Sequelize.STRING(10),
-      allowNull: false
-      // Redeem UID
-    },
-    psqrcexp: {
+    psqrcged: {
       type: Sequelize.DATE,
       allowNull: false,
-      // Expiry Date
+      // QR Code Generate Date
     },
     psqrcsts: {
       type: Sequelize.STRING(1),
-      // Voucher Status ( General Code - YESORNO, Y - Yes, N - No )
+      // QR Code Status ( General Code - YESORNO, Y - Yes, N - No )
     },
     psqrcusd: {
       type: Sequelize.DATE,
-      // Voucher Used Date
+      // QR Code Used Date
     }
   }, { freezeTableName: true },
     {
       indexes: [
         {
           unique: true,
-          fields: ['psmbruid', 'psvchcde', 'psqrcuid']
+          fields: ['psmbruid', 'psqrcref']
         }
       ]
     });
