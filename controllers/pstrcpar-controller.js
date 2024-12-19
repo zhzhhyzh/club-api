@@ -538,8 +538,8 @@ exports.list = async (req, res) => {
 
 
     if (!_.isEmpty(obj.pstrcven)) {
-      let mkests = await psfacpar.findOne({ where: { psfaccde: obj.pstrcven }, raw: true })
-      obj.pstrcvendsc = mkests && mkests.psfacdsc ? mkests.psfacdsc : '';
+      let mkests = await psfacpar.findOne({ where: { psfaccde: obj.pstrcven }, raw: true,attributes: ["psfaccde","psfacdsc"], })
+      obj.pstrcvendsc = mkests.psfacdsc ? mkests.psfacdsc : '';
     }
 
 
@@ -571,7 +571,7 @@ exports.findOne = async (req, res) => {
         }
 
         if (!_.isEmpty(found.pstrcven)) {
-          let mkests = await psfacpar.findOne({ where: { psfaccde: found.pstrcven }, raw: true })
+          let mkests = await psfacpar.findOne({ where: { psfaccde: found.pstrcven }, raw: true,attributes: ["psfaccde","psfacdsc"] })
           found.pstrcvendsc = mkests.psfacdsc ? mkests.psfacdsc : '';
         }
 
