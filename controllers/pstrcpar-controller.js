@@ -538,10 +538,13 @@ exports.list = async (req, res) => {
 
 
     if (!_.isEmpty(obj.pstrcven)) {
-      let mkests = await psfacpar.findOne({ where: { psfaccde: obj.pstrcven }, raw: true,attributes: ["psfaccde","psfacdsc"], })
-      obj.pstrcvendsc = mkests.psfacdsc ? mkests.psfacdsc : '';
+      await psfacpar.findOne({ where: { psfaccde: obj.pstrcven }, raw: true, attributes: ["psfaccde", "psfacdsc"], }).then(
+        (mkests) => {
+          console.log(mkests);
+          obj.pstrcvendsc = mkests&& mkests.psfacdsc ? mkests.psfacdsc : '';
+        }
+      )
     }
-
 
     newRows.push(obj);
   }
