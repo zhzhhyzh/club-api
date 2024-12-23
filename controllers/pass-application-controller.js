@@ -297,7 +297,7 @@ exports.update = async (req, res) => {
     }
   }
 
-  if ((selected_date && !_.isEmpty('' + selected_date)) && (new Date(selected_date)).setHours(0,0,0,0) != (new Date(application.pspaldat)).setHours(0,0,0,0)) {
+  if ((selected_date && !_.isEmpty('' + selected_date)) && (new Date(selected_date)).setHours(0, 0, 0, 0) != (new Date(application.pspaldat)).setHours(0, 0, 0, 0)) {
     selected_date = new Date(selected_date);
     let today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -413,6 +413,15 @@ exports.update = async (req, res) => {
       });
 
       if (member) {
+        // Update the Member ID
+        await pspaspac.update({
+          psmbruid: member.psmbruid
+        }, {
+          where: {
+            id: obj.id
+          }
+        });
+
         // Create Reservation for the Customer
         await psmbrapp.create({
           psmbruid: member.psmbruid,
@@ -1234,5 +1243,17 @@ function sendPush(email_address, template_code, payload) {
 
       return resolve(true);
     } else return resolve(false);
+  })
+}
+
+function search_member(email_address) {
+  return new Promise(async (resolve, reject) => {
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbreml: email_address
+      }, raw: true, attributes: ['psmbruid']
+    });
+    if (member) return resolve(member.psmbruid)
+    else return resolve(true);
   })
 }
