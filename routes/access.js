@@ -19,6 +19,9 @@ const psmbracs = db.psmbracs;
 const psmbracr = db.psmbracr;
 const psmbrqrc = db.psmbrqrc;
 const psfachbt = db.psfachbt;
+const pspasapl = db.pspasapl;
+const pspaspac = db.pspaspac;
+const pstrcpcr = db.pstrcpcr;
 
 const common = require("../common/common");
 const member_common = require("../common/member_common");
@@ -133,7 +136,11 @@ router.post("/verify", async (req, res) => {
 
     // Check Tier First
     if (member.psmbrtyp == 'ROOKIE') {
+        let allow_entry = false;
+        let reject_reason = "";
+        let member_key = "";
         if (appointment && appointment.psapptyp == 'C') {
+            member_key = member.psmbruid;
             // check appointment information
             let class_appointment = await pstrcpar.findOne({
                 where: {
@@ -142,8 +149,17 @@ router.post("/verify", async (req, res) => {
             });
 
             if (class_appointment) {
-                // Check Class
-                let class_today = new Date();
+                // Check Class Status
+                if (class_appointment.pstrcsts == 'C') {
+                    allow_entry = false;
+                    reject_reason = "CLASSCANCELLED";
+                } else if (class_appointment.pstrcsts == 'E') {
+                    allow_entry = false;
+                    reject_reason = "CLASSENDED";
+                }
+
+                // Check Class Start Time & End Time
+                let class_today = new Date(class_appointment.pstrcdat);
                 let class_start_time = _.padStart("" + class_appointment.pstrcfrt, 4, '0');
                 let class_start_hour = class_start_time.substring(0, 2);
                 let class_start_minute = class_start_time.substring(2, 4);
@@ -154,61 +170,106 @@ router.post("/verify", async (req, res) => {
                 class_end_time.setHours(class_end_hour, class_end_minute, 0, 0);
 
                 if (today.getTime() >= class_end_time.getTime()) {
-                    await write_reject_log(req.body, req.request_id, "APPTMEXPIRED");
-
-                    return res.status(200).json({
-                        ResultCode: "0",
-                        ActIndex: "1",
-                        Time1: "000A",
-                        Time2: "0005",
-                        Audio: "0A",
-                        Msg: "Access Denied"
-                    })
+                    allow_entry = false;
+                    reject_reason = "APPTMEXPIRED";
                 }
 
                 let difference = await common.get_hours_difference(class_today, today).catch(async err => {
-                    await write_reject_log(req.body, req.request_id, "UNEXPECTEDERROR");
-
+                    allow_entry = false;
+                    reject_reason = "UNEXPECTEDERROR";
                     console.log("Error calculating the hour difference", err);
-                    return res.status(200).json({
-                        ResultCode: "0",
-                        ActIndex: "1",
-                        Audio: "0A",
-                        Msg: "Access Denied"
-                    })
                 });
                 if (difference > 1) {
-                    await write_reject_log(req.body, req.request_id, "APPTEARLY");
+                    allow_entry = false;
+                    reject_reason = "APPTEARLY";
+                }
 
-                    return res.status(200).json({
-                        ResultCode: "0",
-                        ActIndex: "1",
-                        Audio: "0A",
-                        Msg: "Access Denied"
-                    })
+                // Check Class Participant Information
+                let participant = await pstrcpcr.findOne({
+                    where: {
+                        pstrcref: appointment.psextref,
+                        psmbruid: member_id
+                    }, raw: true
+                });
+                if (!participant) {
+                    allow_entry = false;
+                    reject_reason = "APPTNOTFOUND"
                 } else {
-                    await write_access_log(member_id, facility.psfaccde, req.request_id);
-                    await mark_qr_as_used(qr_ref);
+                    allow_entry = true;
+                }
 
-                    return res.status(200).json({
-                        ResultCode: "1",
-                        ActIndex: "1",
-                        Audio: "04",
-                        Msg: "Welcome " + name
-                    })
+            } else {
+                allow_entry = false;
+                reject_reason = "APPTNOTFOUND";
+            }
+        } else if (appointment && appointment.psapptyp == 'P') {
+            // Get Pass Information
+            let pass = await pspasapl.findOne({
+                where: {
+                    pspalref: appointment.psextref
+                }, raw: true
+            });
+
+            if (pass) {
+                // Check Pass Status
+                if (pass.pspalsts == 'CNL') {
+                    allow_entry = false;
+                    reject_reason = "APPLCANCELLED"
+                } else if (pass.pspalsts != 'APV') {
+                    allow_entry = false;
+                    reject_reason = "INVALIDAPPLSTS"
+                }
+
+                // Find Participant Information
+                let participant = await pspaspac.findOne({
+                    where: {
+                        pspalref: appointment.psextref,
+                        [Op.or]: [
+                            { psmbruid: member.psmbruid },
+                            { pspaceml: member.psmbreml }
+                        ]
+                    }, raw: true
+                })
+                if (!participant) {
+                    allow_entry = false;
+                    reject_reason = "APPTNOTFOUND"
+                } else member_key = participant.psmbruid ? participant.psmbruid : participant.pspaceml;
+
+                // Compare Date
+                let pass_date = new Date(pass.pspaldat);
+                pass_date.setHours(0, 0, 0, 0);
+                if (pass_date.getTime() != today_start.getTime()) {
+                    allow_entry = false;
+                    reject_reason = "APPTEARLY";
+                } else {
+                    allow_entry = true;
                 }
             } else {
-                await write_reject_log(req.body, req.request_id, "APPTNOTFOUND");
-
-                return res.status(200).json({
-                    ResultCode: "0",
-                    ActIndex: "1",
-                    Time1: "000A",
-                    Time2: "0005",
-                    Audio: "0A",
-                    Msg: "Access Denied"
-                })
+                allow_entry = false;
+                reject_reason = "APPTNOTFOUND";
             }
+        }
+
+        if (allow_entry) {
+            await write_access_log(member_id, facility.psfaccde, req.request_id);
+            await mark_qr_as_used(qr_ref);
+            await mark_attendance(appointment, member_key);
+
+            return res.status(200).json({
+                ResultCode: "1",
+                ActIndex: "1",
+                Audio: "04",
+                Msg: "Welcome " + name
+            })
+        } else {
+            await write_reject_log(req.body, req.request_id, reject_reason);
+
+            return res.status(200).json({
+                ResultCode: "0",
+                ActIndex: "1",
+                Audio: "0A",
+                Msg: "Access Denied"
+            })
         }
     } else {
         // Check Accessibility
@@ -271,8 +332,6 @@ router.post('/heartbeat', async (req, res) => {
             ResultCode: "0"
         })
     } else {
-        // Check Status
-        let status = status.substring(0, 1);
         await psfachbt.create({
             psfaccde: facility.psfaccde
         });
@@ -320,6 +379,41 @@ function mark_qr_as_used(qr_ref) {
             }
         });
 
+        return resolve(true);
+    })
+}
+
+function mark_attendance(appointment_obj, member_key) {
+    return new Promise(async (resolve, reject) => {
+        await psmbrapp.update({
+            psappsts: "J"
+        }, {
+            where: {
+                id: appointment_obj.id
+            }
+        })
+
+        if (appointment_obj.psapptyp == 'P') {
+            await pspaspac.update({
+                pspacatd: "Y"
+            }, {
+                where: {
+                    pspalref: appointment_obj.psextref,
+                    [Op.or]: [
+                        { psmbruid: member_key },
+                        { pspaceml: member_key }
+                    ]
+                }
+            })
+        } else {
+            await pstrcpcr.update({
+                pspcrsts: "A"
+            }, {
+                where: {
+                    psmbruid: member_key
+                }
+            });
+        }
         return resolve(true);
     })
 }
