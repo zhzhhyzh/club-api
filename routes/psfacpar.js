@@ -31,4 +31,9 @@ router.post("/delete", authenticateRoute, psfacpar.delete);
 // @access  Private
 router.post("/update", authenticateRoute, psfacpar.update);
 
+// @route   GET api/psfacpar/list_heartbeat
+// @desc    List Facility Heartbeat
+// @access  Private
+router.get("/list_heartbeat", authenticateRoute, psfacpar.list_heartbeat);
+
 module.exports = router;
