@@ -18,23 +18,23 @@ const psmbrapp = db.psmbrapp;
 const psmbracs = db.psmbracs;
 const psmbracr = db.psmbracr;
 const psmbrqrc = db.psmbrqrc;
+const psfachbt = db.psfachbt;
 
 const common = require("../common/common");
 const member_common = require("../common/member_common");
+const Op = db.Sequelize.Op;
 
 // @route   POST api/access/verify
 // @desc    Verify User Access
 // @access  Private
 router.post("/verify", async (req, res) => {
-    let qr_ref = req.body.reference ? req.body.reference : "";
+    let qr_ref = req.body.SCode ? req.body.SCode : "";
     if (!qr_ref || _.isEmpty('' + qr_ref)) {
         await write_reject_log(req.body, req.request_id, "QRREFISREQUIRED");
 
         return res.status(200).json({
             ResultCode: "0",
             ActIndex: "1",
-            Time1: "000A",
-            Time2: "0005",
             Audio: "0A",
             Msg: "Access Denied"
         })
@@ -53,8 +53,6 @@ router.post("/verify", async (req, res) => {
         return res.status(200).json({
             ResultCode: "0",
             ActIndex: "1",
-            Time1: "000A",
-            Time2: "0005",
             Audio: "0A",
             Msg: "Access Denied"
         })
@@ -89,8 +87,6 @@ router.post("/verify", async (req, res) => {
         return res.status(200).json({
             ResultCode: "0",
             ActIndex: "1",
-            Time1: "000A",
-            Time2: "0005",
             Audio: "0A",
             Msg: "Access Denied"
         })
@@ -111,8 +107,6 @@ router.post("/verify", async (req, res) => {
         return res.status(200).json({
             ResultCode: "0",
             ActIndex: "1",
-            Time1: "000A",
-            Time2: "0005",
             Audio: "0A",
             Msg: "Access Denied"
         })
@@ -179,8 +173,6 @@ router.post("/verify", async (req, res) => {
                     return res.status(200).json({
                         ResultCode: "0",
                         ActIndex: "1",
-                        Time1: "000A",
-                        Time2: "0005",
                         Audio: "0A",
                         Msg: "Access Denied"
                     })
@@ -191,8 +183,6 @@ router.post("/verify", async (req, res) => {
                     return res.status(200).json({
                         ResultCode: "0",
                         ActIndex: "1",
-                        Time1: "000A",
-                        Time2: "0005",
                         Audio: "0A",
                         Msg: "Access Denied"
                     })
@@ -203,8 +193,6 @@ router.post("/verify", async (req, res) => {
                     return res.status(200).json({
                         ResultCode: "1",
                         ActIndex: "1",
-                        Time1: "000A",
-                        Time2: "0005",
                         Audio: "04",
                         Msg: "Welcome " + name
                     })
@@ -231,8 +219,6 @@ router.post("/verify", async (req, res) => {
             return res.status(200).json({
                 ResultCode: "0",
                 ActIndex: "1",
-                Time1: "000A",
-                Time2: "0005",
                 Audio: "0A",
                 Msg: "Access Denied"
             })
@@ -254,8 +240,6 @@ router.post("/verify", async (req, res) => {
             return res.status(200).json({
                 ResultCode: "1",
                 ActIndex: "1",
-                Time1: "000A",
-                Time2: "0005",
                 Audio: "04",
                 Msg: "Welcome " + name
             })
@@ -265,8 +249,6 @@ router.post("/verify", async (req, res) => {
             return res.status(200).json({
                 ResultCode: "0",
                 ActIndex: "1",
-                Time1: "000A",
-                Time2: "0005",
                 Audio: "0A",
                 Msg: "Access Denied"
             })
@@ -274,9 +256,32 @@ router.post("/verify", async (req, res) => {
     }
 });
 
-router.post('/upload_log', async (req, res) => {
+router.post('/heartbeat', async (req, res) => {
+    let device_id = req.body.DeviceID ? req.body.DeviceID : "";
 
-});
+    let facility = await psfacpar.findOne({
+        where: {
+            psfacexc: device_id
+        }, raw: true
+    });
+    if (!facility) {
+        await write_reject_log(req.body, req.request_id, "FACILITYNOTFOUND");
+
+        return res.status(200).json({
+            ResultCode: "0"
+        })
+    } else {
+        // Check Status
+        let status = status.substring(0, 1);
+        await psfachbt.create({
+            psfaccde: facility.psfaccde
+        });
+
+        return res.status(200).json({
+            ResultCode: "1"
+        })
+    }
+})
 
 function write_access_log(member_id, facility_code, request_id) {
     return new Promise(async (resolve, reject) => {
@@ -297,8 +302,10 @@ function write_reject_log(incoming, request_id, error_code) {
             psacrreq: request_id,
             psacrerc: error_code,
             psacrerm: error_message,
-            psacrinc: incoming
+            psacrinc: JSON.stringify(incoming)
         })
+
+        return resolve(true);
     })
 }
 

@@ -19,6 +19,7 @@ module.exports = (sequelize, Sequelize) => {
     },
     psqrcsts: {
       type: Sequelize.STRING(1),
+      defaultValue: "N"
       // QR Code Status ( General Code - YESORNO, Y - Yes, N - No )
     },
     psqrcusd: {

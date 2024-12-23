@@ -4,6 +4,7 @@ const _ = require("lodash");
 
 // Table File
 const psfacpar = db.psfacpar;
+const psfachbt = db.psfachbt;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -50,14 +51,14 @@ exports.list = async (req, res) => {
       "psfaclds",
       "psfacext",
       "psfacsts",
-      
+
     ],
   });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
-   
+
     if (!_.isEmpty(obj.psfacsts)) {
       let gencode = await common.retrieveSpecificGenCodes(
         req,
@@ -91,7 +92,7 @@ exports.findOne = async (req, res) => {
         where: {
           psfaccde: req.query.id,
         },
-        raw: true, 
+        raw: true,
       })
       .then(async (fac) => {
         if (fac) {
@@ -131,7 +132,7 @@ exports.create = (req, res) => {
     .then(async (data) => {
       if (data) return returnError(req, 500, "RECORDEXISTS", res);
 
-       
+
 
       const new_fac = {
         psfaccde: req.body.psfaccde,
@@ -139,7 +140,7 @@ exports.create = (req, res) => {
         psfaclds: req.body.psfaclds,
         psfacext: req.body.psfacext,
         psfacsts: "Y",
-    
+
       };
 
       psfacpar
@@ -186,7 +187,7 @@ exports.update = async (req, res) => {
       if (fac) {
         // Validate Code
         let ddlErrors = {};
-     
+
         let sts = await common.retrieveSpecificGenCodes(
           req,
           "YESORNO",
@@ -269,3 +270,73 @@ exports.delete = (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 };
+
+
+exports.list_heartbeat = async (req, res) => {
+  let limit = 10;
+  if (req.query.limit) limit = req.query.limit;
+
+  let from = 0;
+  if (!req.query.page) from = 0;
+  else from = parseInt(req.query.page) * parseInt(limit);
+
+  let facility_code = req.query.psfaccde ? req.query.psfaccde : "";
+  if (!facility_code) {
+    console.log("Facility Code is Required");
+    return returnSuccess(200, { total: 0, data: [] }, res);
+  }
+  let option = {
+    psfaccde: facility_code
+  }
+
+  if (req.query.from && !_.isEmpty("" + req.query.from)) {
+    let fromDate = new Date(req.query.from);
+    fromDate.setHours(0, 0, 0, 0);
+    if (!_.isNaN(fromDate.getTime())) {
+      if (req.query.to && !_.isEmpty("" + req.query.to)) {
+        let toDate = new Date(req.query.to);
+        toDate.setHours(23, 59, 59, 999);
+        if (!_.isNaN(toDate.getTime())) {
+          option.pshbtdat = {
+            [Op.and]: [{ [Op.gte]: fromDate }, { [Op.lte]: toDate }],
+          };
+        } else {
+          option.pshbtdat = {
+            [Op.gte]: fromDate,
+          };
+        }
+      } else {
+        option.pshbtdat = {
+          [Op.gte]: fromDate,
+        };
+      }
+    }
+  } else if (req.query.to && !_.isEmpty("" + req.query.to)) {
+    let toDate = new Date(req.query.to);
+    toDate.setHours(23, 59, 59, 999);
+    if (!_.isNaN(toDate.getTime())) {
+      option.pshbtdat = {
+        [Op.lte]: toDate,
+      };
+    }
+  }
+
+  const { count, rows } = await psfachbt.findAndCountAll({
+    limit: parseInt(limit),
+    offset: from,
+    order: [['pshbtdat', 'DESC']],
+    where: option,
+    raw: true
+  });
+
+  let newRows = [];
+  for (var i = 0; i < rows.length; i++) {
+    let obj = rows[i];
+
+    obj.pshbtdat = await common.formatDateTime(obj.pshbtdat, "12")
+    newRows.push(obj);
+  }
+
+  if (count > 0) return returnSuccess(200, { total: count, data: newRows, extra: { file: '', key: [''] } }, res);
+  else return returnSuccess(200, { total: 0, data: [] }, res);
+}
