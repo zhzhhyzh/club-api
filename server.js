@@ -90,6 +90,8 @@ const test = require('./routes/test');
 const otp = require('./routes/otp');
 const pos = require("./routes/pos");
 const pssyspar = require('./routes/pssyspar');
+const door = require("./routes/access");
+const shooting = require("./routes/shooting_dummy");
 
 // Misc Middleware
 const logger = require('./common/logger');
@@ -215,6 +217,10 @@ app.use('/api/test', test);
 app.use('/api/otp', otp);
 app.use('/api/pos', pos);
 app.use('/api/pssyspar', pssyspar);
+app.use('/api/access', door);
+app.use('/api/shooting', shooting);
+
+
 app.use(async function (req, res, next) {
     res.status(404).send("APINOTFOUND");
 })
