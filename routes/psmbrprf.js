@@ -157,4 +157,54 @@ router.post("/update_app_language", authenticateRoute, psmbrprf.update_app_langu
 // @access  Private
 router.get("/appointment_history", authenticateRoute, psmbrprf.appointment_history);
 
+// @route   POST api/psmbrprf/pass_appointment
+// @desc    Get Pass Appointment
+// @access  Private
+router.get("/pass_appointment", authenticateRoute, psmbrprf.pass_appointment);
+
+// @route   POST api/psmbrprf/class_appointment
+// @desc    Get Class Appointment
+// @access  Private
+router.get("/class_appointment", authenticateRoute, psmbrprf.class_appointment);
+
+// @route   POST api/psmbrprf/cancel_appointment
+// @desc    Cancel Appointment
+// @access  Private
+router.post("/cancel_appointment", authenticateRoute, psmbrprf.cancel_appointment);
+
+// @route   GET api/psmbrprf/appointment_detail
+// @desc    Appointment Detail
+// @access  Private
+router.get("/appointment_detail", authenticateRoute, psmbrprf.appointment_detail);
+
+// @route   POST api/psmbrprf/reset_password
+// @desc    Reset Password
+// @access  Private
+router.post("/reset_password", psmbrprf.reset_password);
+
+// @route   POST api/psmbrprf/list_access
+// @desc    List Member Facility Access
+// @access  Private
+router.get("/list_access", authenticateRoute, psmbrprf.list_access);
+
+// @route   POST api/psmbrprf/list_appointment
+// @desc    List Member Appointment
+// @access  Private
+router.get("/list_appointment", authenticateRoute, psmbrprf.list_appointment);
+
+// @route   POST api/psmbrprf/list_pass_history
+// @desc    List Member Pass Application History
+// @access  Private
+router.get("/list_pass_history", authenticateRoute, psmbrprf.list_pass_history);
+
+// @route   POST api/psmbrprf/list_tier_history
+// @desc    List Member Tier Adjustment History
+// @access  Private
+router.get("/list_tier_history", authenticateRoute, psmbrprf.list_tier_history);
+
+// @route   POST api/psmbrprf/generate_qr
+// @desc    Generate Member QR Code
+// @access  Private
+router.post("/generate_qr", authenticateRoute, psmbrprf.generate_qr);
+
 module.exports = router;

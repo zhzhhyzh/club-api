@@ -34,6 +34,7 @@ const OTPSENT = "An OTP already send to your contact number";
 const ADDEDTOWAITINGLIST = "Name Added to Waiting List";
 const BOOKINGSUCCESS = "Booking Success";
 const CLASSCANCELLED = "Class Cancelled Successfully";
+const APPOINTMENTCANCELLED = "Appointment Cancelled";
 
 module.exports = {
     USERCREATED: USERCREATED,
@@ -71,5 +72,6 @@ module.exports = {
     OTPSENT: OTPSENT,
     ADDEDTOWAITINGLIST: ADDEDTOWAITINGLIST,
     BOOKINGSUCCESS: BOOKINGSUCCESS,
-    CLASSCANCELLED: CLASSCANCELLED
+    CLASSCANCELLED: CLASSCANCELLED,
+    APPOINTMENTCANCELLED: APPOINTMENTCANCELLED
 }

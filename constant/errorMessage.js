@@ -80,6 +80,19 @@ const MULTIPLESUBMISSION = "Multiple Application Submitted";
 const PLANNOTFOUND = "Plan not found";
 const PLANISNOTAVAILABLE = "Plan is not Available";
 const UNABLETOBUYSAMEPLAN = "Unable to Buy Same Plan";
+const CANCELLATIONFAILED = "Failed to Cancel Appointment";
+const ENTRYNOTALLOWED = "Entry is Not Allowed";
+const APPTNOTFOUND = "Appointment Not Found";
+const APPTEARLY = "Arrival Too Early for the Appointment";
+const APPTMEXPIRED = "Appointment has been Expired";
+const FACILITYNOTFOUND = "Facility Not Found";
+const DEVICEIDISREQUIRED = "Device ID is Required";
+const MEMBERIDISREQUIRED = "Member ID is Required";
+const CLASSCANCELLED = "Class Has Been Cancelled";
+const CLASSENDED = "Class Has Been Ended";
+const INVALIDAPPLSTS = "Invalid Pass Application Status";
+const APPLCANCELLED = "Application Has Been Cancalled";
+
 module.exports = {
     USERNAMEISREQUIRED: USERNAMEISREQUIRED,
     PASSWORDISREQUIRED: PASSWORDISREQUIRED,
@@ -163,4 +176,16 @@ module.exports = {
     PLANNOTFOUND,
     PLANISNOTAVAILABLE,
     UNABLETOBUYSAMEPLAN,
+    CANCELLATIONFAILED: CANCELLATIONFAILED,
+    ENTRYNOTALLOWED: ENTRYNOTALLOWED,
+    APPTNOTFOUND: APPTNOTFOUND,
+    APPTEARLY: APPTEARLY,
+    APPTMEXPIRED: APPTMEXPIRED,
+    FACILITYNOTFOUND: FACILITYNOTFOUND,
+    DEVICEIDISREQUIRED: DEVICEIDISREQUIRED,
+    MEMBERIDISREQUIRED: MEMBERIDISREQUIRED,
+    CLASSCANCELLED: CLASSCANCELLED,
+    CLASSENDED: CLASSENDED,
+    INVALIDAPPLSTS: INVALIDAPPLSTS,
+    APPLCANCELLED: APPLCANCELLED,
 }

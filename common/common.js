@@ -134,7 +134,7 @@ async function retrieveSpecificGenCodes(req, gentype, gencode) {
                   req &&
                   req.headers &&
                   req.headers["locale"] &&
-                  req.headers["locale"].toLowerCase() == "zh"
+                  req.headers["locale"].toLowerCase() != "en"
                 )
                   cde.prgedesc = cde.prgeldes;
                 else cde.prgedesc = cde.prgedesc;
@@ -1738,6 +1738,44 @@ async function verify_otp(req, requester, type, otp) {
       );
       return resolve(true);
     }
+  });
+}
+
+async function validate_verify(reference) {
+  return new Promise(async (resolve, reject) => {
+    let otp_request = await pssysotp.findOne({
+      where: {
+        psotpref: reference
+      }, raw: true
+    });
+
+    if (otp_request.psotpvld == 'N') return resolve(false);
+    else {
+      if (otp_request.psotpsts == 'Y') return resolve(true);
+      else return resolve(false);
+    }
+  });
+}
+
+async function mark_verification(reference) {
+  return new Promise(async (resolve, reject) => {
+    let otp_request = await pssysotp.findOne({
+      where: {
+        psotpref: reference
+      }, raw: true
+    });
+
+    if (otp_request) {
+      await pssysotp.update({
+        psotpvld: "Y"
+      }, {
+        where: {
+          id: otp_request.id
+        }
+      })
+
+      return resolve(true);
+    } else return resolve(false);
   });
 }
 
@@ -3457,6 +3495,87 @@ async function getSysPar() {
   });
 }
 
+async function get_days_difference(from, to) {
+  // To must be greater than From
+  return new Promise(async (resolve, reject) => {
+    try {
+      const oneDay = 24 * 60 * 60 * 1000; // Hours * minutes * seconds * milliseconds
+      const diffInTime = Math.abs(new Date(to) - new Date(from));
+      return resolve(Math.floor(diffInTime / oneDay));
+    } catch (err) {
+      return reject(err)
+    }
+  })
+}
+
+async function get_hours_difference(target_date, from_date) {
+  // To must be greater than From
+  return new Promise(async (resolve, reject) => {
+    try {
+      let date1 = from_date && !_.isEmpty('' + from_date) ? new Date(from_date) : new Date();
+      if (_.isNaN(date1.getTime())) return reject("From Date is Invalid");
+
+      let date2 = new Date(target_date);
+      const seconds = date1.getSeconds();
+      const milliseconds = date1.getMilliseconds();
+
+      // Make sure Seconds & Miliseconds are same, because only compare to get the Hours
+      date2.setSeconds(seconds, milliseconds);
+
+      if (date2.getTime() < date1.getTime()) return reject("Target Date Must be Later Than Today");
+
+      // Convert dates to timestamps (milliseconds since epoch)
+      const time1 = new Date(date1).getTime();
+      const time2 = new Date(date2).getTime();
+
+      // Calculate the absolute difference in milliseconds
+      const differenceInMilliseconds = Math.abs(time2 - time1);
+
+      // Convert milliseconds to hours
+      const differenceInHours = differenceInMilliseconds / (1000 * 60 * 60);
+
+      return resolve(differenceInHours);
+    } catch (err) {
+      return reject(err)
+    }
+  })
+}
+
+async function format_time_string(value) {
+  return new Promise((resolve, reject) => {
+    // Ensure the input is a 4-character string
+    if (!/^\d{4}$/.test(value)) {
+      return resolve(value)
+    }
+
+    // Parse hours and minutes from the string
+    const hours = parseInt(value.slice(0, 2), 10); // First two characters
+    const minutes = value.slice(2);               // Last two characters
+
+    // Determine AM or PM
+    const period = hours >= 12 ? 'PM' : 'AM';
+
+    // Convert to 12-hour format (0 and 12 are special cases)
+    const formattedHours = hours % 12 || 12;
+
+    return resolve(_.padStart(formattedHours, 2, '0') + ":" + _.padStart(minutes, 2, '0') + " " + period);
+  })
+}
+
+async function format_amount(value) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      value = value.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      return resolve(value);
+    } catch (err) {
+      return resolve(value);
+    }
+  });
+}
+
 module.exports = {
   retrieveGenCodes,
   retrieveSpecificGenCodes,
@@ -3494,6 +3613,8 @@ module.exports = {
   removeFile,
   request_otp,
   verify_otp,
+  validate_verify,
+  mark_verification,
   retrieveRecipientsBySegmentRules,
   writeImage,
   validateEmailFormat,
@@ -3517,5 +3638,9 @@ module.exports = {
   getTemplateInformation,
   filterByNotificationPermission,
   writeResponseLog,
-  getSysPar
+  getSysPar,
+  get_days_difference,
+  format_time_string,
+  get_hours_difference,
+  format_amount
 };

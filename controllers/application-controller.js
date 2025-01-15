@@ -2,6 +2,8 @@
 const db = require("../models");
 const _ = require("lodash");
 const fs = require("fs");
+const { v4: uuidv4 } = require("uuid");
+
 // Table File
 const psmbrapl = db.psmbrapl;
 const psmbrspo = db.psmbrspo;
@@ -17,6 +19,12 @@ const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const pstrcpar = db.pstrcpar;
 const psodrmas = db.psodrmas;
+const psrsvuid = db.psrsvuid;
+const pspaspar = db.pspaspar;
+const pspaspac = db.pspaspac;
+const psmbrapp = db.psmbrapp;
+const pspasapl = db.pspasapl;
+const psupgreq = db.psupgreq;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -79,6 +87,15 @@ exports.list = async (req, res) => {
     option = {
       [Op.or]: orArr,
     };
+  }
+  if (req.query.psmbrsts) {
+    let members = await psmbrprf.findAll({ where: { psmbrsts: req.query.psmbrsts }, raw: true })
+    let arr = []
+    for (var i = 0; i < members.length; i++) {
+      arr.push(members[i].psmbruid)
+    }
+
+    option.psmbruid = arr
   }
 
   if (req.query.psapldat) {
@@ -152,6 +169,27 @@ exports.list = async (req, res) => {
         obj.psaplcom
       );
       obj.psaplcomdsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psaplsal)) {
+      let gencode = await common.retrieveSpecificGenCodes(
+        req,
+        "SALTN",
+        obj.psaplsal
+      );
+      obj.psaplsaldsc = gencode.prgedesc ? gencode.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.psmbruid)) {
+      let member = await psmbrprf.findOne({ where: { psmbruid: obj.psmbruid }, raw: true })
+      if (member && member.psmbrsts) {
+        obj.psmbrsts = member.psmbrsts
+
+        let gencode = await common.retrieveSpecificGenCodes(
+          req,
+          "MBRSTS",
+          member.psmbrsts
+        );
+        obj.psmbrstsdsc = gencode.prgedesc ? gencode.prgedesc : "";
+      }
     }
     newRows.push(obj);
   }
@@ -382,7 +420,7 @@ exports.create = async (req, res) => {
       );
     const t = await connection.sequelize.transaction();
     // Retrieve Application Prefix
-    let prefix = await common.retrieveSpecificGenCodes(req, "APLREF", "PREFIX");
+    let prefix = await common.retrieveSpecificGenCodes(req, "PREFIX", "APPL");
     if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
     else prefix = prefix.prgedesc;
 
@@ -399,11 +437,18 @@ exports.create = async (req, res) => {
     else next_sqn = prefix + "-" + date + "-" + next_sqn;
     const psaplref = next_sqn;
 
+    let psmbridn = ''
+    if (req.body.psmbridn) {
+      psmbridn = req.body.psmbridn
+    } else {
+      let code = await psrsvuid.findOne({ where: { psuidusg: "N", psuidrsv: "N" }, raw: true, limit: 1, order: [['psuidnum', 'ASC']] })[0]
+      if (code) psmbridn = code.psuidnum
+    }
     await psmbrapl
       .create(
         {
           psaplref,
-          psmbridn: req.body.psmbridn,
+          psmbridn,
           psapldob: req.body.psapldob,
           psaplnat: req.body.psaplnat,
           psaplpic: req.body.psaplpic,
@@ -1710,6 +1755,14 @@ exports.update = async (req, res) => {
             );
           }
         }
+
+        await psmbrprf.update({
+          psmbrsal: application.psaplsal
+        }, {
+          where: {
+            id: member.id
+          }
+        })
       }
       if (req.body.psaplsts == "REJ") {
         let notipf = await notification_common.getTemplateInformation(
@@ -1766,8 +1819,19 @@ exports.update = async (req, res) => {
     if (req.body.psaplsts === "APV") {
       await member_common.adjust_member_tier(
         application.psmbruid,
-        application.psapltyp
+        application.psapltyp,
+        application.psmbridn ? application.psmbridn : "",
+        false
       );
+
+      await psmbrprf.update({
+        psmbrsal: application.psaplsal
+      }, {
+        where: {
+          psmbruid: application.psmbruid,
+
+        }
+      });
       let order = await psodrmas.findOne({
         where: { psodrerf: application.psaplref },
       });
@@ -2980,52 +3044,6 @@ exports.app_application = async (req, res) => {
       }
     }
 
-
-    // let notipf = await notification_common.getTemplateInformation("APPLSUB", "PSH");
-    // if (notipf) {
-    //   let receivers = await common.formatReceiver([member.psmbreml], "PSH");
-    //   let members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
-
-    //   if (members_with_lang.length > 0) {
-    //     // let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, { psmbrnme: user_name, otp: new_otp });
-    //     let toSend = await common.formatPushRecvContent(
-    //       members_with_lang, notipf,
-    //       {
-    //         psaplsal: application_resp.psaplsal,
-    //         psaplnme: application_resp.psaplnme,
-    //         psaplref: application_resp.psaplref,
-    //         psapltyp: application_resp.psapltyp,
-    //         psapldat: await common.formatDateTime(application_resp.psapldat, "12")
-    //       },
-    //       {
-    //         id: application_resp.psaplref
-    //       }
-    //     )
-    //     console.log("Push notification tosend", toSend);
-    //     // await notification_common.expoSendPush(toSend, receivers.not_found, notipf.psnotcde, true, "APPL", "", "ACTION", "APPL", toSend.pskeybdy, "APPL", "ADH", "");
-    //   }
-
-    //   notipf = await notification_common.getTemplateInformation("APPLSUB", "EML");
-    //   if (notipf) {
-    //     receivers = await common.formatReceiver([member.psmbreml], "EML");
-    //     members_with_lang = receivers && receivers.members_lang && receivers.members_lang.length > 0 ? receivers.member_lang : receivers.not_found;
-
-    //     if (members_with_lang.length > 0) {
-    //       let toSend = await common.formatEmailRecvContent(members_with_lang, notipf, {
-    //         psaplsal: application_resp.psaplsal,
-    //         psaplnme: application_resp.psaplnme,
-    //         psaplref: application_resp.psaplref,
-    //         psapltyp: application_resp.psapltyp,
-    //         psapldat: await common.formatDateTime(application_resp.psapldat, "12")
-    //       });
-    //       await notification_common.bulkSendEmail(toSend, "ADH", "SYS", "ALI", notipf.psnotcde).catch(err => {
-    //         console.log("Send Email Error", err);
-    //         // return returnSuccess(200, { otp: otp }, res);
-    //       });
-    //     }
-    //   }
-    // }
-
     // Get Application Status
     let description = await common.retrieveSpecificGenCodes(
       req,
@@ -3081,6 +3099,148 @@ exports.app_application = async (req, res) => {
     );
   }
 };
+
+exports.buy_package = async (req, res) => {
+  let member = await psmbrprf.findOne({
+    where: {
+      psmbruid: req.user.psmbruid,
+    },
+    raw: true,
+  });
+
+  // Validate Plan
+  let plan = req.body.plan ? req.body.plan : "";
+  let selected_plan = "";
+  if (!plan || _.isEmpty(plan))
+    return returnError(req, 400, { plan: "FIELDISREQUIRED" }, res);
+  else {
+    // Validate Plan
+    if (member && member.psmbrtyp) {
+      let myTier = await pstiepar.findOne({
+        where: {
+          pstiecde: member.psmbrtyp,
+        },
+        raw: true,
+      });
+
+      selected_plan = await pstiepar.findOne({
+        where: {
+          pstiecde: plan,
+        },
+        raw: true,
+      });
+
+      if (!selected_plan)
+        return returnError(req, 400, { plan: "PLANNOTFOUND" }, res);
+      else if (selected_plan.pstiesqn < myTier.pstiesqn)
+        return returnError(req, 400, { plan: "PLANISNOTAVAILABLE" }, res);
+      else if (selected_plan.pstiecde == myTier.pstiecde)
+        return returnError(req, 400, { plan: "UNABLETOBUYSAMEPLAN" }, res);
+
+      // Validate if have active submission
+      let upgrade_request = await psupgreq.findOne({
+        where: {
+          psmbruid: member.psmbruid,
+          psupgsts: "PEN"
+        }, raw: true
+      });
+      if (upgrade_request) return returnError(req, 500, "MULTIPLESUBMISSION", res);
+    }
+  }
+
+  // Create Payment (Order)
+  let sst_rate = await common.retrieveSpecificGenCodes(req, "TAX", "SST");
+  if (!sst_rate || _.isEmpty(sst_rate.prgedesc)) sst_rate = 0;
+  else sst_rate = parseInt(sst_rate.prgedesc);
+
+  let service_rate = await common.retrieveSpecificGenCodes(
+    req,
+    "TAX",
+    "SERVICE"
+  );
+  if (!service_rate || _.isEmpty(service_rate.prgedesc)) service_rate = 0;
+  else service_rate = parseInt(service_rate.prgedesc);
+
+  let order_id = "";
+  let order_date = new Date();
+  let reference = uuidv4();
+  if (parseFloat(selected_plan.pstiembf) > 0) {
+    order_id = await order_common
+      .create_order(
+        member.psmbruid,
+        plan,
+        sst_rate,
+        service_rate,
+        "U",
+        reference,
+        order_date
+      )
+      .catch((err) => {
+        console.log("Create Order Error", err);
+        return "";
+      });
+  }
+
+  if (order_id) {
+    let order_type = await common.retrieveSpecificGenCodes(req, "ODRTYPE", "U")
+
+    // Generate Upgrade Request
+    await psupgreq.create({
+      psmbruid: member.psmbruid,
+      psupgref: reference,
+      psodrref: order_id,
+      psupgpln: plan
+    })
+
+    // Send Push Notification
+    let notipf = await notification_common.getTemplateInformation(
+      "BUYPLAN",
+      "PSH"
+    ).catch(err => {
+      console.log("Failed to get Template Information", err);
+      return "";
+    });
+
+    if (notipf) {
+      let receivers = await notification_common.formatReceiver(
+        [member.psmbreml],
+        "PSH"
+      );
+      let members_with_lang =
+        receivers && receivers.members_lang && receivers.members_lang.length > 0
+          ? receivers.members_lang
+          : receivers.not_found;
+
+      if (members_with_lang.length > 0) {
+        let toSend = await notification_common.formatPushRecvContent(
+          members_with_lang,
+          notipf,
+          {
+            psodrnum: order_id,
+            psodrtyp: order_type,
+            psodrdat: await common.formatDateTime(order_date, "12"),
+            psmbrtie: selected_plan.pstiedsc
+          }
+        );
+
+        await notification_common.expoSendPush(
+          toSend,
+          "",
+          "ORDERCREATED",
+          true,
+          "SYS",
+          "",
+          "ACTVTY",
+          "APL",
+          toSend.pskeybdy,
+          ""
+        );
+      }
+    }
+
+    return returnSuccessMessage(req, 200, "REQUESTSUBMITTED", res);
+  } else return returnError(req, 500, "UNEXPECTEDERROR", res);
+}
 
 function hasDuplicatedFirearms(values) {
   var valueArr = values.map(function (item) {
@@ -3343,7 +3503,7 @@ function create_application_information(
     if (err_ind) return resolve({ error: true, errors });
 
     // Retrieve Application Prefix
-    let prefix = await common.retrieveSpecificGenCodes(req, "APLREF", "PREFIX");
+    let prefix = await common.retrieveSpecificGenCodes(req, "PREFIX", "APPL");
     if (!prefix || _.isEmpty(prefix.prgedesc)) prefix = "A";
     else prefix = prefix.prgedesc;
 

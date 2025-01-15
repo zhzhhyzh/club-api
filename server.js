@@ -74,6 +74,9 @@ const payment = require("./routes/payment");
 const prrpttmp = require("./routes/prrpttmp");
 const psfappar = require("./routes/psfappar");
 const psrsvuid = require("./routes/psrsvuid");
+const pass = require("./routes/pass");
+const pspaspar = require("./routes/pspaspar");
+
 // MISC Routes
 const document = require('./routes/document');
 const report = require("./routes/report");
@@ -87,8 +90,16 @@ const test = require('./routes/test');
 const otp = require('./routes/otp');
 const pos = require("./routes/pos");
 const pssyspar = require('./routes/pssyspar');
+const door = require("./routes/access");
+const shooting = require("./routes/shooting_dummy");
+
+// Misc Middleware
+const logger = require('./common/logger');
 
 const app = express();
+
+// Apply Logger
+app.use(logger);
 
 // Set up Handlebars view engine
 const hbs = exphbs.create({
@@ -190,6 +201,8 @@ app.use('/api/pstrnsrm', pstrnsrm);
 app.use('/api/payment', payment);
 app.use('/api/prrpttmp', prrpttmp);
 app.use('/api/psrsvuid', psrsvuid);
+app.use('/api/pass', pass);
+app.use('/api/pspaspar', pspaspar);
 
 // MISC Routes
 app.use('/api/document', document);
@@ -204,40 +217,27 @@ app.use('/api/test', test);
 app.use('/api/otp', otp);
 app.use('/api/pos', pos);
 app.use('/api/pssyspar', pssyspar);
+app.use('/api/access', door);
+app.use('/api/shooting', shooting);
+
+
 app.use(async function (req, res, next) {
     res.status(404).send("APINOTFOUND");
 })
 
-process.on('uncaughtException', async error => {
-    // logError(error)
-    // console.log("UnCaught", error.original);
-    // let exist = fs.existsSync("./logs");
-    // if (!exist) fs.mkdirSync("./logs");
+app.use((err, req, res, next) => {
+    console.error('Express Error:', err);
+    res.status(500).json({ error: 'Internal Server Error' });
+});
 
-    // exist = fs.existsSync("./logs/error.log");
-    // if (exist)
-    //     fs.appendFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
-    // else
-    //     fs.writeFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
+process.on('uncaughtException', async error => {
     common.logging("ERROR", "[" + moment().format("DD-MM-YYYY, h:mm:ss a") + "]" + error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "" + "\n");
     console.log(error);
-    process.exit(1)
 })
 
 process.on('unhandledRejection', async error => {
-    // logError(error)
-    // console.log("Unhandled", error.original);
-    // let exist = fs.existsSync("./logs");
-    // if (!exist) fs.mkdirSync("./logs");
-
-    // exist = fs.existsSync("./logs/error.log");
-    // if (exist)
-    //     fs.appendFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
-    // else
-    //     fs.writeFileSync("./logs/error.log", error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "");
     common.logging("ERROR", "[" + moment().format("DD-MM-YYYY, h:mm:ss a") + "]" + error ? error.original ? JSON.stringify(error.original) : JSON.stringify(error) : "" + "\n");
     console.log(error);
-    process.exit(1)
 })
 
 app.disable('etag');
@@ -255,6 +255,7 @@ app.use(limiter);
 // -- Cron Definition -- //
 const backupJob = require("./cron/backup-job");
 const dailyJob = require("./cron/daily-job");
+const notificationJob = require("./cron/notification-job");
 
 // -- Cron Execution -- //
 // dailyJob.reset_daily_login();
@@ -263,11 +264,14 @@ const dailyJob = require("./cron/daily-job");
 // dailyJob.tier_benefit();
 // dailyJob.tier_check();
 // dailyJob.voucher_expiry();
-backupJob.backupDB();
+// dailyJob.daily_course_reminder();
+// backupJob.backupDB();
 // backupJob.cleanDB();
 // backupJob.cleanFS();
 // dailyJob.send_notifications();
 // dailyJob.notify_expiry();
+notificationJob.notify_pass_appointment();
+notificationJob.notify_training_appointment();
 
 // Socket
 const port = process.env.PORT || 8080;

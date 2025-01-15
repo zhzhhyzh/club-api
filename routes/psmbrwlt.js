@@ -41,4 +41,9 @@ router.post("/revert_topup", authenticateRoute, psmbrwlt.revert_topup);
 // @access  Private
 router.post("/manual_transaction", authenticateRoute, psmbrwlt.manual_transaction);
 
+// @route   GET api/psmbrwlt/member_wallet_history
+// @desc    Wallet History (Member)
+// @access  Private
+router.get("/member_wallet_history", authenticateRoute, psmbrwlt.member_wallet_history);
+
 module.exports = router;

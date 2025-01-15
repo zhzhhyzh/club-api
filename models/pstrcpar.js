@@ -20,11 +20,11 @@ module.exports = (sequelize, Sequelize) => {
     pstrcdsc: {
       type: Sequelize.STRING(255),
       allowNull: false
-      // Training Course Venue - Facility
+      // Training Course Description
     },
     pstrclds: {
       type: Sequelize.STRING(255),
-      //Training Course Local desc
+      //Training Course Local Description
     },
     pstrcins: {
       type: Sequelize.STRING(255),

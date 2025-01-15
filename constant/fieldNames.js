@@ -171,6 +171,7 @@ const pscamexp = "Campaign Expired Date";
 // pstiepri
 const pstiecde = "Tier Code";
 const pspricde = "Privilege Code";
+const psprifac = "Facility Access";
 const pspridsc = "Privilege Description";
 const psprilds = "Privielege Local Description";
 const psprityp = "Privilege Type";
@@ -487,6 +488,12 @@ const psapldob = "Date of Birth";
 const psaplnat = "Nationality";
 const psaplphn = "Phone Number";
 const psapleml = "Email";
+//psfacpar
+const psfaccde = "Facility Code";
+const psfacdsc = "Facility Description";
+const psfaclds = "Facility Local Description";
+const psfacsts = "Facility Status";
+const psfacext = "External Code";
 //psmrbchk
 const pschkcde = "Checklist Code";
 const pschksts = "Checklist Status";
@@ -555,8 +562,50 @@ const prwrkusr = "Workgroup User";
 const prwrkgrp = "Workgroup Usergroup";
 const prspvind = "Workgroup Supervisor Indicator";
 const prlstasdt = "Last Assignation Datetime";
+// pspasapl
+const pspalref = "Pass Application Reference";
+const pspalrnm = "Pass Application Number";
+const psappref = "Appointment Reference Number";
+const pspalsts = "Application Status";
+const pspalstd = "Application Status Date";
+const pspalapv = "Application Approver";
+const pspalarm = "Application Approver Remarks";
+const pspaldat = "Applied Date";
+const pspalprd = "Selected Product";
+const pspalcpn = "Contact Person Name";
+const pspalcpp = "Contact Person Number";
+const pspalcpe = "Contact Person Email";
+const pspalrmk = "Remarks";
+const pspalcnm = "Company Name";
+// pspalpac
+const pspacnme = "Participant Name";
+const pspaceml = "Participant Email";
+const pspacphn = "Participant Phone";
+const pspacidt = "Participant ID Type";
+const pspacidn = "Participant ID Number";
+const pspacatd = "Participant Attendant";
+
+//pspaspar
+const pspascde = 'Pass Code';
+const pspasdsc = 'Pass Description';
+const pspaslds = 'Pass Local Description';
+const pspastyp = 'Pass Type (S - Single, G - Group)';
+const pspascap = 'Pass Capacity';
+const pspassts = 'Pass Status (Y - Yes, N - No)';
+const pspasstd = 'Pass Status Date';
+const pspasadv = 'Appointment in Advance - Value';
+const pspasadc = 'Appointment in Advance - Code (D - Days, H - Hours)';
+const pspascdv = 'Cancellation in Advance (Hours)';
+const pspasrsv = 'Reschedule in Advance (Hours)';
+const pspasscr = 'Safety Class Required? (Y - Yes, N - No)';
 
 module.exports = {
+  //psfacpar
+  psfaccde,
+  psfacdsc,
+  psfaclds,
+  psfacsts,
+  psfacext,
   //common
   createdAt: createdAt,
   updatedAt: updatedAt,
@@ -659,7 +708,7 @@ module.exports = {
   psannsts: psannsts,
   psannnot: psannnot,
   psanndat: psanndat,
-  psannimg:psannimg,
+  psannimg: psannimg,
   //psusrprf
   psusrunm: psusrunm,
   psusrnam: psusrnam,
@@ -705,6 +754,7 @@ module.exports = {
   pspridsc,
   psprilds,
   psprityp,
+  psprifac,
 
   pspriefd,
   pspriexd,
@@ -1108,4 +1158,39 @@ module.exports = {
   prwrkgrp: prwrkgrp,
   prspvind: prspvind,
   prlstasdt: prlstasdt,
+  // pspasapl
+  pspalref: pspalref,
+  pspalrnm: pspalrnm,
+  psappref: psappref,
+  pspalsts: pspalsts,
+  pspalstd: pspalstd,
+  pspalapv: pspalapv,
+  pspalarm: pspalarm,
+  pspaldat: pspaldat,
+  pspalprd: pspalprd,
+  pspalcpn: pspalcpn,
+  pspalcpp: pspalcpp,
+  pspalcpe: pspalcpe,
+  pspalrmk: pspalrmk,
+  pspalcnm: pspalcnm,
+  // pspaspac
+  pspacnme: pspacnme,
+  pspaceml: pspaceml,
+  pspacphn: pspacphn,
+  pspacidt: pspacidt,
+  pspacidn: pspacidn,
+  pspacatd: pspacatd,
+  //pspaspar
+  pspascde,
+  pspasdsc,
+  pspaslds,
+  pspastyp,
+  pspascap,
+  pspassts,
+  pspasstd,
+  pspasadv,
+  pspasadc,
+  pspascdv,
+  pspasrsv,
+  pspasscr,
 };

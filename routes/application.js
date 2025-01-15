@@ -62,4 +62,9 @@ router.post("/upload_document", authenticateRoute, application.upload_document);
 // @access  Private
 router.post("/app_application", authenticateRoute, app_application.app_application);
 
+// @route   POST api/application/buy_plan
+// @desc    Mobile APP Buy Plan
+// @access  Private
+router.post("/buy_plan", authenticateRoute, application.buy_package);
+
 module.exports = router;

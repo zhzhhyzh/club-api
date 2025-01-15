@@ -1,6 +1,7 @@
 const passport = require('passport');
 const successMessage = require('../constant/successMessage');
 const successMessageCN = require('../constant/successMessageCN');
+const successMessageMY = require("../constant/successMessageMY");
 
 module.exports = function returnSuccessMessage(req, status, code, res, special = null) {
   const success = {};
@@ -11,6 +12,15 @@ module.exports = function returnSuccessMessage(req, status, code, res, special =
   }
   if (locale == 'zh') {
     var message = successMessageCN[code]
+
+    if (special !== '' && special !== undefined && special !== null) {
+      message.amount = special;
+    }
+
+    success.result = 'success';
+    success.message = message;
+  } else if (locale == 'ms') {
+    var message = successMessageMY[code]
 
     if (special !== '' && special !== undefined && special !== null) {
       message.amount = special;

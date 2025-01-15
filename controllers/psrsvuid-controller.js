@@ -5,6 +5,7 @@ const { v4: uuidv4 } = require("uuid");
 
 // Table File
 const psrsvuid = db.psrsvuid;
+const pstiepar = db.pstiepar;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -26,28 +27,32 @@ exports.list = async (req, res) => {
 
   let option = {};
 
-  if(_.isEmpty(req.query.psuidcat)&&_.isEmpty(req.query.from)&&_.isEmpty(req.query.to)&&_.isEmpty(req.query.psuidrsv)&&_.isEmpty(req.query.psuidusg)){
-    returnSuccess(200, { total: 0, data: [] }, res);
+  if(_.isEmpty(req.query.pstiecde)&&_.isEmpty(req.query.from)&&_.isEmpty(req.query.to)&&_.isEmpty(req.query.psuidrsv)&&_.isEmpty(req.query.psuidusg)){
+    return returnSuccess(200, { total: 0, data: [] }, res);
   }
 
 
 
-  if (!_.isEmpty(req.query.psuidcat)) {
-    option.psuidcat = req.query.psuidcat;
+  if (!_.isEmpty(req.query.pstiecde)) {
+    option.pstiecde = req.query.pstiecde;
+  }
+
+  if (!_.isEmpty(req.query.pstiecde)) {
+    option.pstiecde = req.query.pstiecde;
   }
   if (!_.isEmpty(req.query.from)) {
     if (!_.isEmpty(req.query.to)){
       option.psuidnum = {
-        [Op.and]: [{ [Op.gte]: from }, { [Op.lte]: to }],
+        [Op.and]: [{ [Op.gte]: req.query.from }, { [Op.lte]: req.query.to }],
       }
     }else{
       option.psuidnum = {
-        [Op.and]: [{ [Op.gte]: from }],
+        [Op.and]: [{ [Op.gte]: req.query.from }],
       }
     }
   }else if(!_.isEmpty(req.query.to)){
     option.psuidnum = {
-      [Op.and]: [{ [Op.lte]: from }],
+      [Op.and]: [{ [Op.lte]: req.query.to }],
     }
   }
   if (!_.isEmpty(req.query.psuidrsv)) {
@@ -60,24 +65,21 @@ exports.list = async (req, res) => {
   const { count, rows } = await psrsvuid.findAndCountAll({
     limit: parseInt(limit),
     offset: from,
-    order: [["psuidcat", "ASC"]],
+    order: [["pstiecde", "ASC"],["psuidnum","ASC"]],
     where: option,
     raw: true,
-    attributes: ["id", "psuidcat", "psuidnum", "psuidusg", "psuidrsv"],
+    attributes: ["id", "pstiecde", "psuidnum", "psuidusg", "psuidrsv"],
   });
 
   let newRows = [];
   for (var i = 0; i < rows.length; i++) {
     let obj = rows[i];
 
-    if (!_.isEmpty(obj.psuidcat)) {
-      let usageDesc = await common.retrieveSpecificGenCodes(
-        req,
-        "UIDCAT",
-        obj.psuidcat
-      );
-      obj.psuidcatdsc = usageDesc ? usageDesc.prgedesc : "";
+    if (!_.isEmpty(obj.pstiecde)) {
+    let tier = await pstiepar.findOne({where:{pstiecde:obj.pstiecde},raw:true})
+      obj.pstiedsc = tier ? tier.pstiedsc : "";
     }
+  
     if (!_.isEmpty(obj.psuidusg)) {
       let usageDesc = await common.retrieveSpecificGenCodes(
         req,
@@ -118,14 +120,7 @@ exports.findOne = async (req, res) => {
       })
       .then(async (found) => {
         if (found) {
-          if (!_.isEmpty(found.psuidcat)) {
-            let usageDesc = await common.retrieveSpecificGenCodes(
-              req,
-              "UIDCAT",
-              found.psuidcat
-            );
-            found.psuidcatdsc = usageDesc ? usageDesc.prgedesc : "";
-          }
+         
           if (!_.isEmpty(found.psuidusg)) {
             let usageDesc = await common.retrieveSpecificGenCodes(
               req,
@@ -160,84 +155,69 @@ exports.create = async (req, res) => {
   // Validation
   const { errors, isValid } = validatePsrsvuidInput(req.body, "A");
   if (!isValid) return returnError(req, 400, errors, res);
-  const { start, end } = req.body; // Assuming start and end are passed in the request body
+  const { start, end } = req.body;
   if (!start || !end || start > end)
     return returnError(
       req,
       400,
       { start: "INVALIDDATAVALUE", end: "INVALIDDATAVALUE" },
       res
-    ); // Basic validation for range
+    );
 
+  const BATCH_SIZE = 100; // Adjust the batch size as needed
   const createdRecords = [];
 
   try {
-    for (let i = start; i <= end; i++) {
-      // Generate new ID or other unique values here if needed
-      const newRecord = {
-        psuidcat: req.body.psuidcat,
-        psuidnum: i, // Set i as the psuidnum for this iteration
-        psuidusg: "N",
-        psuidrsv: "N",
-        crtuser: req.user.psusrunm,
-        mntuser: req.user.psusrunm,
-      };
-
-      // Add validation logic for each record
-      if (!_.isEmpty(req.body.psuidcat)) {
-        let categoryDesc = await common.retrieveSpecificGenCodes(
-          req,
-          "UIDCAT",
-          req.body.psuidcat
-        );
-        if (!categoryDesc || _.isEmpty(categoryDesc.prgedesc)) {
-          return returnError(req, 400, { psuidcat: "INVALIDDATAVALUE" }, res);
-        }
+    for (let i = start; i <= end; i += BATCH_SIZE) {
+      // Prepare the batch
+      const batch = [];
+      for (let j = i; j < i + BATCH_SIZE && j <= end; j++) {
+        batch.push(j); // Collect all `psuidnum` values for this batch
       }
-      if (
-        !(await psrsvuid.findOne({
-          where: { psuidcat: req.body.psuidcat, psuidnum: i },
+
+      // Fetch existing records to exclude duplicates
+      const existingRecords = await psrsvuid.findAll({
+        where: {
+          pstiecde: req.body.pstiecde,
+          psuidnum: batch, // Check against all numbers in the current batch
+        },
+        attributes: ["psuidnum"], // Fetch only the `psuidnum` field to compare
+      });
+
+      const existingNums = existingRecords.map((record) => record.psuidnum);
+
+      // Filter out numbers that already exist
+      const newRecords = batch
+        .filter((num) => !existingNums.includes(num))
+        .map((num) => ({
+          pstiecde: req.body.pstiecde,
+          psuidnum: num,
+          psuidusg: "N",
+          psuidrsv: "N",
+          crtuser: req.user.psusrunm,
+          mntuser: req.user.psusrunm,
+        }));
+
+      // Create new records in bulk if any remain
+      if (newRecords.length > 0) {
+        const createdBatch = await psrsvuid.bulkCreate(newRecords, {
           transaction: t,
-        }))
-      ) {
-        //   if (!_.isEmpty(req.body.psuidusg)) {
-        //     let usageDesc = await common.retrieveSpecificGenCodes(
-        //       req,
-        //       "YESORNO",
-        //       req.body.psuidusg
-        //     );
-        //     if (!usageDesc || _.isEmpty(usageDesc.prgedesc)) {
-        //       return returnError(req, 400, { psuidusg: "INVALIDDATAVALUE" }, res);
-        //     }
-        //   }
-
-        //   if (!_.isEmpty(req.body.psuidrsv)) {
-        //     let reserveDesc = await common.retrieveSpecificGenCodes(
-        //       req,
-        //       "YESORNO",
-        //       req.body.psuidrsv
-        //     );
-        //     if (!reserveDesc || _.isEmpty(reserveDesc.prgedesc)) {
-        //       return returnError(req, 400, { psuidrsv: "INVALIDDATAVALUE" }, res);
-        //     }
-        //   }
-
-        // Create the record
-        const created = await psrsvuid.create(newRecord, { transaction: t });
-        createdRecords.push(created); // Collect each created record
+        });
+        createdRecords.push(...createdBatch);
       }
     }
-    // Commit the transaction if everything is successful
+
+    // Commit the transaction
     await t.commit();
-    // Return success with all the created records
     return returnSuccess(200, "RECORDCREATED", res);
   } catch (err) {
-    await t.rollback(); // Rollback transaction if any error occurs
-
-    console.log(err);
+    await t.rollback();
+    console.error(err);
     return returnError(req, 500, "UNEXPECTEDERROR", res);
   }
 };
+
+
 exports.update = async (req, res) => {
   const id = req.body.id ? req.body.id : "";
   if (id == "") return returnError(req, 500, "RECORDIDISREQUIRED", res);

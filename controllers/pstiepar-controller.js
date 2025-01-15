@@ -71,6 +71,7 @@ exports.list = async (req, res) => {
       "pstiests",
       "pstiestd",
       "pstiefew",
+      "pstiecon",
     ],
   });
 
@@ -108,6 +109,14 @@ exports.list = async (req, res) => {
         obj.pstiembt
       );
       obj.pstiembtdsc = feetype.prgedesc ? feetype.prgedesc : "";
+    }
+    if (!_.isEmpty(obj.pstiecon)) {
+      let YESORNO = await common.retrieveSpecificGenCodes(
+        req,
+        "YESORNO",
+        obj.pstiecon
+      );
+      obj.pstiecondsc = YESORNO.prgedesc ? YESORNO.prgedesc : "";
     }
 
     if (!_.isEmpty(obj.pstiembf)) {
@@ -166,6 +175,14 @@ exports.findOne = (req, res) => {
             );
             data.pstiestsdsc = sts.prgedesc ? sts.prgedesc : "";
           }
+          if (!_.isEmpty(data.pstiecon)) {
+            let sts = await common.retrieveSpecificGenCodes(
+              req,
+              "YESORNO",
+              data.pstiecon
+            );
+            data.pstiecondsc = sts.prgedesc ? sts.prgedesc : "";
+          }
           return returnSuccess(200, data, res);
         } else return returnError(req, 500, "NORECORDFOUND", res);
       })
@@ -215,6 +232,7 @@ exports.create = async (req, res) => {
           pscrdfce: req.body.pscrdfce,
           pstieacc: req.body.pstieacc,
           pstiests: req.body.pstiests,
+          pstiecon: req.body.pstiecon,
           pstiestd: new Date(),
           crtuser: req.user.psusrunm,
           mntuser: req.user.psusrunm,
@@ -334,6 +352,8 @@ exports.update = async (req, res) => {
           // }
         }
         const new_tiecde = {
+          pstiecon: req.body.pstiecon,
+
           pstiesqn: req.body.pstiesqn,
           pstiedsc: req.body.pstiedsc,
           pstields: req.body.pstields,
@@ -364,7 +384,7 @@ exports.update = async (req, res) => {
           })
           .then(async () => {
             if (req.body.pscrdfce !== tiecde.pscrdfce) {
-              if(fs.existsSync(generalConfig.tierCardImage + req.body.pscrdfce))fs.unlinkSync(generalConfig.tierCardImage + req.body.pscrdfce);
+              if (fs.existsSync(generalConfig.tierCardImage + req.body.pscrdfce)) fs.unlinkSync(generalConfig.tierCardImage + req.body.pscrdfce);
               if (
                 fs.existsSync(
                   generalConfig.documentTempPath + req.body.pscrdfce
@@ -473,7 +493,7 @@ exports.list_tiers = async (req, res) => {
   let tiers = await pstiepar.findAll({
     where: {
       pstiests: "Y",
-      pstiecde: {[Op.ne]: "FREE"}
+      pstiecde: { [Op.notIn]: ["FREE", "ROOKIE"] }
     }, raw: true, order: [['pstiesqn', 'asc']]
   });
 

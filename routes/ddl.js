@@ -9,6 +9,7 @@ const prnotmda = db.prnotmda;
 const pscncpar = db.pscncpar;
 const psmbrprf = db.psmbrprf;
 const pscrdpar = db.pscrdpar;
+const psfacpar = db.psfacpar;
 const mcmercat = db.mcmercat;
 const psrompar = db.psrompar;
 const pstblpar = db.pstblpar;
@@ -26,6 +27,9 @@ const psfappar = db.psfappar;
 const psnotipf = db.psnotipf;
 const psprdpar = db.psprdpar;
 const pstrcpar = db.pstrcpar;
+const psrsvuid = db.psrsvuid;
+const pspaspar = db.pspaspar;
+const prwrkusr = db.prwrkusr;
 
 const Op = db.Sequelize.Op;
 
@@ -126,7 +130,7 @@ router.get("/psusrprf", authenticateRoute, async (req, res) => {
     .findAll({
       where: option,
       raw: true,
-      attributes: ["psusrunm", "psusrnam", "psusrphn", 'psusreml'],
+      attributes: ["psusrunm", "psusrnam", "psusrphn", "psusreml"],
     })
     .then((mbr) => {
       if (mbr) return returnSuccess(200, { data: mbr }, res);
@@ -182,6 +186,7 @@ router.get("/tier", async (req, res) => {
         ["pstiedsc", "prgedesc"],
         ["pstields", "prgeldes"],
         "pstiesqn",
+        "pstiecon"
       ],
       order: [["pstiesqn", "asc"]],
     })
@@ -558,7 +563,24 @@ router.get("/productType", async (req, res) => {
     .catch((err) => {
       console.log(err);
       return returnError(req, 500, "UNEXPECTEDERROR", res);
+    });
+});
 
+
+router.get("/psfacpar", async (req, res) => {
+  await psfacpar
+    .findAll({
+      raw: true,
+      attributes: ["psfaccde", "psfacdsc"],
+      order: [["psfaccde", "ASC"]],
+    })
+    .then((carmke) => {
+      if (carmke) return returnSuccess(200, { data: carmke }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 });
 
@@ -573,7 +595,7 @@ router.get("/country", async (req, res) => {
       if (countries && countries.length > 0) {
         const countryData = countries.map((country) => {
           const flagUrl = country.pscncflg
-            ? `${req.protocol}://${req.get('host')}/icons/${country.pscncflg}` // Adjust to your actual icon URL
+            ? `${req.protocol}://${req.get("host")}/icons/${country.pscncflg}` // Adjust to your actual icon URL
             : null;
 
           return {
@@ -592,7 +614,6 @@ router.get("/country", async (req, res) => {
       return returnError(req, 500, "UNEXPECTEDERROR", res);
     });
 });
-
 
 router.get("/productCat", async (req, res) => {
   await psprdcat
@@ -616,7 +637,8 @@ router.get("/productCat", async (req, res) => {
 // @access  Private
 router.get("/fieldNames", authenticateRoute, async (req, res) => {
   let fields = require("../constant/fieldNames");
-  if (req.query.search && !_.isEmpty('' + req.query.search)) fields = await match(fields, req.query.search);
+  if (req.query.search && !_.isEmpty("" + req.query.search))
+    fields = await match(fields, req.query.search);
 
   // Format
   let keys = Object.keys(fields);
@@ -625,13 +647,15 @@ router.get("/fieldNames", authenticateRoute, async (req, res) => {
     let key = keys[i];
     newData.push({
       field: key,
-      description: fields[key]
+      description: fields[key],
     });
   }
 
-  newData = newData.sort((a, b) => { return a.field.localeCompare(b.field) });
+  newData = newData.sort((a, b) => {
+    return a.field.localeCompare(b.field);
+  });
   for (var i = 0; i < newData.length; i++) {
-    newData[i].id = (i + 1);
+    newData[i].id = i + 1;
   }
 
   return returnSuccess(200, newData, res);
@@ -669,8 +693,11 @@ async function match(obj, val) {
   return new Promise((resolve, reject) => {
     let matched = {};
 
-    Object.keys(obj).forEach(key => {
-      obj[key].toString().toLowerCase().indexOf(val) >= 0 || key.toString().toLowerCase().indexOf(val) >= 0 ? matched[key] = obj[key] : ""
+    Object.keys(obj).forEach((key) => {
+      obj[key].toString().toLowerCase().indexOf(val) >= 0 ||
+        key.toString().toLowerCase().indexOf(val) >= 0
+        ? (matched[key] = obj[key])
+        : "";
     });
 
     return resolve(matched);
@@ -683,27 +710,35 @@ async function match(obj, val) {
 router.get("/firearm", async (req, res) => {
   let type = req.query.type ? req.query.type : "";
 
-  let option = {}
+  let option = {};
   if (type && !_.isEmpty(type)) {
     option.psfaptyp = type;
   }
 
   let firearms = await psfappar.findAll({
-    where: option, raw: true, order: [['psfapcal', 'asc']], attributes: ['psfaptyp', 'psfapcal']
+    where: option,
+    raw: true,
+    order: [["psfapcal", "asc"]],
+    attributes: ["psfaptyp", "psfapcal"],
   });
 
   let newRows = [];
   for (var i = 0; i < firearms.length; i++) {
     let obj = firearms[i];
 
-    let description = await common.retrieveSpecificGenCodes(req, "FAPCAL", obj.psfapcal);
-    if (description && description.prgedesc) obj.prgedesc = description.prgedesc;
+    let description = await common.retrieveSpecificGenCodes(
+      req,
+      "FAPCAL",
+      obj.psfapcal
+    );
+    if (description && description.prgedesc)
+      obj.prgedesc = description.prgedesc;
     else obj.prgedesc = obj.psfapcal;
 
     newRows.push({
       prgecode: obj.psfapcal,
-      prgedesc: obj.prgedesc
-    })
+      prgedesc: obj.prgedesc,
+    });
   }
 
   return returnSuccess(200, newRows, res);
@@ -769,7 +804,7 @@ router.get("/classes", async (req, res) => {
     .findAll({
       where: option,
       raw: true,
-      attributes: ["pstrccde", "pstrcdsc", 'pstrclds', 'pstrcref'],
+      attributes: ["pstrccde", "pstrcdsc", "pstrclds", "pstrcref"],
       order: [["pstrccde", "ASC"]],
     })
     .then((classes) => {
@@ -781,20 +816,62 @@ router.get("/classes", async (req, res) => {
               reference: cls.pstrcref,
               class_code: cls.pstrccde,
               description: cls.pstrcdsc,
-              local_description: cls.pstrclds
-            })
-            training_codes.push(cls.pstrccde)
+              local_description: cls.pstrclds,
+            });
+            training_codes.push(cls.pstrccde);
           }
         }
 
         return returnSuccess(200, { data: training_classes }, res);
-      }
-      else return returnSuccess(200, { data: [] }, res);
+      } else return returnSuccess(200, { data: [] }, res);
     })
     .catch((err) => {
       console.log("Class DDL error", err);
       return returnSuccess(200, { data: [] }, res);
     });
 });
+// @route   POST api/ddl/psrsvuid
+// @desc    Reserved UID
+// @access  Private
+router.get("/psrsvuid", authenticateRoute, async (req, res) => {
+  let option = {};
+  option.psuidusg = "N";
+  if (req.query.pstiecde) option.pstiecde = req.query.pstiecde;
+  else return returnSuccess(200, { data: [] }, res);
+  psrsvuid
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["pstiecde", "psuidnum", "psuidrsv"],
+    })
+    .then((rsv) => {
+      if (rsv) return returnSuccess(200, { data: rsv }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
+});
+// @route   POST api/ddl/pspaspar
+// @desc    Pass Parameter
+// @access  Private
+router.get("/pspaspar", authenticateRoute, async (req, res) => {
+  let option = {};
 
+  pspaspar
+    .findAll({
+      where: option,
+      raw: true,
+      attributes: ["pspascde", "pspasdsc"],
+    })
+    .then((pass) => {
+      if (pass) return returnSuccess(200, { data: pass }, res);
+      else return returnSuccess(200, { data: [] }, res);
+    })
+    .catch((err) => {
+      console.log(err);
+      return returnError(req, 400, "UNEXPECTEDERROR", res);
+    });
+});
 module.exports = router;

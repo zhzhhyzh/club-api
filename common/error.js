@@ -1,5 +1,6 @@
 const errorMessageCN = require('../constant/errorMessageCN');
 const errorMessage = require('../constant/errorMessage');
+const errorMessageMY = require("../constant/errorMessageMY");
 const fieldNames = require('../constant/fieldNames');
 const generalFunction = require('../common/general');
 const _ = require("lodash");
@@ -43,6 +44,9 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
           if (locale == 'en') {
             if (errorMessage[par[0]]) code[key] = errorMessage[par[0]].replace('&length', par[1])
             else code[key]
+          } else if (locale == 'ms') {
+            if (errorMessageMY[par[0]]) code[key] = errorMessageMY[par[0]].replace('&length', par[1])
+            else code[key]
           } else {
             if (errorMessageCN[par[0]]) code[key] = errorMessageCN[par[0]].replace('&length', par[1])
             else code[key]
@@ -50,6 +54,9 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
         } else if (code[key].indexOf('#') > 0) {
           if (locale == 'en') {
             if (errorMessage[field[0]]) code[key] = errorMessage[field[0]].replace('#field', fieldNames[field[1]])
+            else code[key]
+          } else if (locale == 'ms') {
+            if (errorMessageMY[field[0]]) code[key] = errorMessageMY[field[0]].replace('#field', fieldNames[field[1]])
             else code[key]
           } else {
             if (errorMessageCN[field[0]]) code[key] = errorMessageCN[field[0]].replace('#field', fieldNames[field[1]])
@@ -59,6 +66,10 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
           if (locale == 'en') {
             if (errorMessage[code[key]])
               code[key] = errorMessage[code[key]];
+            else code[key];
+          } else if (locale == 'ms') {
+            if (errorMessageMY[code[key]])
+              code[key] = errorMessageMY[code[key]];
             else code[key];
           } else {
             if (errorMessageCN[code[key]])
@@ -76,6 +87,11 @@ module.exports = function returnError(req, status, code, res, specialCode, speci
         errors.code = code;
         errors.message = {
           error: errorMessage[code]
+        }
+      } else if (locale == 'ms') {
+        errors.code = code;
+        errors.message = {
+          error: errorMessageMY[code]
         }
       } else {
         errors.code = code;

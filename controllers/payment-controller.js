@@ -13,6 +13,7 @@ const psprdpar = db.psprdpar; // Product Parameter
 const pspympar = db.pspympar;
 const psmbrapl = db.psmbrapl;
 const pstiepar = db.pstiepar;
+const psupgreq = db.psupgreq;
 
 // Common Function
 const Op = db.Sequelize.Op;
@@ -124,7 +125,7 @@ exports.list_payment = async (req, res) => {
       order_amount: await common.formatDecimal(parseFloat(obj.psodramt)),
       order_date: obj.psodrdat,
       order_status: obj.psodrsts,
-      application_no: obj.psodrerf,
+      application_no: obj.psodrtyp == 'M' ? obj.psodrerf : "",
       status_description: obj.psodrstsdsc,
     });
   }
@@ -159,6 +160,8 @@ exports.view_payment = async (req, res) => {
         attributes: ["psmbrnme", "psmbrfnm", "psmbrtyp"],
       });
 
+      formatted.application_type = await common.retrieveSpecificGenCodes(req, "ODRTYPE", order.psodrtyp)
+
       let apl = await psmbrapl.findOne({
         where: { psaplref: order.psodrerf },
         raw: true,
@@ -166,29 +169,48 @@ exports.view_payment = async (req, res) => {
 
       if (apl) {
         id_no = apl.psaplidn;
-
         let plan = await pstiepar.findOne({
           where: {
             pstiecde: apl.psapltyp,
           },
           raw: true,
         });
-        if (plan && !_.isEmpty("" + plan.pstiedsc))
-          formatted.application_type = plan.pstiedsc;
-        else formatted.application_type = apl.psapltyp;
-      } else formatted.application_type = "";
+        if (plan && !_.isEmpty("" + plan.pstiedsc)) {
+          formatted.membership_type = req.headers['locale'] != 'en' ? plan.pstiedsc : plan.pstields && !_.isEmpty('' + plan.pstields) ? plan.pstields : "";
+        }
+        else {
+          formatted.membership_type = apl.psapltyp;
+        }
+      } else {
+        id_no = "";
 
-      // let tier = await pstiepar.findOne({
-      //   where: { pstiecde: member.psmbrtyp },
-      //   raw: true,
-      // });
-      if (plan) formatted.membership_type = plan.pstiedsc;
-      else formatted.membership_type = "";
+        // Find Upgrade Tier Request
+        let upgrade_req = await psupgreq.findOne({
+          where: {
+            psupgref: order.psodrerf
+          }, raw: true
+        });
+        if (!upgrade_req) return returnError(req, 500, "NORECORDFOUND", res);
+
+        let plan = await pstiepar.findOne({
+          where: {
+            pstiecde: upgrade_req.psupgpln,
+          },
+          raw: true,
+        });
+        if (plan && !_.isEmpty("" + plan.pstiedsc)) {
+          formatted.membership_type = req.headers['locale'] != 'en' ? plan.pstiedsc : plan.pstields && !_.isEmpty('' + plan.pstields) ? plan.pstields : "";
+        }
+        else {
+          formatted.membership_type = upgrade_req.psupgpln;
+        }
+      }
     }
+
     formatted.id_no = id_no;
     formatted.member_name = member.psmbrnme;
     formatted.order_reference = order.psodrref;
-    formatted.application_number = order.psodrerf ? order.psodrerf : "";
+    formatted.application_number = order.psodrtyp == 'M' && order.psodrerf ? order.psodrerf : "";
     formatted.order_number = order.psodrnum;
     formatted.order_amount = await common.formatDecimal(
       parseFloat(order.psodramt)
@@ -292,10 +314,10 @@ exports.payment = async (req, res) => {
 
     // Check Order Type
     if (order.psodrtyp == "M") await complete_application_payment(order);
-    else if (order.psodrtyp == "P") await complete_pass_payment(order);
-    else {
-      // Work in Progress
-    }
+    // else if (order.psodrtyp == "P") await complete_pass_payment(order);
+    // else {
+    //   // Work in Progress
+    // }
     await file_common.move_document(document, 12);
     if (order.psdocnme && !_.isEmpty(order.psdocnme)) {
       // Delete Old Document
@@ -341,7 +363,7 @@ exports.payment_approval = async (req, res) => {
       psodrstd: new Date(),
       psodrdsa: req.body.psodrdsa,
       psodrpmt: req.body.psodrpmt,
-      psodramt: req.body.psodramt,
+      psodrpmd: req.body.psodrpmd,
       psdocnme: req.body.psdocnme,
     },
     {
@@ -350,6 +372,27 @@ exports.payment_approval = async (req, res) => {
       },
     }
   );
+  let upgrade_request = "";
+  if (order.psodrtyp == 'U') {
+    upgrade_request = await psupgreq.findOne({
+      where: {
+        psodrref: order.psodrref
+      }, raw: true
+    });
+
+    if (!upgrade_request) {
+      console.log("Upgrade Request Not Found");
+      return returnError(req, 500, "NORECORDFOUND", res);
+    }
+
+    await psupgreq.update({
+      psupgsts: action
+    }, {
+      where: {
+        id: upgrade_request.id
+      }
+    })
+  }
 
   if (req.body.psdocnme && req.body.psdocnme !== order.psdocnme) {
     await common.writeImage(
@@ -395,8 +438,8 @@ exports.payment_approval = async (req, res) => {
         let receivers = await common.formatReceiver([member.psmbreml], "EML");
         let members_with_lang =
           receivers &&
-          receivers.members_lang &&
-          receivers.members_lang.length > 0
+            receivers.members_lang &&
+            receivers.members_lang.length > 0
             ? receivers.members_lang
             : receivers.not_found;
 
@@ -423,50 +466,19 @@ exports.payment_approval = async (req, res) => {
       }
     }
 
-    // Send Approve Payment Notification
-    // let notipf2 = await notification_common.getTemplateInformation(
-    //     "PAYAPV",
-    //     "EML"
-    // );
-    // if (notipf2) {
-    //     let member = await psmbrprf.findOne({
-    //         where: {
-    //             psmbruid: order.psmbruid,
-    //         },
-    //         raw: true,
-    //         attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-    //     });
-    //     message = await common.formatTemplate(notipf2, 1, {
-    //         // pstrcdsc: trc.pstrcdsc,
-    //     });
-    //     await general.sendEmail(
-    //         req,
-    //         member.psusreml,
-    //         message.title,
-    //         message.msg,
-    //         "MBR",
-    //         true,
-    //         "",
-    //         "",
-    //         "",
-    //         [],
-    //         ""
-    //     );
-    // }
+    let member = await psmbrprf.findOne({
+      where: {
+        psmbruid: order.psmbruid,
+      },
+      raw: true,
+      attributes: ["psmbreml", "psmbrfnm", "psmbrnme", "psmbruid"],
+    });
 
     let notipf = await notification_common.getTemplateInformation(
       "PAYAPV",
       "PSH"
     );
     if (notipf) {
-      let member = await psmbrprf.findOne({
-        where: {
-          psmbruid: order.psmbruid,
-        },
-        raw: true,
-        attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-      });
-
       let receivers = await notification_common.formatReceiver(
         [member.psmbreml],
         "PSH"
@@ -500,37 +512,55 @@ exports.payment_approval = async (req, res) => {
         );
       }
     }
+
+    if (order.psodrtyp == 'U') {
+      // Upgrade Tier
+      let resp = await member_common.adjust_member_tier(member.psmbruid, upgrade_request.psupgpln)
+      if (resp && resp.send_notification) {
+        let template_code = resp.template_code;
+
+        notipf = await notification_common.getTemplateInformation(
+          template_code,
+          "PSH"
+        );
+        if (notipf) {
+          let receivers = await notification_common.formatReceiver(
+            [member.psmbreml],
+            "PSH"
+          );
+          let members_with_lang =
+            receivers && receivers.members_lang && receivers.members_lang.length > 0
+              ? receivers.members_lang
+              : receivers.not_found;
+
+          if (members_with_lang.length > 0) {
+            let toSend = await notification_common.formatPushRecvContent(
+              members_with_lang,
+              notipf,
+              {
+                pstieprv: resp.previous_tier,
+                psmbrtie: resp.new_tier
+              }
+            );
+
+            await notification_common.expoSendPush(
+              toSend,
+              "",
+              "PAYAPV",
+              true,
+              "SYS",
+              "",
+              "ACTVTY",
+              "APL",
+              toSend.pskeybdy,
+              ""
+            );
+          }
+        }
+      }
+
+    }
   } else if (action == "REJ") {
-    // Send Approve Payment Notification
-    // let notipf2 = await notification_common.getTemplateInformation(
-    //     "PAYREJ",
-    //     "EML"
-    // );
-    // if (notipf2) {
-    //     let member = await psmbrprf.findOne({
-    //         where: {
-    //             psmbruid: order.psmbruid,
-    //         },
-    //         raw: true,
-    //         attributes: ["psmbreml", "psmbrfnm", "psmbrnme"],
-    //     });
-    //     message = await common.formatTemplate(notipf2, 1, {
-    //         // pstrcdsc: trc.pstrcdsc,
-    //     });
-    //     await general.sendEmail(
-    //         req,
-    //         member.psusreml,
-    //         message.title,
-    //         message.msg,
-    //         "MBR",
-    //         true,
-    //         "",
-    //         "",
-    //         "",
-    //         [],
-    //         ""
-    //     );
-    // }
     // Send Reject Payment Notification
     let notipf = await notification_common.getTemplateInformation(
       "PAYREJ",
@@ -579,6 +609,8 @@ exports.payment_approval = async (req, res) => {
       }
     }
   }
+
+
   return returnSuccessMessage(req, 200, "RECORDUPDATED", res);
 };
 
@@ -618,20 +650,11 @@ function complete_pass_payment(order) {
     let application = await psmbrapl.findOne({
       where: {
         psaplref: order.psodrerf,
-      },
-      raw: true,
+      }, raw: true,
       attributes: ["id"],
     });
-    await psmbrapl.update(
-      {
-        psaplsts: "PEN",
-      },
-      {
-        where: {
-          id: application.id,
-        },
-      }
-    );
+
+    // Do Pass Thinggy
 
     return resolve(true);
   });
