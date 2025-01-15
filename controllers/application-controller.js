@@ -1817,12 +1817,18 @@ exports.update = async (req, res) => {
     }
 
     if (req.body.psaplsts === "APV") {
-      await member_common.adjust_member_tier(
-        application.psmbruid,
-        application.psapltyp,
-        application.psmbridn ? application.psmbridn : "",
-        false
-      );
+      try{
+
+        await member_common.adjust_member_tier(
+          application.psmbruid, 
+          application.psapltyp,
+          application.psmbridn ? application.psmbridn : "",
+          false
+        );
+      }catch(err){
+        console.log(err)
+        return returnError(req,500,"UNABLEFINDID",res)
+      }
 
       await psmbrprf.update({
         psmbrsal: application.psaplsal

@@ -295,12 +295,12 @@ function get_next_member_id(plan_code, rsv_ind) {
         psuidrsv: rsv_ind ? "Y" : "N",
       }, raw: true, order: [['psuidnum', 'asc']], limit: 1
     });
-    if (!reserve) return reject("Unable to find ID from Inventory");
+    if (reserve.length<=0) return reject("Unable to find ID from Inventory");
 
     // Check Existence
     let member = await psmbrprf.findOne({
       where: {
-        psmbridn: reserve.psuidnum
+        psmbridn: reserve[0].psuidnum
       }, raw: true, attributes: ['psmbruid']
     });
 

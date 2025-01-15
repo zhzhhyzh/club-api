@@ -92,6 +92,7 @@ const CLASSCANCELLED = "Class Has Been Cancelled";
 const CLASSENDED = "Class Has Been Ended";
 const INVALIDAPPLSTS = "Invalid Pass Application Status";
 const APPLCANCELLED = "Application Has Been Cancalled";
+const UNABLEFINDID = "Unable to find ID from Inventory";
 
 module.exports = {
     USERNAMEISREQUIRED: USERNAMEISREQUIRED,
@@ -188,4 +189,5 @@ module.exports = {
     CLASSENDED: CLASSENDED,
     INVALIDAPPLSTS: INVALIDAPPLSTS,
     APPLCANCELLED: APPLCANCELLED,
+    UNABLEFINDID,
 }
