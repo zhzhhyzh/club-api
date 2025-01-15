@@ -351,6 +351,35 @@ exports.create = async (req, res) => {
     const { errors, isValid } = validateApplicationInput(req.body, "A");
     if (!isValid) return returnError(req, 400, errors, res);
 
+    let  member = await psmbrprf.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
+    let myTier = await pstiepar.findOne({where:{pstiecde:member.psmbrtyp},raw:true})
+    let selected_plan = await pstiepar.findOne({
+      where: {
+        pstiecde: req.body.psapltyp,
+      },
+      raw: true,
+    });
+    if (!selected_plan)
+      return returnError(
+        req,
+        400,
+        { psapltyp: "PLANNOTFOUND" },
+        res
+      );
+    else if (myTier&&selected_plan.pstiesqn < myTier.pstiesqn)
+      return returnError(
+        req,
+        400,
+        { psapltyp: "PLANISNOTAVAILABLE" },
+        res
+      );
+    else if (myTier&&selected_plan.pstiecde == myTier.pstiecde)
+      return returnError(
+        req,
+        400,
+        { psapltyp: "UNABLETOBUYSAMEPLAN" },
+        res
+      );
     const t = await connection.sequelize.transaction();
     // Retrieve Application Prefix
     let prefix = await common.retrieveSpecificGenCodes(req, "APLREF", "PREFIX");
@@ -600,35 +629,7 @@ exports.create = async (req, res) => {
                             );
                           }
                         }
-                        let  member = await psmbrprf.findOne({where:{psmbruid:req.body.psmbruid},raw:true})
-                        let myTier = await pstiepar.findOne({where:{pstiecde:member.psmbrtyp},raw:true})
-                        let selected_plan = await pstiepar.findOne({
-                          where: {
-                            pstiecde: req.body.psapltyp,
-                          },
-                          raw: true,
-                        });
-                        if (!selected_plan)
-                          return returnError(
-                            req,
-                            400,
-                            { psapltyp: "PLANNOTFOUND" },
-                            res
-                          );
-                        else if (myTier&&selected_plan.pstiesqn < myTier.pstiesqn)
-                          return returnError(
-                            req,
-                            400,
-                            { psapltyp: "PLANISNOTAVAILABLE" },
-                            res
-                          );
-                        else if (myTier&&selected_plan.pstiecde == myTier.pstiecde)
-                          return returnError(
-                            req,
-                            400,
-                            { psapltyp: "UNABLETOBUYSAMEPLAN" },
-                            res
-                          );
+                     
 
                         // // Get Application Status
                         // let description = await common.retrieveSpecificGenCodes(
