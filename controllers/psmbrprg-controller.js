@@ -73,10 +73,10 @@ exports.list = async (req, res) => {
                 [Op.or]: [
                     { psmbruid: req.query.psmbruid },
                     { psmbruid: { [Op.like]: '%' + req.query.psmbruid + '%' } },
-                    { psmbrnam: req.query.psmbruid },
-                    { psmbrnam: { [Op.like]: '%' + req.query.psmbruid + '%' } },
+                    { psmbrnme: req.query.psmbruid },
+                    { psmbrnme: { [Op.like]: '%' + req.query.psmbruid + '%' } },
                 ]
-            }, raw: true, attributes: ['psmbruid', 'psmbrnam']
+            }, raw: true, attributes: ['psmbruid', 'psmbrnme']
         });
         if (mbr) {
             let member_list = [];
@@ -106,9 +106,9 @@ exports.list = async (req, res) => {
             let member = await psmbrprf.findOne({
                 where: {
                     psmbruid: obj.psmbruid
-                }, raw: true, attributes: ['psmbruid', 'psmbrnam']
+                }, raw: true, attributes: ['psmbruid', 'psmbrnme']
             });
-            if (member) obj.psmbruiddsc = member.psmbrnam;
+            if (member) obj.psmbruiddsc = member.psmbrnme;
             else obj.psmbruiddsc = obj.psmbruid
         }
 
@@ -156,9 +156,9 @@ exports.findOne = async (req, res) => {
                     let member = await psmbrprf.findOne({
                         where: {
                             psmbruid: mbrprg.psmbruid
-                        }, raw: true, attributes: ['psmbruid', 'psmbrnam']
+                        }, raw: true, attributes: ['psmbruid', 'psmbrnme']
                     });
-                    if (member) mbrprg.psmbruiddsc = member.psmbrnam;
+                    if (member) mbrprg.psmbruiddsc = member.psmbrnme;
                     else mbrprg.psmbruiddsc = mbrprg.psmbruid;
                 }
 
@@ -227,7 +227,7 @@ exports.update = async (req, res) => {
                 });
 
                 let template = await common.formatTemplate("REMCANCEL", "EML", "MBR", "EML", {
-                    psusrnam: member.psmbrnam,
+                    psusrnam: member.psmbrnme,
                     psmbruid: member.psmbruid
                 });
                 if (template && !_.isEmpty(template.msg))
@@ -256,12 +256,12 @@ exports.update = async (req, res) => {
                         });
 
                         template = await common.formatTemplate("REMSUCCESS", "EML", "MBR", "EML", {
-                            psusrnam: member.psmbrnam,
+                            psusrnam: member.psmbrnme,
                             psmbruid: member.psmbruid
                         });
                     } else {
                         template = await common.formatTemplate("REMREJECT", "EML", "MBR", "EML", {
-                            psusrnam: member.psmbrnam,
+                            psusrnam: member.psmbrnme,
                             psmbruid: member.psmbruid
                         });
                     }
@@ -301,7 +301,7 @@ function removeMember(member_id, transaction) {
         if (!user) return reject("NORECORDFOUND");
 
         // await psmbrprf.update({
-        //     psmbrnam: "Deleted User",
+        //     psmbrnme: "Deleted User",
         //     psmbrphp: "-",
         //     psmbrpnm: "-",
         //     psmbrphn: "-",
