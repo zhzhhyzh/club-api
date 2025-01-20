@@ -192,7 +192,7 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
         psmbruid: member_id
       }, raw: true, attributes: ['psmbrtie'], limit: 1, order: [['createdAt', 'desc']]
     });
-    if (current_tier && current_tier.length > 0) current_tier = current_tier[0];
+    if (current_tier && current_tier.length > 0) current_tier = current_tier[0].psmbrtie;
     else current_tier = "";
 
     // Find New Tier Parameter
@@ -205,13 +205,6 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
       console.log("Tier Not Found");
       return resolve(false);
     }
-
-    // Find Old Tier Parameter
-    let previous_tier = await pstiepar.findOne({
-      where: {
-        pstiecde: current_tier.psmbrtie
-      }, raw: true
-    });
 
     let create_option = {
       psmbrtie: tier,
@@ -234,6 +227,13 @@ function adjust_member_tier(member_id, tier, lucky_number, signup_ind) {
     let send_notification = false;
     let template_code = "";
     if (!signup_ind) {
+      // Find Old Tier Parameter
+      let previous_tier = await pstiepar.findOne({
+        where: {
+          pstiecde: current_tier
+        }, raw: true
+      });
+
       if (member && (!member.psmbridn || _.isEmpty('' + member.psmbridn))) {
         if (lucky_number && !_.isEmpty('' + lucky_number)) member_option.psmbridn = lucky_number
         else {
